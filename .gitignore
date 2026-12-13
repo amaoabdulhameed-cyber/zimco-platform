@@ -1,0 +1,20 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+zenv/
+venv/
+.env
+*.db
+*.sqlite3
+
+# Frontend Node & Build Artifacts
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.env
+Frontend/.env.local
+
+# Android / IDE
+MobileApp/
+.vscode/
+.idea/
+*.log

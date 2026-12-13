@@ -1,0 +1,132 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-headline: "Fraunces", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-label: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Primary (Pine Green) */
+  --color-primary: #164b33;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #e0ece5;
+  --color-on-primary-container: #072517;
+  --color-primary-fixed: #b4dec9;
+  --color-primary-fixed-dim: #8ccba9;
+  --color-on-primary-fixed: #051d12;
+  --color-on-primary-fixed-variant: #0e3422;
+  --color-inverse-primary: #8ccba9;
+
+  /* Accent (Warm Gold / Secondary) */
+  --color-secondary: #b98928;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #fbf2df;
+  --color-on-secondary-container: #3c2a05;
+  --color-secondary-fixed: #f8e5b6;
+  --color-secondary-fixed-dim: #ebd08d;
+  --color-on-secondary-fixed: #291b01;
+  --color-on-secondary-fixed-variant: #543b08;
+
+  /* Positive / Success (Tertiary) */
+  --color-tertiary: #3b7a56;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #e6f3eb;
+  --color-on-tertiary-container: #0f2e1e;
+  --color-tertiary-fixed: #c2e5d1;
+  --color-tertiary-fixed-dim: #9ed2b4;
+  --color-on-tertiary-fixed: #071e13;
+  --color-on-tertiary-fixed-variant: #1a4d33;
+
+  /* Neutral Surface, Ink & Borders */
+  --color-surface: #f5f6f4;
+  --color-on-surface: #1c1b18;
+  --color-surface-variant: #ebece8;
+  --color-on-surface-variant: #6b6a64;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fafbfa;
+  --color-surface-container: #f0f2ee;
+  --color-surface-container-high: #e9ebe6;
+  --color-surface-container-highest: #e2e5df;
+  --color-surface-dim: #dcded8;
+  --color-surface-bright: #ffffff;
+  --color-background: #f5f6f4;
+  --color-on-background: #1c1b18;
+  --color-outline: #a8a7a0;
+  --color-outline-variant: #e4e2dc;
+  --color-inverse-surface: #2b2a26;
+  --color-inverse-on-surface: #f5f6f4;
+  --color-surface-tint: #164b33;
+
+  /* Error States */
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
+}
+
+@layer base {
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+    min-height: 100%;
+  }
+  body {
+    @apply bg-surface text-on-surface font-body;
+  }
+}
+
+/* Custom sleek scrollbar for sidebars and tables */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+
+.bg-glass {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(20px);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.asymmetric-bg {
+  clip-path: polygon(0 0, 100% 0, 100% 85%, 0% 100%);
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  display: inline-block;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+}
+
+/* Accessibility Display Text Size scaling for members and staff */
+[data-text-size="large"] {
+  font-size: 114%;
+}
+
+[data-text-size="xl"] {
+  font-size: 128%;
+}
+
