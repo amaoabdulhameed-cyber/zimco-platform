@@ -1,5 +1,4 @@
 services:
-  # 1. FastAPI Backend Web Service (connected to Neon PostgreSQL)
   - type: web
     name: zimco-api
     runtime: python
@@ -17,7 +16,6 @@ services:
       - key: CORS_ORIGINS
         value: https://zimco-portal.onrender.com
 
-  # 2. React + Vite Frontend Static Site
   - type: web
     name: zimco-portal
     runtime: static
