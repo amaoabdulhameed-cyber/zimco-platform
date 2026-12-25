@@ -25,7 +25,11 @@ import {
   Scale,
   XCircle
 } from 'lucide-react';
-import zimcoLogo from '../assets/images/zimco_logo_1780347665840.png';
+import { ZimcoWordmark } from './shared/ZimcoWordmark';
+import {
+  PrintDocumentHeader,
+  PrintDocumentFooter,
+} from './shared/PrintDocumentLayout';
 
 // Historical Rates for ZIMCO Portfolios
 // All structures are Zero-Interest. Distributions represent surplus dividends or profit-share distribution ratios.
@@ -40,12 +44,12 @@ const PORTFOLIO_PRESETS = [
     riskDesc: 'Moderate asset fluctuate'
   },
   {
-    id: 'ia-commodity',
-    name: 'Investment Account (IA) - Murabaha Raw Materials Pool',
+    id: 'ia-materials',
+    name: 'Investment Account (IA) - Infrastructure Materials Pool',
     category: 'investment',
     historicRatio: 7.8, // 7.8% average annual return
     minLockPeriod: 6, // months
-    description: 'Bulk wholesale acquisition of construction cement and steel rods for municipal builder unions. Backed 100% by physically secured store inventory.',
+    description: 'Asset-backed cooperative investments in building and infrastructure projects for municipal builder unions.',
     riskDesc: 'Low volatility'
   },
   {
@@ -70,7 +74,7 @@ const PORTFOLIO_PRESETS = [
 
 
 export default function WealthPlanningTool() {
-  const [activeTab, setActiveTab] = useState<'calculator' | 'commodity' | 'statement'>('calculator');
+  const [activeTab, setActiveTab] = useState<'calculator' | 'financing' | 'statement'>('calculator');
 
   // ROI Calculator States
   const [selectedPresetId, setSelectedPresetId] = useState('ia-agro');
@@ -78,13 +82,13 @@ export default function WealthPlanningTool() {
   const [projectionPeriod, setProjectionPeriod] = useState<number>(3); // years
   const [reinvestmentOption, setReinvestmentOption] = useState<boolean>(true); // compounds surplus ethically by reallocating to pool monthly
   
-  // Commodity Leasing States
+  // Asset Financing States
   const [customAssetCost, setCustomAssetCost] = useState<string>('850000');
   const [selectedPeriod, setSelectedPeriod] = useState<number>(12); // months
   const [markupRate, setMarkupRate] = useState<number>(3.5); // flat fee percentage based on duration index
 
   // PDF Exporter States
-  const [exportAccount, setExportAccount] = useState<'os' | 'ss' | 'ia' | 'cp' | 'mca'>('ia');
+  const [exportAccount, setExportAccount] = useState<'os' | 'ss' | 'ia' | 'mca'>('ia');
   const [exportEntity, setExportEntity] = useState<string>('Federal Department of Agricultural Cooperatives');
   const [exportReferenceCode, setExportReferenceCode] = useState<string>('ZMC-CERT-2026-X8122');
   const [showStatementModal, setShowStatementModal] = useState<boolean>(false);
@@ -121,7 +125,7 @@ export default function WealthPlanningTool() {
     });
   }
 
-  // Commodity Calculations
+  // Asset Financing Calculations
   const assetCost = parseFloat(customAssetCost) || 0;
   // Murabaha rules: Markup is a declared, 100% fixed monetary limit added to cost on purchase date. 
   // No compounding ever, no late payment fees. Flat markup rates adjust by repayment months:
@@ -187,7 +191,7 @@ export default function WealthPlanningTool() {
             onClick={() => setActiveTab('calculator')}
             className={`px-6 py-3 rounded-full text-xs font-black transition-all flex items-center gap-2 ${
               activeTab === 'calculator' 
-                ? 'bg-emerald-900 text-white shadow-md shadow-emerald-900/10' 
+                ? 'bg-[#062C22] text-white shadow-md shadow-[#059669]/15' 
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/50'
             }`}
           >
@@ -196,10 +200,10 @@ export default function WealthPlanningTool() {
           </button>
 
           <button
-            onClick={() => setActiveTab('commodity')}
+            onClick={() => setActiveTab('financing')}
             className={`px-6 py-3 rounded-full text-xs font-black transition-all flex items-center gap-2 ${
-              activeTab === 'commodity' 
-                ? 'bg-emerald-900 text-white shadow-md shadow-emerald-900/10' 
+              activeTab === 'financing' 
+                ? 'bg-[#062C22] text-white shadow-md shadow-[#059669]/15' 
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/50'
             }`}
           >
@@ -211,7 +215,7 @@ export default function WealthPlanningTool() {
             onClick={() => setActiveTab('statement')}
             className={`px-6 py-3 rounded-full text-xs font-black transition-all flex items-center gap-2 ${
               activeTab === 'statement' 
-                ? 'bg-emerald-900 text-white shadow-md shadow-emerald-900/10' 
+                ? 'bg-[#062C22] text-white shadow-md shadow-[#059669]/15' 
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/50'
             }`}
           >
@@ -253,7 +257,7 @@ export default function WealthPlanningTool() {
                   <select
                     value={selectedPresetId}
                     onChange={(e) => setSelectedPresetId(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 outline-none font-bold text-sm text-slate-800 cursor-pointer focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 outline-none font-bold text-sm text-slate-800 cursor-pointer focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669]"
                   >
                     {PORTFOLIO_PRESETS.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -267,7 +271,7 @@ export default function WealthPlanningTool() {
                 <div className="space-y-3">
                   <div className="flex justify-between items-center ml-1">
                     <label className="text-xs font-bold text-slate-500">Deposit Amount</label>
-                    <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                    <span className="text-xs font-mono font-bold text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded border border-[#D1FAE5]">
                       ₦{depositAmount.toLocaleString()}
                     </span>
                   </div>
@@ -278,7 +282,7 @@ export default function WealthPlanningTool() {
                     step="50000"
                     value={depositAmount}
                     onChange={(e) => setDepositAmount(Number(e.target.value))}
-                    className="w-full accent-emerald-800 cursor-ew-resize h-2 bg-slate-100 rounded-lg appearance-none"
+                    className="w-full accent-[#059669] cursor-ew-resize h-2 bg-slate-100 rounded-lg appearance-none"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 font-mono font-bold">
                     <span>₦50,000</span>
@@ -291,7 +295,7 @@ export default function WealthPlanningTool() {
                 <div className="space-y-3">
                   <div className="flex justify-between items-center ml-1">
                     <label className="text-xs font-bold text-slate-500">Investment Duration</label>
-                    <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                    <span className="text-xs font-mono font-bold text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded border border-[#D1FAE5]">
                       {projectionPeriod} {projectionPeriod === 1 ? 'Year' : 'Years'}
                     </span>
                   </div>
@@ -302,7 +306,7 @@ export default function WealthPlanningTool() {
                     step="1"
                     value={projectionPeriod}
                     onChange={(e) => setProjectionPeriod(Number(e.target.value))}
-                    className="w-full accent-emerald-800 cursor-ew-resize h-2 bg-slate-100 rounded-lg appearance-none"
+                    className="w-full accent-[#059669] cursor-ew-resize h-2 bg-slate-100 rounded-lg appearance-none"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 font-mono font-bold px-1">
                     <span>1 Yr</span>
@@ -320,12 +324,12 @@ export default function WealthPlanningTool() {
                     id="reinvest"
                     checked={reinvestmentOption}
                     onChange={(e) => setReinvestmentOption(e.target.checked)}
-                    className="h-4.5 w-4.5 rounded border-slate-300 text-emerald-800 focus:ring-emerald-500 accent-emerald-800 mt-0.5 cursor-pointer"
+                    className="h-4.5 w-4.5 rounded border-slate-300 text-[#059669] focus:ring-[#059669]/20 accent-[#059669] mt-0.5 cursor-pointer"
                   />
                   <div className="space-y-1">
                     <label htmlFor="reinvest" className="text-xs font-bold text-slate-800 cursor-pointer flex items-center gap-1">
                       <span>Reinvest Annual Returns</span>
-                      <Sparkles size={13} className="text-emerald-700 animate-pulse" />
+                      <Sparkles size={13} className="text-[#059669] animate-pulse" />
                     </label>
                     <p className="text-[10px] text-slate-500 leading-normal">
                       Automatically add your yearly profit share back to your balance to grow your returns over time.
@@ -350,8 +354,8 @@ export default function WealthPlanningTool() {
               </div>
 
               {/* Pool Description Card */}
-              <div className="bg-emerald-950 text-white p-8 rounded-[2.5rem] border border-emerald-800 shadow-xl space-y-4">
-                <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
+              <div className="bg-[#062C22] text-white p-8 rounded-[2.5rem] border border-[#059669] shadow-xl space-y-4">
+                <div className="flex items-center gap-2 text-[#6EE7B7] font-bold text-xs uppercase tracking-wider">
                   <Award size={16} />
                   <span>Investment Pool Info</span>
                 </div>
@@ -359,13 +363,13 @@ export default function WealthPlanningTool() {
                 <p className="text-xs text-slate-300 leading-relaxed font-body">
                   {selectedPreset.description}
                 </p>
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-emerald-800/80 text-xs font-mono">
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#059669] text-xs font-mono">
                   <div>
-                    <span className="text-emerald-400 block text-[10px]">ESTIMATED ANNUAL RETURN:</span>
+                    <span className="text-[#6EE7B7] block text-[10px]">ESTIMATED ANNUAL RETURN:</span>
                     <span className="font-black text-white text-lg">{selectedPreset.historicRatio}%</span>
                   </div>
                   <div>
-                    <span className="text-emerald-400 block text-[10px]">MINIMUM PERIOD:</span>
+                    <span className="text-[#6EE7B7] block text-[10px]">MINIMUM PERIOD:</span>
                     <span className="font-black text-white text-lg">{selectedPreset.minLockPeriod} Months</span>
                   </div>
                 </div>
@@ -386,7 +390,7 @@ export default function WealthPlanningTool() {
                   </div>
                   <div className="space-y-1">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Estimated Total Profit</span>
-                    <p className="text-xl font-black text-emerald-800">
+                    <p className="text-xl font-black text-[#059669]">
                       +₦{Math.round(reinvestmentOption ? (finalBalance - depositAmount) : totalProfit).toLocaleString()}
                     </p>
                   </div>
@@ -437,12 +441,12 @@ export default function WealthPlanningTool() {
                               initial={{ height: 0 }}
                               animate={{ height: `${profitRatio}%` }}
                               transition={{ duration: 0.8, delay: row.year * 0.1 }}
-                              className="bg-emerald-600 rounded-t-sm"
+                              className="bg-[#059669] rounded-t-sm"
                             ></motion.div>
                             {/* Principal base block */}
                             <div 
                               style={{ height: `${principalRatio}%` }}
-                              className="bg-emerald-950/20 border-t border-white/20"
+                              className="bg-[#062C22] border-t border-white/20"
                             ></div>
                           </div>
 
@@ -463,7 +467,7 @@ export default function WealthPlanningTool() {
                       <span>Initial Deposit</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 bg-emerald-600 rounded"></div>
+                      <div className="w-3 h-3 bg-[#059669] rounded"></div>
                       <span>Estimated Profit</span>
                     </div>
                   </div>
@@ -486,7 +490,7 @@ export default function WealthPlanningTool() {
                         {yearlyBreakdown.map((row) => (
                           <tr key={row.year} className="hover:bg-slate-50/40">
                             <td className="py-3.5 px-5">Year {row.year}</td>
-                            <td className="py-3.5 px-5 text-right text-emerald-700 font-bold">+₦{Math.round(row.profitShare).toLocaleString()}</td>
+                            <td className="py-3.5 px-5 text-right text-[#059669] font-bold">+₦{Math.round(row.profitShare).toLocaleString()}</td>
                             <td className="py-3.5 px-5 text-right font-black text-slate-800">₦{Math.round(row.endingBalance).toLocaleString()}</td>
                           </tr>
                         ))}
@@ -513,10 +517,10 @@ export default function WealthPlanningTool() {
           </motion.div>
         )}
 
-        {/* Tab 2: Commodity Instalment Estimator */}
-        {activeTab === 'commodity' && (
+        {/* Tab 2: Asset Financing Instalment Estimator */}
+        {activeTab === 'financing' && (
           <motion.div 
-            key="commodity-leasing"
+            key="asset-financing"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -543,7 +547,7 @@ export default function WealthPlanningTool() {
                       placeholder="0.00"
                       value={customAssetCost}
                       onChange={(e) => handleCustomCostChange(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 pl-10 pr-6 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
+                      className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 pl-10 pr-6 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669]"
                     />
                   </div>
                 </div>
@@ -558,7 +562,7 @@ export default function WealthPlanningTool() {
                         onClick={() => setSelectedPeriod(mo)}
                         className={`py-3 rounded-xl font-mono text-xs font-bold border transition-all ${
                           selectedPeriod === mo
-                            ? 'bg-emerald-905 bg-emerald-900 border-transparent text-white shadow'
+                            ? 'bg-[#062C22] border-transparent text-white shadow'
                             : 'bg-slate-50 hover:bg-slate-100 border-slate-200/50 text-slate-600'
                         }`}
                       >
@@ -569,9 +573,9 @@ export default function WealthPlanningTool() {
                 </div>
 
                 {/* Policy Highlights box */}
-                <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-500/10 leading-relaxed space-y-2 text-xs">
-                  <p className="font-bold text-emerald-950 flex items-center gap-1.5">
-                    <CheckCircle size={14} className="text-emerald-700" />
+                <div className="p-4 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] leading-relaxed space-y-2 text-xs">
+                  <p className="font-bold text-[#15803D] flex items-center gap-1.5">
+                    <CheckCircle size={14} className="text-[#15803D]" />
                     <span>Transparent Fixed Pricing</span>
                   </p>
                   <p className="text-slate-500 text-[10px]">
@@ -600,7 +604,7 @@ export default function WealthPlanningTool() {
                   </div>
                   <div className="space-y-1">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block font-mono">Monthly Payment</span>
-                    <p className="text-lg font-black text-emerald-850 text-emerald-800">
+                    <p className="text-lg font-black text-[#059669] tabular-nums">
                       ₦{Math.round(monthlyInstallment).toLocaleString()}
                     </p>
                   </div>
@@ -634,7 +638,7 @@ export default function WealthPlanningTool() {
                           <tr key={row.installmentNumber} className="hover:bg-slate-50/40">
                             <td className="py-3.5 px-5 font-bold">Month {row.installmentNumber} of {selectedPeriod}</td>
                             <td className="py-3.5 px-5 flex items-center gap-1.5 text-[11px] text-slate-500 font-bold">
-                              <Calendar size={12} className="text-emerald-700" />
+                              <Calendar size={12} className="text-[#059669]" />
                               {row.dueDate}
                             </td>
                             <td className="py-3.5 px-5 text-right text-amber-800">₦{Math.round(row.markupAmount).toLocaleString()}</td>
@@ -654,7 +658,7 @@ export default function WealthPlanningTool() {
                   </div>
                   <button 
                     onClick={() => alert('Financing simulation complete. You can apply for financing under Loans in your dashboard.')}
-                    className="px-6 py-3 bg-emerald-600 text-white hover:bg-emerald-500 rounded-xl text-xs font-black transition-colors shrink-0 cursor-pointer"
+                    className="px-6 py-3 bg-[#059669] text-white hover:bg-[#ECFDF5]0 rounded-xl text-xs font-black transition-colors shrink-0 cursor-pointer"
                   >
                     Apply for Financing
                   </button>
@@ -691,12 +695,11 @@ export default function WealthPlanningTool() {
                   <select
                     value={exportAccount}
                     onChange={(e) => setExportAccount(e.target.value as any)}
-                    className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 outline-none font-bold text-sm text-slate-800 cursor-pointer focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 outline-none font-bold text-sm text-slate-800 cursor-pointer focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669]"
                   >
                     <option value="os">Ordinary Savings (OS) - ₦2,450,000</option>
                     <option value="ss">Special Savings (SS) - ₦450,000</option>
                     <option value="ia">Investment Account (IA) - ₦1,200,000</option>
-                    <option value="cp">Commodity Account (CP) - ₦150,000</option>
                     <option value="mca">Muslim Community Account (MCA) - ₦300,000</option>
                   </select>
                 </div>
@@ -709,7 +712,7 @@ export default function WealthPlanningTool() {
                     value={exportEntity}
                     onChange={(e) => setExportEntity(e.target.value)}
                     placeholder="e.g. Embassy, Bank, or Official Organization"
-                    className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669]"
                   />
                   <p className="text-[10px] text-slate-450 text-slate-400 leading-normal ml-1">
                     Appears in the statement header for your intended recipient.
@@ -724,7 +727,7 @@ export default function WealthPlanningTool() {
                       type="text"
                       value={exportReferenceCode}
                       onChange={(e) => setExportReferenceCode(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-3.5 px-5 text-xs font-mono font-bold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
+                      className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-3.5 px-5 text-xs font-mono font-bold text-slate-700 outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669]"
                     />
                     <button 
                       onClick={() => setExportReferenceCode('ZMC-CERT-2026-X' + Math.floor(10000 + Math.random() * 90000))}
@@ -739,7 +742,7 @@ export default function WealthPlanningTool() {
                 <button
                   onClick={triggerGenerateStatement}
                   disabled={isStatementGenerating}
-                  className="w-full py-4 bg-emerald-900 hover:bg-emerald-800 text-white rounded-2xl font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-4 bg-[#062C22] hover:bg-[#047857] text-white rounded-2xl font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isStatementGenerating ? (
                     <>
@@ -762,7 +765,7 @@ export default function WealthPlanningTool() {
             <div className="lg:col-span-7 bg-white rounded-[2.5rem] p-8 md:p-12 shadow-sm border border-slate-100 space-y-8 flex flex-col justify-between">
               
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-emerald-700 font-bold text-xs uppercase tracking-wider ml-1">
+                <div className="flex items-center gap-2 text-[#15803D] font-bold text-xs uppercase tracking-wider ml-1">
                   <CheckCircle size={14} />
                   <span>Document Preview</span>
                 </div>
@@ -777,30 +780,21 @@ export default function WealthPlanningTool() {
               {/* Dynamic Simulated Sheet Frame */}
               <div className="border border-slate-200 bg-white p-6 rounded-3xl space-y-6 shadow-inner relative overflow-hidden font-body text-slate-800">
                 {/* Background watermarks or seals */}
-                <div className="absolute right-12 bottom-12 w-48 h-48 bg-emerald-500/5 rounded-full border border-emerald-500/10 flex items-center justify-center pointer-events-none -rotate-12">
-                  <p className="text-[10px] text-emerald-600/40 font-bold font-mono text-center tracking-widest leading-6 uppercase">
+                <div className="absolute right-12 bottom-12 w-48 h-48 bg-[#059669]/15 rounded-full border border-[#A7F3D0] flex items-center justify-center pointer-events-none -rotate-12">
+                  <p className="text-[10px] text-[#059669]/40 font-bold font-mono text-center tracking-widest leading-6 uppercase">
                     ZIMCO COOPERATIVE <br /> OFFICIAL SEAL <br /> 2026
                   </p>
                 </div>
 
                 {/* Sheet Title Bar */}
-                <div className="flex justify-between items-start gap-4 border-b border-slate-100 pb-5">
-                  <div className="flex items-center gap-3">
-                    <img 
-                      src={zimcoLogo} 
-                      alt="ZIMCO Cooperative Society Logo" 
-                      className="w-12 h-12 rounded-full border-2 border-emerald-600/30 object-cover" 
-                      referrerPolicy="no-referrer" 
-                    />
-                    <div>
-                      <h5 className="font-headline font-black text-emerald-950 font-bold tracking-tight text-sm">ZIMCO COOPERATIVE SOCIETY LTD</h5>
-                      <span className="text-[9px] text-slate-400 font-mono font-bold">REGISTRATION NUMBER: ZIM-COOP-921-X</span>
-                    </div>
+                <div className="flex justify-between items-start gap-4 border-b border-[#E5E9E7] pb-5">
+                  <div className="space-y-1">
+                    <ZimcoWordmark variant="light" size="md" />
+                    <span className="text-[9px] text-[#64748B] font-mono font-semibold block">REGISTRATION NUMBER: ZIM-COOP-921-X</span>
                   </div>
-                  
-                  {/* High Contrast Green Seal Badge */}
-                  <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-500/20 text-emerald-800 text-[10px] font-mono font-black rounded-lg">
-                    VERIFIED OFFICIAL
+
+                  <div className="px-3 py-1.5 bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] text-[10px] font-semibold rounded-md">
+                    Verified Official
                   </div>
                 </div>
 
@@ -833,15 +827,13 @@ export default function WealthPlanningTool() {
                         {exportAccount === 'os' ? 'Ordinary Savings (OS)' :
                          exportAccount === 'ss' ? 'Special Savings (SS)' :
                          exportAccount === 'ia' ? 'Investment Account (IA)' :
-                         exportAccount === 'cp' ? 'Commodity Account (CP)' :
                          'Muslim Community Account (MCA)'}
                       </span>
                       <span className="text-slate-400 text-right font-bold">Active</span>
-                      <span className="text-right font-black text-emerald-850 text-emerald-800 text-xs">
+                      <span className="text-right font-black text-[#0F172A] text-xs tabular-nums">
                         {exportAccount === 'os' ? '₦2,450,000.00' :
                          exportAccount === 'ss' ? '₦450,000.00' :
                          exportAccount === 'ia' ? '₦1,200,000.00' :
-                         exportAccount === 'cp' ? '₦150,000.00' :
                          '₦300,000.00'}
                       </span>
                     </div>
@@ -866,14 +858,14 @@ export default function WealthPlanningTool() {
                   {/* High contrast stamps / signatures */}
                   <div className="flex gap-4">
                     <div className="text-center font-mono text-[9px]">
-                      <div className="text-slate-800 italic font-black font-serif underline decoration-emerald-600 block">
+                      <div className="text-slate-800 italic font-black font-serif underline decoration-[#059669] block">
                         Ibrahim Al-Hassan
                       </div>
                       <p className="text-slate-400 text-[8px] mt-1 uppercase">Ethical Advisory Board</p>
                     </div>
 
                     <div className="text-center font-mono text-[9px] border-l border-slate-200 pl-4">
-                      <div className="text-slate-800 italic font-black font-serif underline decoration-emerald-600 block">
+                      <div className="text-slate-800 italic font-black font-serif underline decoration-[#059669] block">
                         Chika Nwajakor
                       </div>
                       <p className="text-slate-400 text-[8px] mt-1 uppercase">Registrar of Cooperatives</p>
@@ -901,192 +893,108 @@ export default function WealthPlanningTool() {
               className="bg-white rounded-[3rem] w-full max-w-4xl overflow-hidden border border-slate-100 shadow-2xl relative"
             >
               
-              {/* Gold border decorative strip */}
-              <div className="h-4 bg-gradient-to-r from-emerald-800 via-amber-400 to-emerald-950"></div>
+              {/* Top Action Bar */}
+              <div className="print:hidden h-1 bg-[#059669]" />
 
               {/* Close Button */}
-              <button 
+              <button
                 onClick={() => setShowStatementModal(false)}
-                className="absolute top-8 right-8 p-2 rounded-full bg-slate-150 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
+                className="print:hidden absolute top-5 right-5 p-2 rounded-full bg-[#F4F6F5] hover:bg-[#E5E9E7] text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
               >
-                <XCircle size={22} className="text-slate-500 hover:text-rose-600" />
+                <XCircle size={20} />
               </button>
 
-              <div className="p-8 sm:p-12 space-y-8 max-h-[85vh] overflow-y-auto">
-                <div className="text-center space-y-3">
-                  <div className="inline-flex p-3.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 inline-block">
-                    <FileText size={36} className="text-emerald-700" />
-                  </div>
-                  <h3 className="font-headline text-2xl font-black text-slate-900 leading-snug">
-                    OFFICIAL ACCOUNT STATEMENT
-                  </h3>
-                  <p className="text-xs text-slate-500 font-bold font-mono tracking-widest uppercase">
-                    Verification Code: {exportReferenceCode}
-                  </p>
-                </div>
-
+              <div className="p-6 sm:p-10 space-y-6 max-h-[85vh] overflow-y-auto">
                 {/* Printable Document Base sheet container */}
-                <div id="print-contents" className="bg-white border-2 border-slate-200 p-8 sm:p-12 rounded-[2rem] space-y-8 font-body text-slate-800 shadow-inner relative max-w-3xl mx-auto">
-                  
-                  {/* Decorative stamp watermark behind printable sheets */}
-                  <div className="absolute right-12 bottom-12 w-64 h-64 bg-emerald-500/5 rounded-full border border-emerald-500/10 flex items-center justify-center pointer-events-none -rotate-12">
-                    <div className="text-[10px] text-emerald-600/40 font-bold font-mono text-center tracking-widest leading-6 uppercase">
-                      ZIMCO COOPERATIVE <br /> OFFICIAL STAMP <br /> VERIFIED <br /> 2026
+                <div
+                  id="print-contents"
+                  className="zimco-print-sheet bg-white border border-[#E5E9E7] p-6 sm:p-8 rounded-lg space-y-6 font-body text-[#0F172A] max-w-3xl mx-auto"
+                >
+                  <PrintDocumentHeader
+                    documentTitle="Account Statement"
+                    period={exportEntity}
+                    primaryLabel="Member Name / ID"
+                    primaryValue="JOHN DOE (ZIMCO-MEM-2026-9812)"
+                    dateGenerated="01 Jun 2026"
+                    generatedBy="ZIMCO Member Portal"
+                    referenceId={exportReferenceCode}
+                  />
+
+                  <table className="zimco-print-table text-xs">
+                    <thead>
+                      <tr>
+                        <th className="text-left">Account</th>
+                        <th className="text-left">Account Type</th>
+                        <th className="zimco-print-num">Balance (₦)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className={exportAccount === 'os' ? 'font-semibold' : ''}>
+                        <td>Ordinary Savings</td>
+                        <td className="text-[#64748B]">Regular Savings</td>
+                        <td className="zimco-print-num font-mono">₦2,450,000.00</td>
+                      </tr>
+                      <tr className={exportAccount === 'ss' ? 'font-semibold' : ''}>
+                        <td>Special Savings</td>
+                        <td className="text-[#64748B]">Target Savings</td>
+                        <td className="zimco-print-num font-mono">₦450,000.00</td>
+                      </tr>
+                      <tr className={exportAccount === 'ia' ? 'font-semibold' : ''}>
+                        <td>Investment Account</td>
+                        <td className="text-[#64748B]">Cooperative Equity</td>
+                        <td className="zimco-print-num font-mono">₦1,200,000.00</td>
+                      </tr>
+                      <tr className={exportAccount === 'mca' ? 'font-semibold' : ''}>
+                        <td>Muslim Community</td>
+                        <td className="text-[#64748B]">Ethical Pool</td>
+                        <td className="zimco-print-num font-mono">₦300,000.00</td>
+                      </tr>
+                      <tr>
+                        <td>Loan Disbursement</td>
+                        <td className="text-[#64748B]">Active Loan Balance</td>
+                        <td className="zimco-print-num font-mono">₦0.00</td>
+                      </tr>
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={2} className="uppercase text-[11px] font-bold tracking-wider text-[#062C22]">
+                          Total Net Balance
+                        </td>
+                        <td className="zimco-print-num font-mono font-bold text-sm text-[#062C22]">
+                          ₦4,400,000.00
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+
+                  <div className="pt-4 grid grid-cols-2 gap-8 text-[10px] text-[#64748B]">
+                    <div className="border-t border-[#E5E9E7] pt-1.5">
+                      Chairman, Supervisory Committee
+                    </div>
+                    <div className="border-t border-[#E5E9E7] pt-1.5 text-right">
+                      General Secretary / Audit
                     </div>
                   </div>
 
-                  {/* Print Document Header */}
-                  <div className="flex justify-between items-start gap-4 border-b-2 border-slate-100 pb-6">
-                    <div className="flex items-center gap-4">
-                      <img 
-                        src={zimcoLogo} 
-                        alt="ZIMCO Cooperative Society Limited Official Logo" 
-                        className="w-14 h-14 rounded-full border border-emerald-600 object-cover" 
-                        referrerPolicy="no-referrer" 
-                      />
-                      <div>
-                        <h4 className="font-headline font-black text-slate-900 tracking-tight text-base sm:text-lg">ZIMCO COOPERATIVE SOCIETY LIMITED</h4>
-                        <span className="text-[9px] text-slate-400 font-mono font-bold block uppercase mt-0.5">Approved under Cooperatives Societies Laws • Federal Republic of Nigeria</span>
-                      </div>
-                    </div>
-
-                    <div className="bg-emerald-50 border border-emerald-500/25 text-emerald-850 text-emerald-800 text-[10px] font-mono font-black py-2 px-4 rounded-xl text-center shrink-0">
-                      OFFICIAL STATEMENT
-                    </div>
-                  </div>
-
-                  {/* Grid details */}
-                  <div className="grid grid-cols-2 gap-8 text-[11px] font-mono">
-                    <div className="space-y-1">
-                      <p className="font-extrabold text-slate-400 uppercase tracking-wider">Member Details</p>
-                      <p className="text-slate-800 font-black text-xs">JOHN DOE</p>
-                      <p className="text-slate-500">MEMBER ID: ZIMCO-MEM-2026-9812</p>
-                      <p className="text-slate-500">CONTACT: +234 812 345 6789</p>
-                      <p className="text-slate-500">EMAIL: john.doe@zimmercoop.com</p>
-                    </div>
-
-                    <div className="space-y-1 text-right">
-                      <p className="font-extrabold text-slate-400 uppercase tracking-wider">Verification Details</p>
-                      <p className="text-slate-800 font-black text-xs uppercase">{exportEntity}</p>
-                      <p className="text-slate-500">REFERENCE: {exportReferenceCode}</p>
-                      <p className="text-slate-500">DATE ISSUED: June 01, 2026</p>
-                      <p className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full inline-block mt-1 font-bold">STATUS: VERIFIED</p>
-                    </div>
-                  </div>
-
-                  {/* Capital Balances Verification breakdown list */}
-                  <div className="border border-slate-200 rounded-[1.5rem] overflow-hidden bg-slate-50">
-                    <table className="w-full text-left text-xs font-semibold">
-                      <thead>
-                        <tr className="bg-slate-150 border-b border-slate-200 text-slate-400 font-mono font-bold text-[10px] uppercase tracking-wider">
-                          <th className="py-3.5 px-5">Account</th>
-                          <th className="py-3.5 px-5">Account Type</th>
-                          <th className="py-3.5 px-5 text-right text-slate-800">Balance (₦)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200 text-slate-600 font-mono text-[11px]">
-                        
-                        <tr>
-                          <td className="py-4 px-5">Ordinary Savings (OS)</td>
-                          <td className="py-4 px-5 font-bold text-slate-400">Regular Savings</td>
-                          <td className="py-4 px-5 text-right text-slate-800 font-bold">₦2,450,000.00</td>
-                        </tr>
-
-                        <tr className="bg-white">
-                          <td className="py-4 px-5">Special Savings (SS)</td>
-                          <td className="py-4 px-5 font-bold text-slate-400">Target Savings</td>
-                          <td className="py-4 px-5 text-right text-slate-800 font-bold">₦450,000.00</td>
-                        </tr>
-
-                        <tr>
-                          <td className="py-4 px-5">Investment Account (IA)</td>
-                          <td className="py-4 px-5 font-bold text-slate-400">Agriculture Pool</td>
-                          <td className="py-4 px-5 text-right text-slate-800 font-bold">₦1,200,000.00</td>
-                        </tr>
-
-                        <tr className="bg-white">
-                          <td className="py-4 px-5">Commodity Account (CP)</td>
-                          <td className="py-4 px-5 font-bold text-slate-400">Asset Financing</td>
-                          <td className="py-4 px-5 text-right text-slate-800 font-bold">₦150,000.00</td>
-                        </tr>
-
-                        <tr>
-                          <td className="py-4 px-5 font-bold text-emerald-900">
-                            {exportAccount === 'os' ? 'Ordinary Savings (OS)' :
-                             exportAccount === 'ss' ? 'Special Savings (SS)' :
-                             exportAccount === 'ia' ? 'Investment Account (IA)' :
-                             exportAccount === 'cp' ? 'Commodity Account (CP)' :
-                             'Muslim Community Account (MCA)'}
-                          </td>
-                          <td className="py-4 px-5 font-bold text-emerald-700 uppercase">SELECTED ACCOUNT</td>
-                          <td className="py-4 px-5 text-right font-black text-emerald-850 text-emerald-800 text-sm">
-                            {exportAccount === 'os' ? '₦2,450,000.00' :
-                             exportAccount === 'ss' ? '₦450,000.00' :
-                             exportAccount === 'ia' ? '₦1,200,000.00' :
-                             exportAccount === 'cp' ? '₦150,000.00' :
-                             '₦300,000.00'}
-                          </td>
-                        </tr>
-
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Declaration text */}
-                  <div className="p-5 rounded-2xl bg-amber-50/50 border border-amber-200/40 text-[10px] text-amber-900 leading-relaxed font-body">
-                    <p className="font-bold uppercase tracking-wider mb-1 block">OFFICIAL DECLARATION</p>
-                    <p>
-                      This document certifies that the member named above holds the verified account balances listed with ZIMCO Cooperative Society Limited. All funds are backed by real assets in full compliance with Nigerian cooperative regulations. Scanning the QR code verifies this statement with our official records.
-                    </p>
-                  </div>
-
-                  {/* Footer Stamps */}
-                  <div className="flex justify-between items-center pt-6 border-t border-slate-100">
-                    <div className="flex items-center gap-3">
-                      <QrCode size={48} className="text-slate-850 shrink-0" />
-                      <div className="font-mono text-[8px] text-slate-400 leading-relaxed">
-                        <p className="font-extrabold text-slate-800 uppercase tracking-wide">VERIFICATION QR CODE</p>
-                        <p>ZIMCO Verification Code</p>
-                        <p className="font-bold text-slate-600">{exportReferenceCode}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-6">
-                      <div className="text-center font-mono text-[9px]">
-                        <span className="text-slate-800 font-serif font-black underline decoration-2 decoration-emerald-600">
-                          Prof. Ibrahim Al-Hassan
-                        </span>
-                        <p className="text-slate-400 text-[8px] mt-1 uppercase">Chairman, Shari’ah Board</p>
-                      </div>
-
-                      <div className="text-center font-mono text-[9px] border-l border-slate-150 pl-6">
-                        <span className="text-slate-800 font-serif font-black underline decoration-2 decoration-emerald-600">
-                          Hon. Chika Nwajakor
-                        </span>
-                        <p className="text-slate-400 text-[8px] mt-1 uppercase">Registrar of Cooperatives</p>
-                      </div>
-                    </div>
-                  </div>
-
+                  <PrintDocumentFooter referenceId={exportReferenceCode} />
                 </div>
 
                 {/* Print button footer bar */}
-                <div className="pt-6 border-t border-slate-100 flex justify-end gap-3.5">
+                <div className="print:hidden pt-4 border-t border-[#E5E9E7] flex justify-end gap-3">
                   <button
                     onClick={() => setShowStatementModal(false)}
-                    className="px-6 py-3.5 border border-slate-200 hover:bg-slate-50 text-slate-500 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                    className="px-5 py-2.5 border border-[#E5E9E7] hover:bg-[#F4F6F5] text-[#64748B] rounded-xl text-xs font-bold transition-all cursor-pointer"
                   >
-                    Cancel / Exit
+                    Close
                   </button>
                   <button
                     onClick={printDocument}
-                    className="px-8 py-3.5 bg-emerald-900 hover:bg-emerald-800 text-white rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                    className="px-6 py-2.5 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
                   >
-                    <Printer size={16} />
-                    <span>Print PDF Document</span>
+                    <Printer size={15} />
+                    <span>Print Statement</span>
                   </button>
                 </div>
-
               </div>
 
             </motion.div>

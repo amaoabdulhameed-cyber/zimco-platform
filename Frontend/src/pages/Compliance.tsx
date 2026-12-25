@@ -94,7 +94,7 @@ export default function Compliance() {
       id: 'doc-4',
       title: 'Ethical Zero-Interest Portfolios Audited Fiscal Accounts',
       category: 'audits',
-      description: 'Independent audit report validating asset-backed ledger pooling, zero-interest loans ledger alignment, and commodity stock inventories.',
+      description: 'Independent audit report validating asset-backed ledger pooling and zero-interest loans ledger alignment.',
       fileSize: '3.6 MB',
       publishDate: 'Mar 10, 2026',
       referenceNumber: 'ZMC-AUD-2025-FINAL',
@@ -120,7 +120,7 @@ export default function Compliance() {
       id: 'eth-1',
       title: 'Zero-Interest Shari’ah Compliance Seal',
       bodyName: 'Supreme Council of Islamic Financial Advisory Boards',
-      description: 'Annual verification confirming that all of ZIMCO’s Special Savings (SS), Investment Tiers (IA), and Commodity Murabaha purchase partnerships operate using non-interest profit sharing structures. Absolutely no compound charges or usury parameters are employed.',
+      description: 'Annual verification confirming that all of ZIMCO’s Special Savings (SS), Investment Tiers (IA), and Muslim Community Account (MCA) pools operate using non-interest profit sharing structures. Absolutely no compound charges or usury parameters are employed.',
       issueDate: 'June 01, 2025',
       expiryDate: 'May 31, 2027',
       complianceStandard: 'ISB-STD-402 (Non-Usury Asset Partnership)',
@@ -205,13 +205,13 @@ export default function Compliance() {
       
       {/* Header and Compliance Introduction */}
       <section className="text-center max-w-3xl mx-auto space-y-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-500/10 rounded-full text-xs font-bold uppercase tracking-wider">
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] rounded-full text-xs font-bold uppercase tracking-wider">
           <Scale size={14} />
           <span>Governance & Legal Integrity</span>
         </div>
         <h1 className="font-headline text-4xl sm:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight">
           Regulatory Compliance <br className="hidden sm:inline" />
-          <span className="text-emerald-800 font-black">& Official Documents</span>
+          <span className="text-[#059669] font-black">& Official Documents</span>
         </h1>
         <p className="text-slate-600 font-body text-base sm:text-lg leading-relaxed">
           ZIMCO Cooperative operates under strict structural guidelines certified by state ministries and advisory Councils. We support transparency by providing members with audited statements and official records.
@@ -222,7 +222,7 @@ export default function Compliance() {
       <section className="bg-white rounded-[3rem] p-8 md:p-12 border border-slate-100 shadow-sm space-y-10">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border-b border-slate-100 pb-8">
           <div>
-            <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm tracking-wider uppercase">
+            <div className="flex items-center gap-2 text-[#059669] font-bold text-sm tracking-wider uppercase">
               <Award className="w-5 h-5 shrink-0" />
               <span>Trust Seals & Verifications</span>
             </div>
@@ -241,19 +241,19 @@ export default function Compliance() {
             <motion.div 
               key={cert.id}
               whileHover={{ y: -5 }}
-              className="group p-6 rounded-3xl bg-slate-50 hover:bg-emerald-50/15 border border-slate-200/50 hover:border-emerald-500/20 transition-all flex flex-col justify-between"
+              className="group p-6 rounded-3xl bg-slate-50 hover:bg-[#ECFDF5] border border-slate-200/50 hover:border-[#A7F3D0]/20 transition-all flex flex-col justify-between"
             >
               <div className="space-y-4">
                 {/* Badge Visual Stamp */}
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-full bg-emerald-100/60 border border-emerald-500/20 text-emerald-800 flex items-center justify-center font-bold text-center p-1 shadow-inner relative shrink-0">
-                    <ShieldCheck className="w-6 h-6 text-emerald-700" />
-                    <span className="absolute -bottom-1 -right-1 bg-emerald-800 text-[8px] text-white font-mono px-1.5 py-0.5 rounded-full scale-90 border border-white">
+                  <div className="w-14 h-14 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] flex items-center justify-center font-bold text-center p-1 shadow-inner relative shrink-0">
+                    <ShieldCheck className="w-6 h-6 text-[#15803D]" />
+                    <span className="absolute -bottom-1 -right-1 bg-[#059669] text-[8px] text-white font-mono px-1.5 py-0.5 rounded-full scale-90 border border-white">
                       ACTIVE
                     </span>
                   </div>
                   <div>
-                    <h3 className="font-headline font-bold text-slate-900 group-hover:text-emerald-950 transition-colors text-base leading-snug">
+                    <h3 className="font-headline font-bold text-slate-900 group-hover:text-[#059669] transition-colors text-base leading-snug">
                       {cert.title}
                     </h3>
                     <p className="text-xs text-slate-400 font-bold font-mono tracking-wider uppercase mt-0.5">
@@ -268,12 +268,12 @@ export default function Compliance() {
               </div>
 
               <div className="pt-6 mt-6 border-t border-slate-200/40 flex justify-between items-center">
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-55 bg-emerald-150 px-2.5 py-1 rounded-full font-mono">
+                <span className="text-[10px] font-bold text-[#15803D] bg-[#DCFCE7] px-2.5 py-1 rounded-full font-mono">
                   Valid: {cert.expiryDate}
                 </span>
                 <button 
                   onClick={() => setSelectedCertificate(cert)}
-                  className="text-xs font-black text-emerald-900 hover:text-emerald-700 flex items-center gap-1 group-hover:underline cursor-pointer"
+                  className="text-xs font-black text-[#0F172A] hover:text-[#059669] flex items-center gap-1 group-hover:underline cursor-pointer"
                 >
                   <span>Verify Seal</span>
                   <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
@@ -290,7 +290,7 @@ export default function Compliance() {
         {/* Hub Heading & Controls */}
         <div className="flex flex-col xl:flex-row items-start xl:items-end justify-between gap-6 border-b border-slate-100 pb-8">
           <div>
-            <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm tracking-wider uppercase">
+            <div className="flex items-center gap-2 text-[#059669] font-bold text-sm tracking-wider uppercase">
               <Building className="w-5 h-5 shrink-0" />
               <span>Public Archive Hub</span>
             </div>
@@ -312,7 +312,7 @@ export default function Compliance() {
               placeholder="Search documents, IDs, or topics..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-150 rounded-full py-3.5 pl-12 pr-6 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+              className="w-full bg-slate-50 border border-slate-150 rounded-full py-3.5 pl-12 pr-6 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669] transition-all"
             />
           </div>
         </div>
@@ -331,7 +331,7 @@ export default function Compliance() {
               onClick={() => setActiveCategory(cat.id as any)}
               className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
                 activeCategory === cat.id 
-                  ? 'bg-emerald-900 text-white shadow-md' 
+                  ? 'bg-[#062C22] text-white shadow-md' 
                   : 'bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-800'
               }`}
             >
@@ -345,16 +345,16 @@ export default function Compliance() {
           <motion.div 
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-950 font-semibold rounded-2xl flex items-start justify-between gap-4 text-xs"
+            className="p-4 bg-[#ECFDF5] border border-[#D1FAE5] text-[#0F172A] font-semibold rounded-2xl flex items-start justify-between gap-4 text-xs"
           >
             <div className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
               <div>
                 <p>{downloadSuccessMsg}</p>
-                <span className="text-[10px] text-emerald-600/70 font-mono">Status: Ready • Download Completed Successfully</span>
+                <span className="text-[10px] text-[#059669]/70 font-mono">Status: Ready • Download Completed Successfully</span>
               </div>
             </div>
-            <button onClick={() => setDownloadSuccessMsg(null)} className="text-emerald-900 hover:text-emerald-700">
+            <button onClick={() => setDownloadSuccessMsg(null)} className="text-[#0F172A] hover:text-[#059669]">
               <X size={16} />
             </button>
           </motion.div>
@@ -375,7 +375,7 @@ export default function Compliance() {
                     <div className="space-y-3 max-w-3xl">
                       {/* Meta Tags */}
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] px-2.5 py-0.5 bg-emerald-100 text-emerald-800 font-bold uppercase rounded-full tracking-wider font-mono">
+                        <span className="text-[10px] px-2.5 py-0.5 bg-[#ECFDF5] text-[#059669] font-bold uppercase rounded-full tracking-wider font-mono">
                           {doc.category}
                         </span>
                         <span className="text-[10px] text-slate-400 font-bold font-mono">
@@ -417,7 +417,7 @@ export default function Compliance() {
                         className={`px-5 py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 ${
                           isCurrDownloading 
                             ? 'bg-slate-200 text-slate-500 animate-pulse w-full lg:w-36' 
-                            : 'bg-emerald-900 text-white hover:bg-emerald-800 hover:shadow-md cursor-pointer w-full lg:w-36'
+                            : 'bg-[#062C22] text-white hover:bg-[#047857] hover:shadow-md cursor-pointer w-full lg:w-36'
                         }`}
                       >
                         {isCurrDownloading ? (
@@ -435,7 +435,7 @@ export default function Compliance() {
                   {/* Progressive Download Bar */}
                   {isCurrDownloading && (
                     <div className="w-full bg-slate-200 h-1 rounded-full mt-4 overflow-hidden">
-                      <div className="bg-emerald-600 h-1 transition-all duration-200" style={{ width: `${downloadProgress}%` }}></div>
+                      <div className="bg-[#059669] h-1 transition-all duration-200" style={{ width: `${downloadProgress}%` }}></div>
                     </div>
                   )}
                 </div>
@@ -454,7 +454,7 @@ export default function Compliance() {
       {/* Section 3: Governance Compliance Disclaimer */}
       <section className="p-8 bg-slate-900 text-white rounded-[3rem] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
         <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 rounded-full text-[10px] font-bold tracking-wider uppercase font-mono">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#059669]/15 text-[#6EE7B7] border border-[#A7F3D0] rounded-full text-[10px] font-bold tracking-wider uppercase font-mono">
             Government Regulated Cooperative
           </div>
           <h3 className="font-headline text-xl font-bold">Nigeria Cooperative Union Oversight</h3>
@@ -466,15 +466,15 @@ export default function Compliance() {
         <div className="bg-slate-800 p-5 rounded-2xl border border-slate-700 flex flex-col gap-3 font-mono shrink-0 w-full md:w-auto text-xs">
           <div className="flex justify-between gap-10">
             <span className="text-slate-400">STATE REGISTRATION ID:</span>
-            <span className="text-emerald-400 font-bold">ZIM-COOP-921-X</span>
+            <span className="text-[#6EE7B7] font-bold">ZIM-COOP-921-X</span>
           </div>
           <div className="flex justify-between gap-10">
             <span className="text-slate-400">SYSTEM STATUS:</span>
-            <span className="text-emerald-400 font-bold">VERIFIED & ACTIVE</span>
+            <span className="text-[#15803D] font-bold">VERIFIED & ACTIVE</span>
           </div>
           <div className="flex justify-between gap-10">
             <span className="text-slate-400">COMPLIANCE SEALS:</span>
-            <span className="text-emerald-400 font-bold">3 PASSED • 100% OK</span>
+            <span className="text-[#15803D] font-bold">3 PASSED • 100% OK</span>
           </div>
         </div>
       </section>
@@ -490,7 +490,7 @@ export default function Compliance() {
               className="bg-white rounded-[2.5rem] w-full max-w-2xl overflow-hidden border border-slate-100 shadow-2xl relative"
             >
               {/* Gold / Emerald Certificate Header Top Bar */}
-              <div className="h-4 bg-gradient-to-r from-emerald-800 via-amber-400 to-emerald-900"></div>
+              <div className="h-4 bg-gradient-to-r from-[#062C22] via-amber-400 to-[#064E3B]"></div>
 
               {/* Close Button */}
               <button 
@@ -503,8 +503,8 @@ export default function Compliance() {
               <div className="p-8 sm:p-10 space-y-8">
                 {/* Certificate Heading */}
                 <div className="text-center space-y-3">
-                  <div className="inline-flex p-3 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-150 inline-block mb-3">
-                    <Award size={36} className="text-emerald-700" />
+                  <div className="inline-flex p-3 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5] mb-3">
+                    <Award size={36} className="text-[#059669]" />
                   </div>
                   <h3 className="font-headline text-2xl font-black text-slate-900 leading-snug">
                     CERTIFICATE OF ETHICAL COOPERATION
@@ -518,7 +518,7 @@ export default function Compliance() {
                 <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200/60 font-body text-xs sm:text-sm text-slate-600 leading-relaxed text-center space-y-4">
                   <p className="font-bold text-slate-900">
                     Officially Confirmed By: <br />
-                    <span className="text-emerald-800 font-extrabold text-base">{selectedCertificate.bodyName}</span>
+                    <span className="text-[#15803D] font-extrabold text-base">{selectedCertificate.bodyName}</span>
                   </p>
                   <p className="italic">
                     "{selectedCertificate.description}"
@@ -545,9 +545,9 @@ export default function Compliance() {
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-mono">Official Regulatory Signatories</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {selectedCertificate.signatories.map((sig, i) => (
-                      <div key={i} className="p-4 bg-emerald-50/30 rounded-xl border border-emerald-500/5">
+                      <div key={i} className="p-4 bg-[#DCFCE7] rounded-xl border border-[#86EFAC]">
                         <p className="text-slate-800 font-bold text-xs leading-5">{sig}</p>
-                        <p className="text-[10px] text-emerald-700/70 font-mono mt-1 italic font-semibold">Digitally Signed & Validated</p>
+                        <p className="text-[10px] text-[#15803D]/70 font-mono mt-1 italic font-semibold">Digitally Signed & Validated</p>
                       </div>
                     ))}
                   </div>
@@ -559,7 +559,7 @@ export default function Compliance() {
                     onClick={() => {
                       alert(`Certificate verified successfully. Trace ID: ZMCO-ETH-SIG-${Math.floor(100000 + Math.random() * 900000)}.`);
                     }}
-                    className="px-6 py-3 bg-emerald-900 text-white rounded-xl text-xs font-bold hover:bg-emerald-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-6 py-3 bg-[#062C22] text-white rounded-xl text-xs font-bold hover:bg-[#047857] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <ShieldCheck size={16} />
                     <span>Print Official Record</span>

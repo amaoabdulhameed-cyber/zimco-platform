@@ -6,11 +6,6 @@ export type StoreCollectionName =
   | 'loans'
   | 'auditLogs'
   | 'importBatches'
-  | 'stockItems'
-  | 'stockArrivals'
-  | 'commoditySales'
-  | 'commodityOrders'
-  | 'itemRequests'
   | 'profilePhotos';
 
 export const STORE_UPDATED_EVENT = 'zimco:store-updated';
@@ -25,11 +20,6 @@ export const STORAGE_KEYS = {
   LOANS: 'zimco_store_loans_v1',
   AUDIT_LOGS: 'zimco_store_audit_logs_v1',
   IMPORT_BATCHES: 'zimco_import_batches_history',
-  STOCK_ITEMS: 'zimco_stock_items_v2',
-  STOCK_ARRIVALS: 'zimco_store_stock_arrivals_v1',
-  COMMODITY_SALES: 'zimco_store_commodity_sales_v1',
-  COMMODITY_ORDERS: 'zimco_store_commodity_orders_v1',
-  ITEM_REQUESTS: 'zimco_store_item_requests_v1',
   PROFILE_PHOTOS: 'zimco_store_profile_photos_v1',
   PUSHED_DEDUCTIONS: 'zimco_pushed_deductions_registry',
 } as const;
@@ -39,7 +29,6 @@ export interface MonthlySavingsRecord {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   muslimCommunity: number;
   totalDeduction: number;
@@ -73,8 +62,6 @@ export interface MemberRecord {
   specialSavings: number;
   investment: number;
   investmentAmount?: number;
-  commodityPurchase: number;
-  commoditySavings?: number;
   muslimCommunity: number;
   muslimCommunitySavings?: number;
   muslimSavings?: number;
@@ -104,6 +91,7 @@ export interface StaffRecord {
   phone?: string;
   department?: string;
   role: string;
+  permissions?: string[];
   status: 'active' | 'suspended' | string;
   password?: string;
   isStaff?: boolean;
@@ -189,15 +177,491 @@ export interface ProfilePhotoRecord {
 export const normalizeClean = (str: string): string =>
   (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-const SEEDED_STAFF: StaffRecord[] = [];
+const SEEDED_STAFF: StaffRecord[] = [
+  {
+    id: 'ADMIN',
+    staffId: 'ADMIN',
+    uid: 'staff_admin',
+    fullName: 'Global Administrator',
+    email: 'admin@zimco.org',
+    phone: '+234 800 100 0001',
+    department: 'Executive Administration',
+    role: 'Admin',
+    status: 'active',
+    password: '44884488',
+    isStaff: true,
+    createdAt: '2025-01-10T08:00:00.000Z',
+  },
+  {
+    id: 'BUR-001',
+    staffId: 'BUR-001',
+    uid: 'staff_bur_001',
+    fullName: 'Bursary Lead Officer',
+    email: 'bursary@zimco.org',
+    phone: '+234 800 100 0002',
+    department: 'Finance & Bursary',
+    role: 'Bursary',
+    status: 'active',
+    password: '44884488',
+    isStaff: true,
+    createdAt: '2025-01-10T08:00:00.000Z',
+  },
+  {
+    id: 'BUR-2026-571',
+    staffId: 'BUR-2026-571',
+    uid: 'staff_bur_2026_571',
+    fullName: 'Bursary Operations Officer',
+    email: 'bursary.officer@zimco.org',
+    phone: '+234 800 100 0003',
+    department: 'Bursary Desk',
+    role: 'Bursary',
+    status: 'active',
+    password: '89546998aA@',
+    isStaff: true,
+    createdAt: '2025-01-12T08:00:00.000Z',
+  },
+  {
+    id: 'LOAN_01',
+    staffId: 'LOAN_01',
+    uid: 'staff_loan_01',
+    fullName: 'Loan Operations Officer',
+    email: 'loan.officer@zimco.org',
+    phone: '+234 800 100 0004',
+    department: 'Credit & Loans',
+    role: 'Loan Officer',
+    status: 'active',
+    password: 'Loan@2026!',
+    isStaff: true,
+    createdAt: '2025-01-15T08:00:00.000Z',
+  },
+  {
+    id: 'LOA-001',
+    staffId: 'LOA-001',
+    uid: 'staff_loa_001',
+    fullName: 'Loan Operations Officer',
+    email: 'loans@zimco.org',
+    phone: '+234 800 100 0005',
+    department: 'Credit & Loans',
+    role: 'Loan Officer',
+    status: 'active',
+    password: 'Loan@2026!',
+    isStaff: true,
+    createdAt: '2025-01-15T08:00:00.000Z',
+  },
+  {
+    id: 'STF-649',
+    staffId: 'STF-649',
+    uid: 'staff_stf_649',
+    fullName: 'Staff & HR Manager',
+    email: 'hr.admin@zimco.org',
+    phone: '+234 800 100 0007',
+    department: 'Human Resources',
+    role: 'Admin',
+    status: 'active',
+    password: '89546998aA@',
+    isStaff: true,
+    createdAt: '2025-01-15T08:00:00.000Z',
+  },
+  {
+    id: 'STF-001',
+    staffId: 'STF-001',
+    uid: 'staff_stf_001',
+    fullName: 'Staff & HR Manager',
+    email: 'staff@zimco.org',
+    phone: '+234 800 100 0008',
+    department: 'Human Resources',
+    role: 'Admin',
+    status: 'active',
+    password: 'Staff@2026!',
+    isStaff: true,
+    createdAt: '2025-01-15T08:00:00.000Z',
+  },
+  {
+    id: 'AUD-001',
+    staffId: 'AUD-001',
+    uid: 'staff_aud_001',
+    fullName: 'Internal Auditor',
+    email: 'audit@zimco.org',
+    phone: '+234 800 100 0009',
+    department: 'Audit & Compliance',
+    role: 'Auditor',
+    status: 'active',
+    password: '44884488',
+    isStaff: true,
+    createdAt: '2025-01-15T08:00:00.000Z',
+  },
+  {
+    id: 'EXEC-104',
+    staffId: 'EXEC-104',
+    uid: 'staff_exec_104',
+    fullName: 'KAZEEM, Adekunle',
+    email: 'kazeem.a@zimco.org',
+    phone: '+234 800 100 0010',
+    department: 'Executive Administration',
+    role: 'Admin',
+    status: 'active',
+    password: 'Password123',
+    isStaff: true,
+    createdAt: '2025-01-15T08:00:00.000Z',
+  },
+];
 
-const SEEDED_MEMBERS: MemberRecord[] = [];
+const SEEDED_MEMBERS: MemberRecord[] = [
+  {
+    id: 'ZIM-2026-001',
+    memberId: 'ZIM-2026-001',
+    docId: 'ZIM-2026-001',
+    uid: 'mem_zim2026001',
+    staffId: 'EMP-1001',
+    payrollNo: 'PR-1001',
+    surname: 'ADEWALE',
+    firstName: 'Johnson',
+    otherNames: 'T.',
+    fullName: 'ADEWALE, Johnson T.',
+    email: 'johnson.adewale@zimco.org',
+    phone: '+234 803 411 2201',
+    department: 'Computer Science',
+    bankName: 'Zenith Bank Plc',
+    accountNumber: '2041982210',
+    role: 'member',
+    status: 'active',
+    mustChangePassword: false,
+    defaultPassword: 'zimco#zim2026001',
+    ordinarySavings: 485000,
+    specialSavings: 195000,
+    investment: 120000,
+    investmentAmount: 120000,
+    muslimCommunity: 15000,
+    muslimCommunitySavings: 15000,
+    muslimSavings: 15000,
+    outstandingLoans: 180000,
+    loanBalance: 180000,
+    monthlyDeduction: 40500,
+    lastDeductionMonth: 'March 2026',
+    lastDeductionAmount: 40500,
+    lastDeductionBreakdown: {
+      ordinarySavings: 20000,
+      specialSavings: 8000,
+      investment: 5000,
+      loanReimbursement: 6500,
+      muslimCommunity: 1000,
+    },
+    monthlySavingsRecords: [
+      {
+        month: 'January 2026',
+        ordinarySavings: 20000,
+        specialSavings: 8000,
+        investment: 5000,
+        loanReimbursement: 6500,
+        muslimCommunity: 1000,
+        totalDeduction: 40500,
+      },
+      {
+        month: 'February 2026',
+        ordinarySavings: 20000,
+        specialSavings: 8000,
+        investment: 5000,
+        loanReimbursement: 6500,
+        muslimCommunity: 1000,
+        totalDeduction: 40500,
+      },
+      {
+        month: 'March 2026',
+        ordinarySavings: 20000,
+        specialSavings: 8000,
+        investment: 5000,
+        loanReimbursement: 6500,
+        muslimCommunity: 1000,
+        totalDeduction: 40500,
+      },
+    ],
+    joinedDate: '2022-04-14',
+    createdAt: '2025-01-01T09:00:00.000Z',
+  },
+  {
+    id: 'ZIM-2026-002',
+    memberId: 'ZIM-2026-002',
+    docId: 'ZIM-2026-002',
+    uid: 'mem_zim2026002',
+    staffId: 'EMP-1002',
+    payrollNo: 'PR-1002',
+    surname: 'BELLO',
+    firstName: 'Fatima',
+    otherNames: 'Amina',
+    fullName: 'BELLO, Fatima Amina',
+    email: 'fatima.bello@zimco.org',
+    phone: '+234 805 622 3302',
+    department: 'Accounting & Finance',
+    bankName: 'Guaranty Trust Bank',
+    accountNumber: '0128945531',
+    role: 'member',
+    status: 'active',
+    mustChangePassword: false,
+    defaultPassword: 'zimco#zim2026002',
+    ordinarySavings: 620000,
+    specialSavings: 250000,
+    investment: 185000,
+    investmentAmount: 185000,
+    muslimCommunity: 35000,
+    muslimCommunitySavings: 35000,
+    muslimSavings: 35000,
+    outstandingLoans: 0,
+    loanBalance: 0,
+    monthlyDeduction: 37000,
+    lastDeductionMonth: 'March 2026',
+    lastDeductionAmount: 37000,
+    lastDeductionBreakdown: {
+      ordinarySavings: 22000,
+      specialSavings: 8000,
+      investment: 5000,
+      loanReimbursement: 0,
+      muslimCommunity: 2000,
+    },
+    monthlySavingsRecords: [
+      {
+        month: 'February 2026',
+        ordinarySavings: 22000,
+        specialSavings: 8000,
+        investment: 5000,
+        loanReimbursement: 0,
+        muslimCommunity: 2000,
+        totalDeduction: 37000,
+      },
+      {
+        month: 'March 2026',
+        ordinarySavings: 22000,
+        specialSavings: 8000,
+        investment: 5000,
+        loanReimbursement: 0,
+        muslimCommunity: 2000,
+        totalDeduction: 37000,
+      },
+    ],
+    joinedDate: '2021-09-02',
+    createdAt: '2025-01-01T09:00:00.000Z',
+  },
+  {
+    id: 'ZIM-2026-003',
+    memberId: 'ZIM-2026-003',
+    docId: 'ZIM-2026-003',
+    uid: 'mem_zim2026003',
+    staffId: 'EMP-1003',
+    payrollNo: 'PR-1003',
+    surname: 'CHEN',
+    firstName: 'Marcus',
+    otherNames: 'K.',
+    fullName: 'CHEN, Marcus K.',
+    email: 'marcus.chen@zimco.org',
+    phone: '+234 809 733 4403',
+    department: 'Mechanical Engineering',
+    bankName: 'Access Bank Plc',
+    accountNumber: '0694321188',
+    role: 'member',
+    status: 'active',
+    mustChangePassword: false,
+    defaultPassword: 'zimco#zim2026003',
+    ordinarySavings: 340000,
+    specialSavings: 110000,
+    investment: 95000,
+    investmentAmount: 95000,
+    muslimCommunity: 0,
+    muslimCommunitySavings: 0,
+    muslimSavings: 0,
+    outstandingLoans: 95000,
+    loanBalance: 95000,
+    monthlyDeduction: 30000,
+    lastDeductionMonth: 'March 2026',
+    lastDeductionAmount: 30000,
+    lastDeductionBreakdown: {
+      ordinarySavings: 15000,
+      specialSavings: 6000,
+      investment: 4000,
+      loanReimbursement: 5000,
+      muslimCommunity: 0,
+    },
+    monthlySavingsRecords: [
+      {
+        month: 'February 2026',
+        ordinarySavings: 15000,
+        specialSavings: 6000,
+        investment: 4000,
+        loanReimbursement: 5000,
+        muslimCommunity: 0,
+        totalDeduction: 30000,
+      },
+      {
+        month: 'March 2026',
+        ordinarySavings: 15000,
+        specialSavings: 6000,
+        investment: 4000,
+        loanReimbursement: 5000,
+        muslimCommunity: 0,
+        totalDeduction: 30000,
+      },
+    ],
+    joinedDate: '2023-02-18',
+    createdAt: '2025-01-01T09:00:00.000Z',
+  },
+];
 
-const SEEDED_TRANSACTIONS: Record<string, MemberTransactionRecord[]> = {};
+const SEEDED_TRANSACTIONS: Record<string, MemberTransactionRecord[]> = {
+  'ZIM-2026-001': [
+    {
+      id: 'TX-2026-0301',
+      type: 'Payroll Deduction',
+      category: 'deduction',
+      amount: 40500,
+      description: 'March 2026 Monthly Cooperative Deduction',
+      account: 'All Accounts',
+      reference: 'PAY-202603-001',
+      status: 'completed',
+      month: 'March 2026',
+      timestamp: '2026-03-28T10:15:00.000Z',
+    },
+    {
+      id: 'TX-2026-0215',
+      type: 'Top-Up',
+      category: 'topup',
+      amount: 25000,
+      description: 'Voluntary Special Savings Top-Up',
+      account: 'Special Savings',
+      paymentMethod: 'Bank Transfer',
+      reference: 'TOP-202602-882',
+      status: 'completed',
+      timestamp: '2026-02-15T14:22:00.000Z',
+    },
+  ],
+  'ZIM-2026-002': [
+    {
+      id: 'TX-2026-0302',
+      type: 'Payroll Deduction',
+      category: 'deduction',
+      amount: 37000,
+      description: 'March 2026 Monthly Cooperative Deduction',
+      account: 'All Accounts',
+      reference: 'PAY-202603-002',
+      status: 'completed',
+      month: 'March 2026',
+      timestamp: '2026-03-28T10:15:00.000Z',
+    },
+  ],
+  'ZIM-2026-003': [
+    {
+      id: 'TX-2026-0303',
+      type: 'Payroll Deduction',
+      category: 'deduction',
+      amount: 30000,
+      description: 'March 2026 Monthly Cooperative Deduction',
+      account: 'All Accounts',
+      reference: 'PAY-202603-003',
+      status: 'completed',
+      month: 'March 2026',
+      timestamp: '2026-03-28T10:15:00.000Z',
+    },
+  ],
+};
 
-const SEEDED_LOANS: LoanRecord[] = [];
+const SEEDED_LOANS: LoanRecord[] = [
+  {
+    id: 'LN-2026-101',
+    memberId: 'ZIM-2026-001',
+    memberName: 'ADEWALE, Johnson T.',
+    memberEmail: 'johnson.adewale@zimco.org',
+    department: 'Computer Science',
+    loanType: 'Regular Loan',
+    amount: 250000,
+    principal: 250000,
+    approvedAmount: 250000,
+    tenureMonths: 12,
+    interestRate: 5,
+    monthlyRepayment: 21875,
+    totalRepayable: 262500,
+    amountRepaid: 82500,
+    outstandingBalance: 180000,
+    purpose: 'Academic Research Equipment',
+    guarantor1: 'ZIM-2026-002',
+    guarantor2: 'ZIM-2026-003',
+    status: 'disbursed',
+    stage: 'disbursed',
+    appliedDate: '2025-11-10',
+    disbursedDate: '2025-11-18',
+    createdAt: '2025-11-10T09:30:00.000Z',
+    updatedAt: '2026-03-28T10:15:00.000Z',
+  },
+  {
+    id: 'LN-2026-102',
+    memberId: 'ZIM-2026-003',
+    memberName: 'CHEN, Marcus K.',
+    memberEmail: 'marcus.chen@zimco.org',
+    department: 'Mechanical Engineering',
+    loanType: 'Emergency Loan',
+    amount: 120000,
+    principal: 120000,
+    approvedAmount: 120000,
+    tenureMonths: 6,
+    interestRate: 3,
+    monthlyRepayment: 20600,
+    totalRepayable: 123600,
+    amountRepaid: 28600,
+    outstandingBalance: 95000,
+    purpose: 'Medical Assistance',
+    guarantor1: 'ZIM-2026-001',
+    guarantor2: 'ZIM-2026-002',
+    status: 'disbursed',
+    stage: 'disbursed',
+    appliedDate: '2026-01-12',
+    disbursedDate: '2026-01-15',
+    createdAt: '2026-01-12T11:00:00.000Z',
+    updatedAt: '2026-03-28T10:15:00.000Z',
+  },
+  {
+    id: 'LN-2026-103',
+    memberId: 'ZIM-2026-002',
+    memberName: 'BELLO, Fatima Amina',
+    memberEmail: 'fatima.bello@zimco.org',
+    department: 'Accounting & Finance',
+    loanType: 'Car / Asset Loan',
+    amount: 500000,
+    principal: 500000,
+    tenureMonths: 24,
+    interestRate: 6,
+    monthlyRepayment: 22083.33,
+    totalRepayable: 530000,
+    amountRepaid: 0,
+    outstandingBalance: 530000,
+    purpose: 'Vehicle Acquisition Support',
+    guarantor1: 'ZIM-2026-001',
+    guarantor2: 'ZIM-2026-003',
+    status: 'pending',
+    stage: 'pending_review',
+    appliedDate: '2026-03-29',
+    createdAt: '2026-03-29T08:45:00.000Z',
+    updatedAt: '2026-03-29T08:45:00.000Z',
+  },
+];
 
-const SEEDED_AUDIT_LOGS: AuditLogRecord[] = [];
+const SEEDED_AUDIT_LOGS: AuditLogRecord[] = [
+  {
+    id: 'AUD-LOG-001',
+    action: 'PAYROLL_BATCH_SYNC',
+    actor: 'bursary.officer@zimco.org',
+    staffId: 'BUR-2026-571',
+    role: 'Bursary',
+    status: 'SUCCESS',
+    details: 'Synchronized March 2026 cooperative payroll deductions across active members.',
+    timestamp: '2026-03-28T10:15:00.000Z',
+  },
+  {
+    id: 'AUD-LOG-002',
+    action: 'SYSTEM_INITIALIZATION',
+    actor: 'admin@zimco.org',
+    staffId: 'ADMIN',
+    role: 'Admin',
+    status: 'SUCCESS',
+    details: 'Initialized ZIMCO Cooperative Platform standalone ledger & REST integration bridge.',
+    timestamp: '2026-03-25T08:00:00.000Z',
+  },
+];
 
 function readJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -277,6 +741,7 @@ export function clearAuthSession(): void {
     'zimco_email',
     'zimco_admin_auth',
     'zimco_officer_role',
+    'zimco_permissions',
     'zimco_cached_member_data',
     'zimco_cached_admin_data',
     'zimco_must_change_password',
@@ -328,7 +793,6 @@ export function getCurrentSession() {
 function normalizeMember(raw: any): MemberRecord {
   const id = String(raw.id || raw.memberId || raw.docId || '').trim();
   const inv = Number(raw.investment ?? raw.investmentAmount ?? 0);
-  const cp = Number(raw.commodityPurchase ?? raw.commoditySavings ?? 0);
   const mc = Number(raw.muslimCommunity ?? raw.muslimCommunitySavings ?? raw.muslimSavings ?? 0);
   const loans = Number(raw.outstandingLoans ?? raw.loanBalance ?? 0);
   return {
@@ -344,8 +808,6 @@ function normalizeMember(raw: any): MemberRecord {
     specialSavings: Number(raw.specialSavings || 0),
     investment: inv,
     investmentAmount: inv,
-    commodityPurchase: cp,
-    commoditySavings: cp,
     muslimCommunity: mc,
     muslimCommunitySavings: mc,
     muslimSavings: mc,
@@ -634,7 +1096,6 @@ export const frontendStore = {
         (lower === 'admin' && sId === 'ADMIN') ||
         (lower === 'bursary' && (sId === 'BUR-2026-571' || sId === 'BUR-001')) ||
         ((lower === 'loan' || lower === 'loans') && (sId === 'LOAN_01' || sId === 'LOA-001')) ||
-        (lower === 'stock' && sId === 'STK-001') ||
         (lower === 'staff' && (sId === 'STF-649' || sId === 'STF-001')) ||
         (lower === 'audit' && sId === 'AUD-001')
       ) {
@@ -781,87 +1242,6 @@ export const frontendStore = {
     const list = this.getImportBatches().filter((b: any) => b.id !== batchId && b.batchId !== batchId);
     writeJson(STORAGE_KEYS.IMPORT_BATCHES, list);
     notifyStoreUpdated('importBatches');
-  },
-
-  // ---------------- STOCK & COMMODITIES ----------------
-  getStockArrivals(): any[] {
-    return readJson<any[]>(STORAGE_KEYS.STOCK_ARRIVALS, []);
-  },
-
-  addStockArrival(arrival: any): any {
-    const list = this.getStockArrivals();
-    const entry = {
-      id: arrival.id || `ARR-${Date.now()}`,
-      timestamp: arrival.timestamp || new Date().toISOString(),
-      ...arrival,
-    };
-    writeJson(STORAGE_KEYS.STOCK_ARRIVALS, [entry, ...list]);
-    notifyStoreUpdated('stockArrivals');
-    return entry;
-  },
-
-  getCommoditySales(): any[] {
-    return readJson<any[]>(STORAGE_KEYS.COMMODITY_SALES, []);
-  },
-
-  addCommoditySale(sale: any): any {
-    const list = this.getCommoditySales();
-    const entry = {
-      id: sale.id || `SAL-${Date.now()}`,
-      timestamp: sale.timestamp || new Date().toISOString(),
-      ...sale,
-    };
-    writeJson(STORAGE_KEYS.COMMODITY_SALES, [entry, ...list]);
-    notifyStoreUpdated('commoditySales');
-    return entry;
-  },
-
-  getCommodityOrders(): any[] {
-    return readJson<any[]>(STORAGE_KEYS.COMMODITY_ORDERS, []);
-  },
-
-  addCommodityOrder(order: any): any {
-    const list = this.getCommodityOrders();
-    const entry = {
-      id: order.id || `ORD-${Date.now()}`,
-      createdAt: order.createdAt || new Date().toISOString(),
-      ...order,
-    };
-    writeJson(STORAGE_KEYS.COMMODITY_ORDERS, [entry, ...list]);
-    notifyStoreUpdated('commodityOrders');
-    return entry;
-  },
-
-  updateCommodityOrder(id: string, partial: any): void {
-    const list = this.getCommodityOrders().map((o: any) =>
-      o.id === id ? { ...o, ...partial, updatedAt: new Date().toISOString() } : o
-    );
-    writeJson(STORAGE_KEYS.COMMODITY_ORDERS, list);
-    notifyStoreUpdated('commodityOrders');
-  },
-
-  getItemRequests(): any[] {
-    return readJson<any[]>(STORAGE_KEYS.ITEM_REQUESTS, []);
-  },
-
-  addItemRequest(req: any): any {
-    const list = this.getItemRequests();
-    const entry = {
-      id: req.id || `REQ-${Date.now()}`,
-      createdAt: req.createdAt || new Date().toISOString(),
-      ...req,
-    };
-    writeJson(STORAGE_KEYS.ITEM_REQUESTS, [entry, ...list]);
-    notifyStoreUpdated('itemRequests');
-    return entry;
-  },
-
-  updateItemRequest(id: string, partial: any): void {
-    const list = this.getItemRequests().map((r: any) =>
-      r.id === id ? { ...r, ...partial, updatedAt: new Date().toISOString() } : r
-    );
-    writeJson(STORAGE_KEYS.ITEM_REQUESTS, list);
-    notifyStoreUpdated('itemRequests');
   },
 
   // ---------------- PROFILE PHOTOS ----------------

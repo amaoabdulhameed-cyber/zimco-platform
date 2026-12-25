@@ -73,7 +73,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     const r = (roleOrDept || '').toLowerCase();
     if (r.includes('bursary') || r.includes('bur')) return 'BO';
     if (r.includes('loan')) return 'LO';
-    if (r.includes('stock')) return 'SM';
     if (r.includes('admin') || r.includes('hr')) return 'AD';
     if (r.includes('audit')) return 'AU';
     return 'BO';
@@ -96,21 +95,21 @@ export const UserMenu: React.FC<UserMenuProps> = ({
           aria-expanded={isOpen}
           aria-haspopup="true"
           aria-label={`User account menu for ${displayName}`}
-          className="min-w-[44px] min-h-[44px] p-1 rounded-full flex items-center gap-2 transition-all hover:ring-2 hover:ring-emerald-600/30 focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:outline-none cursor-pointer select-none group"
+          className="min-w-[44px] min-h-[44px] p-1 rounded-full flex items-center gap-2 transition-all hover:ring-2 hover:ring-[#059669]/20 focus-visible:ring-2 focus-visible:ring-[#059669]/30 focus-visible:outline-none cursor-pointer select-none group"
         >
           <div className="relative">
             <Avatar
               personId={personId}
               name={displayName}
               size={avatarSize}
-              className="ring-2 ring-emerald-700/20 shadow-xs group-hover:scale-105 transition-transform"
+              className="ring-2 ring-[#059669]/20 shadow-xs group-hover:scale-105 transition-transform"
             />
           </div>
 
           {showNameBeside && (
             <div className="hidden sm:block text-left pr-1">
               {isStaff ? (
-                <span className="px-2.5 py-1 bg-emerald-100 text-emerald-900 font-extrabold text-xs rounded-lg uppercase tracking-wider inline-block">
+                <span className="px-2.5 py-1 bg-[#ECFDF5] text-[#0F172A] font-extrabold text-xs rounded-lg uppercase tracking-wider inline-block">
                   {getRoleAbbreviation(roleOrDepartment)}
                 </span>
               ) : (
@@ -144,7 +143,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             <div className="px-3.5 py-3 border-b border-slate-100 mb-1">
               {isStaff ? (
                 <div className="flex items-center justify-between">
-                  <span className="px-3 py-1 bg-emerald-100 text-emerald-900 font-extrabold text-xs rounded-lg uppercase tracking-wider">
+                  <span className="px-3 py-1 bg-[#ECFDF5] text-[#0F172A] font-extrabold text-xs rounded-lg uppercase tracking-wider">
                     {getRoleAbbreviation(roleOrDepartment)}
                   </span>
                   <span className="text-xs text-slate-400 font-semibold">Staff Portal</span>
@@ -158,7 +157,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                     {displayId ? `ID: ${displayId}` : 'Authorized User'}
                   </p>
                   {roleOrDepartment && (
-                    <span className="inline-block mt-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100 uppercase tracking-wider">
+                    <span className="inline-block mt-1 text-[10px] font-bold text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded-md border border-[#D1FAE5] uppercase tracking-wider">
                       {roleOrDepartment}
                     </span>
                   )}

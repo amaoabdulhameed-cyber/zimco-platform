@@ -27,7 +27,7 @@ import {
   Receipt,
   ShieldCheck,
   RefreshCw,
-  UserCircle,
+  UserCircle
 } from 'lucide-react';
 import StaffProfile from './StaffProfile';
 import {
@@ -40,9 +40,10 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  CartesianGrid,
+  CartesianGrid
 } from 'recharts';
 import { triggerLoanNotification } from '../../lib/notificationService';
+import { SearchableSelect } from '../../components/shared/SearchableSelect';
 
 export interface LoanRecord {
   id: string;
@@ -55,7 +56,7 @@ export interface LoanRecord {
   // Standard Loan fields
   amountApproved: number;           // The loan principal
   validityPeriod: number;           // Duration in months
-  charge: number;                   // Standard administrative charge
+  charge: number;                   // 5% standard administrative charge
   monthlyRemittance: number;        // Monthly repayment amount (principal + charge) / validityPeriod
   outstandingBalance: number;       // Running amount still owed
   amountPaidSoFar: number;          // Total repaid so far
@@ -130,7 +131,7 @@ const getLast12Months = () => {
       monthIndex: mo,
       shortLabel: `${shortMo} '${shortYr}`,
       fullLabel: `${fullMo} ${yr}`,
-      key: `${yr}-${String(mo + 1).padStart(2, '0')}`,
+      key: `${yr}-${String(mo + 1).padStart(2, '0')}`
     });
   }
   return result;
@@ -152,14 +153,12 @@ export default function LoanManagement() {
       setActiveSection('requests');
     } else if (path.includes('/history')) {
       setActiveSection('history');
-    } else if (path.includes('/profile')) {
-      setActiveSection('profile');
     } else {
       setActiveSection('overview');
     }
   }, [location.pathname]);
 
-  // Data states (loaded from PostgreSQL via apiClient)
+  // Data states (loaded via apiClient)
   const [loans, setLoans] = useState<LoanRecord[]>([]);
   const [membersMap, setMembersMap] = useState<Map<string, any>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
@@ -171,7 +170,7 @@ export default function LoanManagement() {
   const [historySearch, setHistorySearch] = useState('');
   const [historyYear, setHistoryYear] = useState<string>('all');
 
-  // Side Panel state (Drawer for Active Loans and History)
+  // Side Panel state (Read-only drawer for Active Loans and History)
   const [panelLoan, setPanelLoan] = useState<LoanRecord | null>(null);
 
   // Modals & Feedback
@@ -225,126 +224,97 @@ export default function LoanManagement() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [repaymentModalLoan, documentModal, rejectionModalLoan, panelLoan]);
 
-  // Load members, deductions, and loans directly from PostgreSQL
+  // Synchronize members and loans from apiClient
   const reloadLoanManagementData = useCallback(async () => {
     setLoadError(null);
-    setIsLoading(true);
     try {
-      const [apiMembers, apiDeductions, apiLoans] = await Promise.all([
-        apiClient.members.list().catch(() => []),
-        apiClient.deductions.list().catch(() => []),
-        apiClient.loans.list(),
+      const [membersData, loansData] = await Promise.all([
+        apiClient.members.list(),
+        apiClient.loans.list()
       ]);
 
-      const deductionsByMember = new Map<string, any[]>();
-      (Array.isArray(apiDeductions) ? apiDeductions : []).forEach((d: any) => {
-        const memId = String(d.member_id || '').trim().toUpperCase();
-        if (!memId) return;
-        const list = deductionsByMember.get(memId) || [];
-        list.push({
-          id: String(d.id),
-          month: d.cycle_period,
-          date: d.created_at,
-          loanReimbursement: Number(d.loan_repayment_deduction || 0),
-          ordinarySavings: Number(d.ordinary_savings_allocated || 0),
-        });
-        deductionsByMember.set(memId, list);
-      });
-
       const map = new Map<string, any>();
-      (Array.isArray(apiMembers) ? apiMembers : []).forEach((m: any) => {
-        const canonicalId = String(m.id || m.memberId || '').trim().toUpperCase();
-        if (!canonicalId) return;
-        const enriched = {
-          ...m,
-          docId: canonicalId,
-          id: canonicalId,
-          memberId: canonicalId,
-          monthlySavingsRecords: deductionsByMember.get(canonicalId) || [],
-        };
-        map.set(canonicalId, enriched);
-        map.set(m.id, enriched);
+      (Array.isArray(membersData) ? membersData : []).forEach((data: any) => {
+        const docId = data.docId || data.id;
+        const memberId = data.memberId || data.id || docId;
+        if (docId) {
+          map.set(docId, { ...data, docId });
+        }
+        if (memberId && memberId !== docId) {
+          map.set(memberId, { ...data, docId });
+        }
+        if (memberId) {
+          map.set(String(memberId).toUpperCase(), { ...data, docId });
+        }
       });
       setMembersMap(map);
 
-      const list: LoanRecord[] = (Array.isArray(apiLoans) ? apiLoans : []).map((data: any) => {
-        const memId = String(data.member_id || data.memberId || '').trim().toUpperCase();
-        const mem = map.get(memId);
-        const amountApproved = Number(data.amount ?? data.amountApproved ?? 0);
-        const validityPeriod = Number(data.duration_months ?? data.validityPeriod ?? 12);
-        const rate = Number(data.interest_rate ?? 6);
-        const totalInterest = amountApproved * (rate / 100) * (validityPeriod / 12);
-        const charge = Number(data.charge ?? totalInterest);
+      const storedLoans = Array.isArray(loansData) ? loansData : [];
+      const list: LoanRecord[] = storedLoans.map((data: any) => {
+        const amountApproved = Number(data.amountApproved ?? data.principalAmount ?? data.amount ?? data.principal ?? 0);
+        const validityPeriod = Number(data.validityPeriod ?? data.tenureMonths ?? 12);
+        const charge = Number(data.charge ?? (amountApproved * 0.05));
         const totalRepayable = amountApproved + charge;
         const monthlyRemittance = Number(
-          data.monthly_repayment ??
-            data.monthlyRemittance ??
-            (validityPeriod > 0 ? totalRepayable / validityPeriod : 0)
+          data.monthlyRemittance ??
+          data.monthlyDeduction ??
+          data.monthlyRepayment ??
+          (validityPeriod > 0 ? totalRepayable / validityPeriod : 0)
         );
 
-        const rawStatus = String(data.status || 'Pending').toLowerCase();
-        const uiStatus: LoanRecord['status'] =
-          rawStatus === 'active' || rawStatus === 'disbursed'
-            ? 'disbursed'
-            : rawStatus === 'settled' || rawStatus === 'liquidated'
-            ? 'liquidated'
-            : rawStatus === 'approved'
-            ? 'approved'
-            : rawStatus === 'rejected'
-            ? 'rejected'
-            : 'pending';
-
-        const memberMonthly = mem?.monthlySavingsRecords || [];
-        const repaidFromDeductions = memberMonthly.reduce(
-          (sum: number, r: any) => sum + Number(r.loanReimbursement || 0),
-          0
+        const amountPaidSoFar = Number(data.amountPaidSoFar ?? data.repaidAmount ?? data.amountRepaid ?? 0);
+        const outstandingBalance = Number(
+          data.outstandingBalance ??
+          data.remainingBalance ??
+          (totalRepayable - amountPaidSoFar)
         );
-        const amountPaidSoFar = Number(data.amountPaidSoFar ?? repaidFromDeductions);
-        const outstandingBalance = Math.max(0, totalRepayable - amountPaidSoFar);
-        const monthsRemaining =
-          monthlyRemittance > 0 ? Math.max(0, Math.ceil(outstandingBalance / monthlyRemittance)) : 0;
+
+        const monthsRemaining = monthlyRemittance > 0
+          ? Math.max(0, Math.ceil(outstandingBalance / monthlyRemittance))
+          : 0;
 
         return {
-          id: String(data.id),
-          memberId: memId,
-          memberName: mem?.fullName || mem?.name || data.memberName || memId || 'Cooperative Member',
-          memberEmail: mem?.email || data.memberEmail || '',
-          department: mem?.department || data.department || 'General',
-          staffId: memId,
+          id: data.id,
+          memberId: data.memberId || '',
+          memberName: data.memberName || 'Cooperative Member',
+          memberEmail: data.memberEmail || '',
+          department: data.department || 'General',
+          staffId: data.staffId || '',
           amountApproved,
           validityPeriod,
           charge,
           monthlyRemittance,
-          outstandingBalance,
+          outstandingBalance: Math.max(0, outstandingBalance),
           amountPaidSoFar,
           monthsRemaining,
-          detailedNarration: data.purpose || data.detailedNarration || 'Cooperative Credit Facility',
-          ordinarySavingsSnapshot: Number(mem?.ordinarySavings ?? data.ordinarySavingsSnapshot ?? 0),
-          grossSalary: Number(mem?.grossSalary ?? data.grossSalary ?? 250000),
-          existingZimcoDeductions: Number(data.existingZimcoDeductions ?? 30000),
-          takeHomeAfterZimco: Number(data.takeHomeAfterZimco ?? 0),
-          takeHomePercentage: Number(data.takeHomePercentage ?? 0),
-          reqLoanFormUrl: data.reqLoanFormUrl || '',
-          reqLoanFormName: data.reqLoanFormName || '',
-          hasReqLoanForm: Boolean(data.hasReqLoanForm || data.reqLoanFormUrl),
-          status: uiStatus,
-          referenceCode: data.referenceCode || `LN-${String(data.id).padStart(4, '0')}`,
-          createdAt: data.created_at || data.createdAt || new Date().toISOString(),
-          approvedAt: uiStatus !== 'pending' ? data.created_at : undefined,
-          approvedBy: data.reviewed_by || undefined,
-          disbursedAt: uiStatus === 'disbursed' ? data.created_at : undefined,
-          disbursedBy: uiStatus === 'disbursed' ? data.reviewed_by : undefined,
-          liquidatedAt: uiStatus === 'liquidated' ? data.created_at : undefined,
-          rejectionReason: uiStatus === 'rejected' ? data.review_comments || 'Declined by Loan Officer' : undefined,
-          rejectedBy: uiStatus === 'rejected' ? data.reviewed_by : undefined,
-          updatedAt: data.created_at,
+          detailedNarration: data.detailedNarration || data.purpose || 'Cooperative Credit Facility',
+          ordinarySavingsSnapshot: Number(data.ordinarySavingsSnapshot || 0),
+          grossSalary: Number(data.grossSalary || 250000),
+          existingZimcoDeductions: Number(data.existingZimcoDeductions || 30000),
+          takeHomeAfterZimco: Number(data.takeHomeAfterZimco || 0),
+          takeHomePercentage: Number(data.takeHomePercentage || 0),
+          reqLoanFormUrl: data.reqLoanFormUrl || data.documentUrl || '',
+          reqLoanFormName: data.reqLoanFormName || data.documentName || '',
+          hasReqLoanForm: Boolean(data.hasReqLoanForm || data.reqLoanFormUrl || data.reqLoanFormName),
+          status: data.status || 'pending',
+          referenceCode: data.referenceCode || `LN-${String(data.id || '').slice(0, 6).toUpperCase()}`,
+          createdAt: data.createdAt || new Date().toISOString(),
+          approvedAt: data.approvedAt,
+          approvedBy: data.approvedBy,
+          disbursedAt: data.disbursedAt,
+          disbursedBy: data.disbursedBy,
+          liquidatedAt: data.liquidatedAt,
+          rejectionReason: data.rejectionReason,
+          rejectedAt: data.rejectedAt,
+          rejectedBy: data.rejectedBy,
+          updatedAt: data.updatedAt
         };
       });
 
       list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
       setLoans(list);
     } catch (err: any) {
-      console.error('Failed to load Loan Management data from PostgreSQL:', err);
+      console.error('Failed to load loan management data:', err);
       setLoadError(err?.message || 'Unable to synchronize cooperative loan portfolio.');
     } finally {
       setIsLoading(false);
@@ -356,7 +326,7 @@ export default function LoanManagement() {
 
     const handleStoreUpdate = (e: Event) => {
       const detail = (e as CustomEvent)?.detail;
-      if (!detail || detail === 'loans' || detail === 'members' || detail === 'deductions' || detail === 'all') {
+      if (!detail || detail === 'loans' || detail === 'members' || detail === 'all') {
         reloadLoanManagementData();
       }
     };
@@ -384,11 +354,13 @@ export default function LoanManagement() {
         const totalDeductedForLoan = monthlyRecords.reduce((sum, rec) => sum + Number(rec.loanReimbursement || 0), 0);
         const totalRepayable = loan.amountApproved + loan.charge;
 
+        // Effective paid includes stored payment / calculated deductions plus any local session manual preview
         const basePaid = Math.max(loan.amountPaidSoFar, totalDeductedForLoan);
         const effectivePaid = Math.min(totalRepayable, basePaid + manualPreviewSum);
         const effectiveRemaining = Math.max(0, totalRepayable - effectivePaid);
-        const effectiveMonthsRemaining =
-          loan.monthlyRemittance > 0 ? Math.max(0, Math.ceil(effectiveRemaining / loan.monthlyRemittance)) : 0;
+        const effectiveMonthsRemaining = loan.monthlyRemittance > 0
+          ? Math.max(0, Math.ceil(effectiveRemaining / loan.monthlyRemittance))
+          : 0;
 
         const isFullySettled = effectiveRemaining <= 0;
 
@@ -399,13 +371,13 @@ export default function LoanManagement() {
           outstandingBalance: effectiveRemaining,
           monthsRemaining: effectiveMonthsRemaining,
           status: isFullySettled ? ('liquidated' as const) : loan.status,
-          liquidatedAt: isFullySettled ? loan.liquidatedAt || new Date().toISOString() : undefined,
+          liquidatedAt: isFullySettled ? (loan.liquidatedAt || new Date().toISOString()) : undefined
         };
       }
 
       return {
         ...loan,
-        ordinarySavingsSnapshot: currentOS,
+        ordinarySavingsSnapshot: currentOS
       };
     });
   }, [loans, membersMap, localManualRepayments]);
@@ -413,7 +385,7 @@ export default function LoanManagement() {
   // Keep side panel loan in sync with synchronized values
   useEffect(() => {
     if (panelLoan) {
-      const found = synchronizedLoans.find((l) => l.id === panelLoan.id);
+      const found = synchronizedLoans.find(l => l.id === panelLoan.id);
       if (found) {
         setPanelLoan(found);
       }
@@ -431,7 +403,7 @@ export default function LoanManagement() {
         month: rec.month || rec.cycle || 'Monthly Deduction',
         amount: Number(rec.loanReimbursement || 0),
         date: rec.date || rec.createdAt,
-        method: 'Payroll Deduction',
+        method: 'Payroll Deduction'
       }));
 
     const manualEntries = localManualRepayments[loan.id] || [];
@@ -445,7 +417,7 @@ export default function LoanManagement() {
   // Section 2: Active loans (loans not yet fully repaid, outstandingBalance > 0)
   const activeLoans = useMemo(() => {
     return synchronizedLoans
-      .filter((l) => {
+      .filter(l => {
         const st = normalizeStatus(l.status);
         return (st === 'disbursed' || st === 'approved' || st === 'active') && l.outstandingBalance > 0;
       })
@@ -454,37 +426,25 @@ export default function LoanManagement() {
 
   // Section 3: Loan requests (pending or under review queue)
   const pendingRequests = useMemo(() => {
-    return synchronizedLoans
-      .filter((l) => {
-        const st = normalizeStatus(l.status);
-        return st === 'pending' || st === 'under_review';
-      })
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    return synchronizedLoans.filter(l => {
+      const st = normalizeStatus(l.status);
+      return st === 'pending' || st === 'under_review';
+    });
   }, [synchronizedLoans]);
 
   // Section 4: History (loans that have been fully repaid, outstanding balance reaches zero)
   const historyLoans = useMemo(() => {
-    return synchronizedLoans
-      .filter((l) => {
-        const st = normalizeStatus(l.status);
-        return (
-          st === 'liquidated' ||
-          st === 'settled' ||
-          st === 'completed' ||
-          (st !== 'rejected' && st !== 'pending' && st !== 'under_review' && l.outstandingBalance <= 0)
-        );
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
-      );
+    return synchronizedLoans.filter(l => {
+      const st = normalizeStatus(l.status);
+      return st === 'liquidated' || st === 'settled' || st === 'completed' || (st !== 'rejected' && st !== 'pending' && st !== 'under_review' && l.outstandingBalance <= 0);
+    });
   }, [synchronizedLoans]);
 
   // -------------------------------------------------------------
   // Overview Calculations
   // -------------------------------------------------------------
   const allDisbursedOrFinished = useMemo(() => {
-    return synchronizedLoans.filter((l) => {
+    return synchronizedLoans.filter(l => {
       const st = normalizeStatus(l.status);
       return st === 'disbursed' || st === 'active' || st === 'approved' || st === 'liquidated' || st === 'settled';
     });
@@ -503,7 +463,7 @@ export default function LoanManagement() {
   }, [activeLoans]);
 
   const activeBorrowersCount = useMemo(() => {
-    const uniqueMembers = new Set(activeLoans.map((l) => l.memberId));
+    const uniqueMembers = new Set(activeLoans.map(l => l.memberId));
     return uniqueMembers.size;
   }, [activeLoans]);
 
@@ -517,8 +477,8 @@ export default function LoanManagement() {
   const donutData = useMemo(() => {
     if (totalRepaid <= 0 && totalStillOwed <= 0) return [];
     return [
-      { name: 'Repaid', value: Math.round(totalRepaid), color: '#164b33' },
-      { name: 'Still owed', value: Math.round(totalStillOwed), color: '#b98928' },
+      { name: 'Repaid', value: totalRepaid, color: '#059669' },
+      { name: 'Still owed', value: totalStillOwed, color: '#0F172A' }
     ];
   }, [totalRepaid, totalStillOwed]);
 
@@ -526,10 +486,11 @@ export default function LoanManagement() {
   const monthlyRepaymentsChartData = useMemo(() => {
     const months12 = getLast12Months();
     const dataMap: Record<string, number> = {};
-    months12.forEach((m) => {
+    months12.forEach(m => {
       dataMap[m.shortLabel] = 0;
     });
 
+    // Aggregate monthly repayments across all members
     const seenMembers = new Set<string>();
     membersMap.forEach((member) => {
       const uniqueKey = member.docId || member.id || member.memberId;
@@ -541,55 +502,45 @@ export default function LoanManagement() {
           const reimb = Number(rec.loanReimbursement || 0);
           if (reimb > 0) {
             const monthStr = String(rec.month || rec.cycle || rec.date || '').toLowerCase();
-            let matchedAny = false;
             for (const m of months12) {
               const fullLower = m.fullLabel.toLowerCase();
               const shortLower = m.shortLabel.toLowerCase();
               if (monthStr.includes(fullLower) || monthStr.includes(m.key) || monthStr.includes(shortLower)) {
                 dataMap[m.shortLabel] = (dataMap[m.shortLabel] || 0) + reimb;
-                matchedAny = true;
                 break;
               }
-            }
-            if (!matchedAny && months12.length > 0) {
-              const latest = months12[months12.length - 1];
-              dataMap[latest.shortLabel] = (dataMap[latest.shortLabel] || 0) + reimb;
             }
           }
         });
       }
     });
 
-    return months12.map((m) => ({
+    return months12.map(m => ({
       month: m.shortLabel,
-      amount: Math.round(dataMap[m.shortLabel] || 0),
+      amount: dataMap[m.shortLabel] || 0
     }));
   }, [membersMap]);
 
   const hasAnyRepaymentsIn12Months = useMemo(() => {
-    return monthlyRepaymentsChartData.some((d) => d.amount > 0);
+    return monthlyRepaymentsChartData.some(d => d.amount > 0);
   }, [monthlyRepaymentsChartData]);
 
   // 12 Months Loans Approved Chart Data
   const monthlyApprovalsChartData = useMemo(() => {
     const months12 = getLast12Months();
     const dataMap: Record<string, number> = {};
-    months12.forEach((m) => {
+    months12.forEach(m => {
       dataMap[m.shortLabel] = 0;
     });
 
-    synchronizedLoans.forEach((loan) => {
+    synchronizedLoans.forEach(loan => {
       const st = normalizeStatus(loan.status);
       if (st === 'approved' || st === 'disbursed' || st === 'active' || st === 'liquidated') {
-        const approvedDate = loan.approvedAt
-          ? new Date(loan.approvedAt)
-          : loan.createdAt
-          ? new Date(loan.createdAt)
-          : null;
+        const approvedDate = loan.approvedAt ? new Date(loan.approvedAt) : (loan.createdAt ? new Date(loan.createdAt) : null);
         if (approvedDate && !isNaN(approvedDate.getTime())) {
           const yr = approvedDate.getFullYear();
           const mo = approvedDate.getMonth();
-          const matched = months12.find((m) => m.year === yr && m.monthIndex === mo);
+          const matched = months12.find(m => m.year === yr && m.monthIndex === mo);
           if (matched) {
             dataMap[matched.shortLabel] = (dataMap[matched.shortLabel] || 0) + 1;
           }
@@ -597,14 +548,14 @@ export default function LoanManagement() {
       }
     });
 
-    return months12.map((m) => ({
+    return months12.map(m => ({
       month: m.shortLabel,
-      count: dataMap[m.shortLabel] || 0,
+      count: dataMap[m.shortLabel] || 0
     }));
   }, [synchronizedLoans]);
 
   const hasAnyApprovalsIn12Months = useMemo(() => {
-    return monthlyApprovalsChartData.some((d) => d.count > 0);
+    return monthlyApprovalsChartData.some(d => d.count > 0);
   }, [monthlyApprovalsChartData]);
 
   // -------------------------------------------------------------
@@ -613,12 +564,11 @@ export default function LoanManagement() {
   const filteredActiveLoans = useMemo(() => {
     const q = activeSearch.toLowerCase().trim();
     if (!q) return activeLoans;
-    return activeLoans.filter(
-      (l) =>
-        l.memberName.toLowerCase().includes(q) ||
-        l.memberId.toLowerCase().includes(q) ||
-        (l.staffId && l.staffId.toLowerCase().includes(q)) ||
-        (l.referenceCode && l.referenceCode.toLowerCase().includes(q))
+    return activeLoans.filter(l =>
+      l.memberName.toLowerCase().includes(q) ||
+      l.memberId.toLowerCase().includes(q) ||
+      (l.staffId && l.staffId.toLowerCase().includes(q)) ||
+      (l.referenceCode && l.referenceCode.toLowerCase().includes(q))
     );
   }, [activeLoans, activeSearch]);
 
@@ -627,7 +577,7 @@ export default function LoanManagement() {
     const q = activeSearch.toLowerCase().trim();
     if (!q) return [];
     return activeLoans
-      .filter((l) => l.memberName.toLowerCase().includes(q) || l.memberId.toLowerCase().includes(q))
+      .filter(l => l.memberName.toLowerCase().includes(q) || l.memberId.toLowerCase().includes(q))
       .slice(0, 6);
   }, [activeLoans, activeSearch]);
 
@@ -636,7 +586,7 @@ export default function LoanManagement() {
   // -------------------------------------------------------------
   const availableHistoryYears = useMemo(() => {
     const years = new Set<string>();
-    historyLoans.forEach((l) => {
+    historyLoans.forEach(l => {
       const d = l.liquidatedAt || l.approvedAt || l.createdAt;
       if (d) {
         const yr = new Date(d).getFullYear();
@@ -647,10 +597,9 @@ export default function LoanManagement() {
   }, [historyLoans]);
 
   const filteredHistoryLoans = useMemo(() => {
-    return historyLoans.filter((l) => {
+    return historyLoans.filter(l => {
       const q = historySearch.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
+      const matchesSearch = !q ||
         l.memberName.toLowerCase().includes(q) ||
         l.memberId.toLowerCase().includes(q) ||
         (l.referenceCode && l.referenceCode.toLowerCase().includes(q));
@@ -672,20 +621,66 @@ export default function LoanManagement() {
   }, [historyLoans, historySearch, historyYear]);
 
   // -------------------------------------------------------------
-  // Action Handlers (Approve / Reject via PostgreSQL apiClient)
+  // Action Handlers (Approve / Reject / Disburse via apiClient)
   // -------------------------------------------------------------
   const handleApproveLoan = async (loan: LoanRecord) => {
     setIsProcessingAction(true);
     setActionFeedback(null);
     try {
       const currentStaffEmail = localStorage.getItem('zimco_email') || 'loan_officer@zimco.org';
-      await apiClient.loans.update(loan.id, {
-        status: 'Active',
-        review_comments: `Approved and disbursed by ${currentStaffEmail}`,
+      const totalRepayable = loan.amountApproved + loan.charge;
+      const nowIso = new Date().toISOString();
+
+      const updateData = {
+        status: 'disbursed' as const,
+        stage: 'disbursed',
+        approvedBy: currentStaffEmail,
+        approvedAt: nowIso,
+        disbursedBy: currentStaffEmail,
+        disbursedAt: nowIso,
+        amountPaidSoFar: 0,
+        outstandingBalance: totalRepayable,
+        monthsRemaining: loan.validityPeriod,
+        updatedAt: nowIso
+      };
+
+      await apiClient.loans.update(loan.id, updateData);
+
+      // Update member's profile outstandingLoans so Bursary can track
+      if (loan.memberId) {
+        const memberRecord = membersMap.get(loan.memberId) || membersMap.get(loan.memberId.toUpperCase());
+        const currentOutstanding = Number(memberRecord?.outstandingLoans || 0);
+        const existingTxs = Array.isArray(memberRecord?.transactions) ? memberRecord.transactions : [];
+        const newTx = {
+          id: `tx_loan_${Date.now()}`,
+          type: 'credit',
+          account: 'Loan Facility',
+          amount: loan.amountApproved,
+          description: `Loan Disbursement: ${loan.detailedNarration || 'Credit Facility'} (${loan.referenceCode})`,
+          date: nowIso,
+          timestamp: nowIso,
+          createdAt: nowIso,
+          status: 'COMPLETED',
+          reference: loan.referenceCode
+        };
+
+        await apiClient.members.upsert(loan.memberId, {
+          outstandingLoans: currentOutstanding + totalRepayable,
+          loanBalance: currentOutstanding + totalRepayable,
+          transactions: [newTx, ...existingTxs]
+        });
+      }
+
+      // Log in audit trail
+      await apiClient.audit.log({
+        action: 'LOAN_APPROVED_AND_DISBURSED',
+        actor: currentStaffEmail,
+        role: 'Loan Officer',
+        memberId: loan.memberId,
+        details: `Approved and disbursed ${formatCurrency(loan.amountApproved)} for ${loan.memberName} (${loan.id})`,
       });
 
-      await reloadLoanManagementData();
-
+      // Trigger notification for member
       try {
         await triggerLoanNotification({
           memberId: loan.memberId,
@@ -694,13 +689,14 @@ export default function LoanManagement() {
           amount: loan.amountApproved,
           status: 'Approved',
           loanId: loan.referenceCode || loan.id,
-          monthlyRepayment: loan.monthlyRemittance,
+          monthlyRepayment: loan.monthlyRemittance
         });
       } catch {}
 
+      await reloadLoanManagementData();
       setActionFeedback({
         type: 'success',
-        message: `Loan request for ${loan.memberName} (${formatCurrency(loan.amountApproved)}) approved and disbursed.`,
+        message: `Loan request for ${loan.memberName} (${formatCurrency(loan.amountApproved)}) approved and disbursed.`
       });
     } catch (err: any) {
       console.error('Failed to approve loan:', err);
@@ -727,12 +723,26 @@ export default function LoanManagement() {
     setActionFeedback(null);
     setRejectionError(null);
     try {
-      await apiClient.loans.update(rejectionModalLoan.id, {
-        status: 'Rejected',
-        review_comments: rejectionReason.trim(),
-      });
+      const currentStaffEmail = localStorage.getItem('zimco_email') || 'loan_officer@zimco.org';
+      const nowIso = new Date().toISOString();
+      const updateData = {
+        status: 'rejected' as const,
+        stage: 'rejected',
+        rejectionReason: rejectionReason.trim(),
+        rejectedBy: currentStaffEmail,
+        rejectedAt: nowIso,
+        updatedAt: nowIso
+      };
 
-      await reloadLoanManagementData();
+      await apiClient.loans.update(rejectionModalLoan.id, updateData);
+
+      await apiClient.audit.log({
+        action: 'LOAN_REJECTED',
+        actor: currentStaffEmail,
+        role: 'Loan Officer',
+        memberId: rejectionModalLoan.memberId,
+        details: `Rejected loan ${rejectionModalLoan.id}: ${rejectionReason.trim()}`,
+      });
 
       try {
         await triggerLoanNotification({
@@ -741,13 +751,14 @@ export default function LoanManagement() {
           memberEmail: rejectionModalLoan.memberEmail || `${rejectionModalLoan.memberId}@zimco.org`,
           amount: rejectionModalLoan.amountApproved,
           status: 'Rejected',
-          loanId: rejectionModalLoan.referenceCode || rejectionModalLoan.id,
+          loanId: rejectionModalLoan.referenceCode || rejectionModalLoan.id
         });
       } catch {}
 
+      await reloadLoanManagementData();
       setActionFeedback({
         type: 'success',
-        message: `Loan request for ${rejectionModalLoan.memberName} rejected.`,
+        message: `Loan request for ${rejectionModalLoan.memberName} rejected.`
       });
       setRejectionModalLoan(null);
     } catch (err: any) {
@@ -758,7 +769,7 @@ export default function LoanManagement() {
     }
   };
 
-  // Manual Repayment / Early Settlement Modal Handlers
+  // Manual Repayment / Early Settlement Modal Handlers (Frontend UI Shell)
   const handleOpenRepaymentModal = (loan: LoanRecord) => {
     setRepaymentModalLoan(loan);
     setRepaymentMode('installment');
@@ -778,10 +789,7 @@ export default function LoanManagement() {
     if (mode === 'settlement') {
       setRepaymentAmount(String(Math.round(repaymentModalLoan.outstandingBalance * 100) / 100));
     } else {
-      const defaultInstallment = Math.min(
-        repaymentModalLoan.monthlyRemittance || repaymentModalLoan.outstandingBalance,
-        repaymentModalLoan.outstandingBalance
-      );
+      const defaultInstallment = Math.min(repaymentModalLoan.monthlyRemittance || repaymentModalLoan.outstandingBalance, repaymentModalLoan.outstandingBalance);
       setRepaymentAmount(String(Math.round(defaultInstallment * 100) / 100));
     }
   };
@@ -796,39 +804,34 @@ export default function LoanManagement() {
       return;
     }
     if (numericAmount > repaymentModalLoan.outstandingBalance + 0.01) {
-      setRepaymentFormError(
-        `Amount cannot exceed the current outstanding balance of ${formatCurrency(repaymentModalLoan.outstandingBalance)}.`
-      );
+      setRepaymentFormError(`Amount cannot exceed the current outstanding balance of ${formatCurrency(repaymentModalLoan.outstandingBalance)}.`);
       return;
     }
 
+    // TODO: Connect to POST /api/loans/{id}/repayments
     const newEntry: RepaymentEntry = {
-      month:
-        repaymentMode === 'settlement'
-          ? 'Early Settlement (Session Preview)'
-          : `Manual Repayment (${repaymentMethod})`,
+      month: repaymentMode === 'settlement' ? 'Early Settlement (Session Preview)' : `Manual Repayment (${repaymentMethod})`,
       amount: numericAmount,
       date: repaymentDate,
       reference: repaymentReference.trim() || undefined,
-      method: repaymentMethod,
+      method: repaymentMethod
     };
 
-    setLocalManualRepayments((prev) => ({
+    setLocalManualRepayments(prev => ({
       ...prev,
-      [repaymentModalLoan.id]: [...(prev[repaymentModalLoan.id] || []), newEntry],
+      [repaymentModalLoan.id]: [...(prev[repaymentModalLoan.id] || []), newEntry]
     }));
 
     setActionFeedback({
       type: 'success',
-      message: `${repaymentMode === 'settlement' ? 'Early settlement' : 'Manual repayment'} of ${formatCurrency(
-        numericAmount
-      )} previewed for ${repaymentModalLoan.memberName} (Ref: ${repaymentReference || 'N/A'}).`,
+      message: `${repaymentMode === 'settlement' ? 'Early settlement' : 'Manual repayment'} of ${formatCurrency(numericAmount)} previewed for ${repaymentModalLoan.memberName} (Ref: ${repaymentReference || 'N/A'}).`
     });
     setRepaymentModalLoan(null);
   };
 
   // -------------------------------------------------------------
-  // Sidebar Navigation Items
+  // Exactly 4 Sidebar Sections in Order:
+  // 1. Overview, 2. Active loans, 3. Loan requests, 4. History
   // -------------------------------------------------------------
   const loanPortalNavItems = [
     {
@@ -838,7 +841,7 @@ export default function LoanManagement() {
       onClick: () => {
         setActiveSection('overview');
         setPanelLoan(null);
-      },
+      }
     },
     {
       label: 'Active loans',
@@ -848,7 +851,7 @@ export default function LoanManagement() {
         setActiveSection('active');
         setPanelLoan(null);
       },
-      badge: activeLoans.length > 0 ? activeLoans.length : undefined,
+      badge: activeLoans.length > 0 ? activeLoans.length : undefined
     },
     {
       label: 'Loan requests',
@@ -858,7 +861,7 @@ export default function LoanManagement() {
         setActiveSection('requests');
         setPanelLoan(null);
       },
-      badge: pendingRequests.length > 0 ? pendingRequests.length : undefined,
+      badge: pendingRequests.length > 0 ? pendingRequests.length : undefined
     },
     {
       label: 'History',
@@ -868,7 +871,7 @@ export default function LoanManagement() {
         setActiveSection('history');
         setPanelLoan(null);
       },
-      badge: historyLoans.length > 0 ? historyLoans.length : undefined,
+      badge: historyLoans.length > 0 ? historyLoans.length : undefined
     },
     {
       label: 'My Profile',
@@ -877,8 +880,8 @@ export default function LoanManagement() {
       onClick: () => {
         setActiveSection('profile');
         setPanelLoan(null);
-      },
-    },
+      }
+    }
   ];
 
   const { title, subtitle } = useMemo(() => {
@@ -886,28 +889,28 @@ export default function LoanManagement() {
       case 'active':
         return {
           title: 'Active loans',
-          subtitle: 'Members whose loans are not yet fully repaid, sorted by remaining balance',
+          subtitle: 'Members whose loans are not yet fully repaid, sorted by remaining balance'
         };
       case 'requests':
         return {
           title: 'Loan requests',
-          subtitle: 'Pending credit facility applications awaiting credit review and authorization',
+          subtitle: 'Pending credit facility applications awaiting credit review and authorization'
         };
       case 'history':
         return {
           title: 'History',
-          subtitle: 'Archive of fully settled or liquidated credit facilities',
+          subtitle: 'Archive of fully settled or liquidated credit facilities'
         };
       case 'profile':
         return {
           title: 'My Profile',
-          subtitle: 'Manage your staff identity, security credentials, and portal permissions',
+          subtitle: 'Manage your staff identity, security credentials, and portal permissions'
         };
       case 'overview':
       default:
         return {
           title: 'Overview',
-          subtitle: 'Loan distribution, collection performance, and recent activity across the cooperative',
+          subtitle: 'Loan distribution, collection performance, and recent activity across the cooperative'
         };
     }
   }, [activeSection]);
@@ -918,7 +921,12 @@ export default function LoanManagement() {
     : 0;
 
   return (
-    <AdminLayout portalName="Loans" title={title} subtitle={subtitle} customNavItems={loanPortalNavItems}>
+    <AdminLayout
+      portalName="Loans"
+      title={title}
+      subtitle={subtitle}
+      customNavItems={loanPortalNavItems}
+    >
       <div className="space-y-6 pb-12">
         {/* Load Error Banner */}
         {loadError && (
@@ -943,13 +951,13 @@ export default function LoanManagement() {
           <div
             className={`p-4 rounded-2xl text-sm font-semibold flex items-center justify-between gap-3 shadow-xs ${
               actionFeedback.type === 'success'
-                ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]'
                 : 'bg-rose-50 text-rose-900 border border-rose-200'
             }`}
           >
             <div className="flex items-center gap-2.5">
               {actionFeedback.type === 'success' ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0" />
               ) : (
                 <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
               )}
@@ -975,10 +983,7 @@ export default function LoanManagement() {
             {isLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 {[1, 2, 3, 4].map((n) => (
-                  <div
-                    key={n}
-                    className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 animate-pulse space-y-3"
-                  >
+                  <div key={n} className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 animate-pulse space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="h-3 w-24 bg-surface-container-high rounded" />
                       <div className="w-9 h-9 rounded-xl bg-surface-container-high" />
@@ -1003,7 +1008,9 @@ export default function LoanManagement() {
                   <p className="text-xl sm:text-2xl font-black text-on-surface font-mono tabular-nums tracking-tight mt-2">
                     {formatCurrency(totalLent)}
                   </p>
-                  <p className="text-xs text-on-surface-variant mt-1.5">Approved principal volume</p>
+                  <p className="text-xs text-on-surface-variant mt-1.5">
+                    Approved principal volume
+                  </p>
                 </div>
 
                 {/* KPI 2: Total Repaid */}
@@ -1012,14 +1019,14 @@ export default function LoanManagement() {
                     <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                       Total repaid
                     </span>
-                    <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/70 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-4 h-4" />
                     </div>
                   </div>
-                  <p className="text-xl sm:text-2xl font-black text-emerald-800 font-mono tabular-nums tracking-tight mt-2">
+                  <p className="text-xl sm:text-2xl font-black text-[#059669] font-mono tabular-nums tracking-tight mt-2">
                     {formatCurrency(totalRepaid)}
                   </p>
-                  <p className="text-xs text-emerald-800 mt-1.5 font-medium tabular-nums">
+                  <p className="text-xs text-[#059669] mt-1.5 font-medium tabular-nums">
                     {repaidPercentage}% of facility volume
                   </p>
                 </div>
@@ -1030,14 +1037,16 @@ export default function LoanManagement() {
                     <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                       Still owed
                     </span>
-                    <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#b98928] border border-amber-200/70 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#B45309] border border-amber-200/70 flex items-center justify-center shrink-0">
                       <Wallet className="w-4 h-4" />
                     </div>
                   </div>
-                  <p className="text-xl sm:text-2xl font-black text-[#b98928] font-mono tabular-nums tracking-tight mt-2">
+                  <p className="text-xl sm:text-2xl font-black text-[#B45309] font-mono tabular-nums tracking-tight mt-2">
                     {formatCurrency(totalStillOwed)}
                   </p>
-                  <p className="text-xs text-on-surface-variant mt-1.5">Active amortization balance</p>
+                  <p className="text-xs text-on-surface-variant mt-1.5">
+                    Active amortization balance
+                  </p>
                 </div>
 
                 {/* KPI 4: Active Borrowers */}
@@ -1053,7 +1062,9 @@ export default function LoanManagement() {
                   <p className="text-xl sm:text-2xl font-black text-on-surface font-mono tabular-nums tracking-tight mt-2">
                     {activeBorrowersCount}
                   </p>
-                  <p className="text-xs text-on-surface-variant mt-1.5">Members currently repaying</p>
+                  <p className="text-xs text-on-surface-variant mt-1.5">
+                    Members currently repaying
+                  </p>
                 </div>
               </div>
             )}
@@ -1096,8 +1107,8 @@ export default function LoanManagement() {
                             endAngle={-270}
                             strokeWidth={0}
                           >
-                            <Cell fill="#164b33" />
-                            <Cell fill="#b98928" />
+                            <Cell fill="#059669" />
+                            <Cell fill="#062C22" />
                           </Pie>
                           <Tooltip
                             formatter={(val: any, name: any) => [formatCurrency(Number(val)), name]}
@@ -1105,7 +1116,7 @@ export default function LoanManagement() {
                               borderRadius: '12px',
                               fontSize: '12px',
                               border: '1px solid #e2e8f0',
-                              boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.12)',
+                              boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.12)'
                             }}
                           />
                         </PieChart>
@@ -1125,13 +1136,13 @@ export default function LoanManagement() {
                     {/* Clean Legend */}
                     <div className="w-full pt-4 mt-2 border-t border-outline-variant/40 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold">
                       <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-sm bg-[#164b33] shrink-0" />
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#059669] shrink-0" />
                         <span className="text-on-surface font-mono tabular-nums">
                           Repaid ({formatCurrencyCompact(totalRepaid)})
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-sm bg-[#b98928] shrink-0" />
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#B45309] shrink-0" />
                         <span className="text-on-surface font-mono tabular-nums">
                           Still owed ({formatCurrencyCompact(totalStillOwed)})
                         </span>
@@ -1160,11 +1171,7 @@ export default function LoanManagement() {
                 {isLoading ? (
                   <div className="flex-1 min-h-[260px] flex items-end justify-between gap-2 px-4 pb-6 pt-8">
                     {[40, 65, 50, 80, 60, 75, 90, 55, 70, 85, 65, 95].map((h, i) => (
-                      <div
-                        key={i}
-                        className="flex-1 bg-surface-container-high rounded-t-md animate-pulse"
-                        style={{ height: `${h}%` }}
-                      />
+                      <div key={i} className="flex-1 bg-surface-container-high rounded-t-md animate-pulse" style={{ height: `${h}%` }} />
                     ))}
                   </div>
                 ) : !hasAnyRepaymentsIn12Months ? (
@@ -1195,10 +1202,10 @@ export default function LoanManagement() {
                             borderRadius: '12px',
                             fontSize: '12px',
                             border: '1px solid #e2e8f0',
-                            boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.12)',
+                            boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.12)'
                           }}
                         />
-                        <Bar dataKey="amount" fill="#164b33" radius={[6, 6, 0, 0]} maxBarSize={38} />
+                        <Bar dataKey="amount" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={38} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -1224,11 +1231,7 @@ export default function LoanManagement() {
                 {isLoading ? (
                   <div className="flex-1 min-h-[220px] flex items-end justify-between gap-3 px-4 pb-6 pt-8">
                     {[30, 50, 40, 70, 45, 60, 80, 50, 65, 55, 75, 60].map((h, i) => (
-                      <div
-                        key={i}
-                        className="flex-1 bg-surface-container-high rounded-t-md animate-pulse"
-                        style={{ height: `${h}%` }}
-                      />
+                      <div key={i} className="flex-1 bg-surface-container-high rounded-t-md animate-pulse" style={{ height: `${h}%` }} />
                     ))}
                   </div>
                 ) : !hasAnyApprovalsIn12Months ? (
@@ -1259,10 +1262,10 @@ export default function LoanManagement() {
                             borderRadius: '12px',
                             fontSize: '12px',
                             border: '1px solid #e2e8f0',
-                            boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.12)',
+                            boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.12)'
                           }}
                         />
-                        <Bar dataKey="count" fill="#b98928" radius={[6, 6, 0, 0]} maxBarSize={38} />
+                        <Bar dataKey="count" fill="#062C22" radius={[6, 6, 0, 0]} maxBarSize={38} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -1332,7 +1335,7 @@ export default function LoanManagement() {
                             {suggestion.memberId}
                           </span>
                         </div>
-                        <span className="font-mono tabular-nums text-xs font-bold text-[#b98928] shrink-0">
+                        <span className="font-mono tabular-nums text-xs font-bold text-[#B45309] shrink-0">
                           Owed: {formatCurrency(suggestion.outstandingBalance)}
                         </span>
                       </button>
@@ -1342,8 +1345,7 @@ export default function LoanManagement() {
               </div>
 
               <div className="text-xs text-on-surface-variant font-medium font-mono tabular-nums self-start sm:self-auto">
-                {filteredActiveLoans.length} active {filteredActiveLoans.length === 1 ? 'facility' : 'facilities'} · Total
-                owed {formatCurrency(totalStillOwed)}
+                {filteredActiveLoans.length} active {filteredActiveLoans.length === 1 ? 'facility' : 'facilities'} · Total owed {formatCurrency(totalStillOwed)}
               </div>
             </div>
 
@@ -1359,9 +1361,7 @@ export default function LoanManagement() {
                 <CreditCard className="w-10 h-10 mx-auto opacity-30" />
                 <p className="text-base font-bold text-on-surface">No active loans</p>
                 <p className="text-xs text-on-surface-variant max-w-sm mx-auto">
-                  {activeSearch
-                    ? 'No active loan accounts match your search query.'
-                    : 'All cooperative loans are fully settled or no facilities are currently active.'}
+                  {activeSearch ? 'No active loan accounts match your search query.' : 'All cooperative loans are fully settled or no facilities are currently active.'}
                 </p>
                 {activeSearch && (
                   <button
@@ -1392,10 +1392,7 @@ export default function LoanManagement() {
                     <tbody className="divide-y divide-outline-variant/40 font-medium">
                       {filteredActiveLoans.map((loan) => {
                         const totalWithCharge = loan.amountApproved + loan.charge;
-                        const pct =
-                          totalWithCharge > 0
-                            ? Math.min(100, Math.round((loan.amountPaidSoFar / totalWithCharge) * 100))
-                            : 0;
+                        const pct = totalWithCharge > 0 ? Math.min(100, Math.round((loan.amountPaidSoFar / totalWithCharge) * 100)) : 0;
 
                         return (
                           <tr
@@ -1421,11 +1418,11 @@ export default function LoanManagement() {
                               {formatCurrency(loan.amountApproved)}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-emerald-800">
+                            <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[#059669]">
                               {formatCurrency(loan.amountPaidSoFar)}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[#b98928]">
+                            <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[#B45309]">
                               {formatCurrency(loan.outstandingBalance)}
                             </td>
 
@@ -1443,7 +1440,7 @@ export default function LoanManagement() {
                               </div>
                               <div className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
                                 <div
-                                  className="h-full bg-[#164b33] rounded-full transition-all duration-300"
+                                  className="h-full bg-[#059669] rounded-full transition-all duration-300"
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
@@ -1481,10 +1478,7 @@ export default function LoanManagement() {
             {isLoading ? (
               <div className="space-y-4">
                 {[1, 2].map((n) => (
-                  <div
-                    key={n}
-                    className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 animate-pulse space-y-4"
-                  >
+                  <div key={n} className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 animate-pulse space-y-4">
                     <div className="h-6 w-56 bg-surface-container-high rounded" />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="h-24 bg-surface-container-low rounded-xl" />
@@ -1495,7 +1489,7 @@ export default function LoanManagement() {
               </div>
             ) : pendingRequests.length === 0 ? (
               <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-12 text-center text-on-surface-variant space-y-2">
-                <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-700 opacity-60" />
+                <CheckCircle2 className="w-10 h-10 mx-auto text-[#15803D] opacity-60" />
                 <p className="text-base font-bold text-on-surface">No pending loan requests</p>
                 <p className="text-xs text-on-surface-variant">All member credit applications have been processed.</p>
               </div>
@@ -1504,8 +1498,9 @@ export default function LoanManagement() {
                 {pendingRequests.map((loan) => {
                   const maxSavingsCap = loan.ordinarySavingsSnapshot * 2;
                   const passesSavingsCheck = loan.amountApproved <= maxSavingsCap;
-                  const savingsUsagePct =
-                    maxSavingsCap > 0 ? Math.min(100, Math.round((loan.amountApproved / maxSavingsCap) * 100)) : 100;
+                  const savingsUsagePct = maxSavingsCap > 0
+                    ? Math.min(100, Math.round((loan.amountApproved / maxSavingsCap) * 100))
+                    : 100;
 
                   // Take-home check: gross - (existing deductions + proposed monthly remittance) >= 30% of gross
                   const gross = loan.grossSalary || 250000;
@@ -1538,12 +1533,7 @@ export default function LoanManagement() {
                             <span>Ref {loan.referenceCode}</span>
                             <span aria-hidden="true">·</span>
                             <span>
-                              Requested{' '}
-                              {new Date(loan.createdAt).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
+                              Requested {new Date(loan.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                             </span>
                           </div>
                         </div>
@@ -1567,7 +1557,7 @@ export default function LoanManagement() {
                         <div
                           className={`p-4 rounded-xl border ${
                             passesSavingsCheck
-                              ? 'bg-emerald-50/60 border-emerald-200/90'
+                              ? 'bg-[#ECFDF5] border-[#D1FAE5]'
                               : 'bg-rose-50/60 border-rose-200/90'
                           }`}
                         >
@@ -1576,7 +1566,7 @@ export default function LoanManagement() {
                               Ordinary Savings (2× max)
                             </span>
                             {passesSavingsCheck ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300/80 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#ECFDF5] text-[#0F172A] border border-[#A7F3D0] whitespace-nowrap">
                                 <Check size={12} />
                                 <span>Eligible · Within limit</span>
                               </span>
@@ -1590,9 +1580,7 @@ export default function LoanManagement() {
 
                           <div className="w-full h-1.5 bg-white/80 rounded-full overflow-hidden mb-3 border border-black/5">
                             <div
-                              className={`h-full rounded-full transition-all ${
-                                passesSavingsCheck ? 'bg-emerald-700' : 'bg-rose-600'
-                              }`}
+                              className={`h-full rounded-full transition-all ${passesSavingsCheck ? 'bg-[#059669]' : 'bg-rose-600'}`}
                               style={{ width: `${savingsUsagePct}%` }}
                             />
                           </div>
@@ -1600,15 +1588,11 @@ export default function LoanManagement() {
                           <div className="space-y-1.5 text-xs">
                             <div className="flex justify-between text-on-surface-variant">
                               <span>Current Ordinary Savings</span>
-                              <strong className="font-mono tabular-nums text-on-surface">
-                                {formatCurrency(loan.ordinarySavingsSnapshot)}
-                              </strong>
+                              <strong className="font-mono tabular-nums text-on-surface">{formatCurrency(loan.ordinarySavingsSnapshot)}</strong>
                             </div>
                             <div className="flex justify-between text-on-surface-variant">
                               <span>Maximum 2× borrowing limit</span>
-                              <strong className="font-mono tabular-nums text-on-surface">
-                                {formatCurrency(maxSavingsCap)}
-                              </strong>
+                              <strong className="font-mono tabular-nums text-on-surface">{formatCurrency(maxSavingsCap)}</strong>
                             </div>
                           </div>
                         </div>
@@ -1617,7 +1601,7 @@ export default function LoanManagement() {
                         <div
                           className={`p-4 rounded-xl border ${
                             passesTakeHomeCheck
-                              ? 'bg-emerald-50/60 border-emerald-200/90'
+                              ? 'bg-[#ECFDF5] border-[#D1FAE5]'
                               : 'bg-rose-50/60 border-rose-200/90'
                           }`}
                         >
@@ -1626,7 +1610,7 @@ export default function LoanManagement() {
                               Take-Home Pay (≥30%)
                             </span>
                             {passesTakeHomeCheck ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300/80 font-mono tabular-nums whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#ECFDF5] text-[#0F172A] border border-[#A7F3D0] font-mono tabular-nums whitespace-nowrap">
                                 <Check size={12} />
                                 <span>Eligible · {takeHomePct.toFixed(1)}%</span>
                               </span>
@@ -1640,9 +1624,7 @@ export default function LoanManagement() {
 
                           <div className="w-full h-1.5 bg-white/80 rounded-full overflow-hidden mb-3 border border-black/5">
                             <div
-                              className={`h-full rounded-full transition-all ${
-                                passesTakeHomeCheck ? 'bg-emerald-700' : 'bg-rose-600'
-                              }`}
+                              className={`h-full rounded-full transition-all ${passesTakeHomeCheck ? 'bg-[#059669]' : 'bg-rose-600'}`}
                               style={{ width: `${boundedTakeHomeBar}%` }}
                             />
                           </div>
@@ -1654,9 +1636,7 @@ export default function LoanManagement() {
                             </div>
                             <div className="flex justify-between text-on-surface-variant">
                               <span>Projected net take-home</span>
-                              <strong className="font-mono tabular-nums text-on-surface">
-                                {formatCurrency(netTakeHome)}
-                              </strong>
+                              <strong className="font-mono tabular-nums text-on-surface">{formatCurrency(netTakeHome)}</strong>
                             </div>
                           </div>
                         </div>
@@ -1686,12 +1666,10 @@ export default function LoanManagement() {
                         {loan.hasReqLoanForm && loan.reqLoanFormUrl && (
                           <button
                             type="button"
-                            onClick={() =>
-                              setDocumentModal({
-                                url: loan.reqLoanFormUrl!,
-                                name: loan.reqLoanFormName || 'Signed loan form',
-                              })
-                            }
+                            onClick={() => setDocumentModal({
+                              url: loan.reqLoanFormUrl!,
+                              name: loan.reqLoanFormName || 'Signed loan form'
+                            })}
                             className="min-h-[38px] px-3.5 py-1.5 bg-surface-container-lowest border border-outline-variant/80 rounded-xl text-xs font-bold text-on-surface hover:bg-surface-container transition inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap"
                           >
                             <Eye size={14} />
@@ -1715,7 +1693,7 @@ export default function LoanManagement() {
                           type="button"
                           disabled={isProcessingAction}
                           onClick={() => handleApproveLoan(loan)}
-                          className="min-h-[42px] px-6 py-2 rounded-xl bg-[#164b33] hover:bg-[#0d3b2c] text-white text-sm font-bold transition shadow-xs cursor-pointer disabled:opacity-50 inline-flex items-center gap-2 whitespace-nowrap"
+                          className="min-h-[42px] px-6 py-2 rounded-xl bg-[#059669] hover:bg-[#062C22] text-white text-sm font-bold transition shadow-xs cursor-pointer disabled:opacity-50 inline-flex items-center gap-2 whitespace-nowrap"
                         >
                           <Check size={16} />
                           <span>{isProcessingAction ? 'Authorizing...' : 'Approve & Disburse'}</span>
@@ -1765,24 +1743,21 @@ export default function LoanManagement() {
                   {filteredHistoryLoans.length} {filteredHistoryLoans.length === 1 ? 'record' : 'records'}
                 </span>
                 {availableHistoryYears.length > 0 && (
-                  <div className="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant/80 rounded-xl px-3 py-1.5 shadow-xs">
-                    <Calendar size={14} className="text-on-surface-variant shrink-0" />
-                    <label htmlFor="history-year-filter" className="text-xs font-bold text-on-surface-variant">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="history-year-filter" className="text-xs font-bold text-on-surface-variant whitespace-nowrap">
                       Year:
                     </label>
-                    <select
+                    <SearchableSelect
                       id="history-year-filter"
+                      options={[
+                        { value: 'all', label: 'All years' },
+                        ...availableHistoryYears.map((yr) => ({ value: String(yr), label: String(yr) })),
+                      ]}
                       value={historyYear}
-                      onChange={(e) => setHistoryYear(e.target.value)}
-                      className="bg-transparent text-xs sm:text-sm font-bold text-on-surface outline-none cursor-pointer pr-1"
-                    >
-                      <option value="all">All years</option>
-                      {availableHistoryYears.map((yr) => (
-                        <option key={yr} value={yr}>
-                          {yr}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setHistoryYear(val || 'all')}
+                      placeholder="All years"
+                      className="w-36"
+                    />
                   </div>
                 )}
               </div>
@@ -1824,18 +1799,10 @@ export default function LoanManagement() {
                       {filteredHistoryLoans.map((loan) => {
                         const totalRepaidWithCharge = loan.amountApproved + loan.charge;
                         const approvedDateStr = loan.approvedAt
-                          ? new Date(loan.approvedAt).toLocaleDateString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                            })
+                          ? new Date(loan.approvedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                           : 'Recorded';
                         const completedDateStr = loan.liquidatedAt
-                          ? new Date(loan.liquidatedAt).toLocaleDateString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                            })
+                          ? new Date(loan.liquidatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                           : 'Settled';
 
                         return (
@@ -1862,7 +1829,7 @@ export default function LoanManagement() {
                               {formatCurrency(loan.amountApproved)}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-emerald-800">
+                            <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[#059669]">
                               {formatCurrency(totalRepaidWithCharge)}
                             </td>
 
@@ -1870,7 +1837,7 @@ export default function LoanManagement() {
                               {approvedDateStr}
                             </td>
 
-                            <td className="py-3.5 px-4 text-center text-xs text-emerald-800 font-semibold font-mono tabular-nums">
+                            <td className="py-3.5 px-4 text-center text-xs text-[#059669] font-semibold font-mono tabular-nums">
                               {completedDateStr}
                             </td>
 
@@ -1912,292 +1879,258 @@ export default function LoanManagement() {
           SLIDE-OVER LOAN DETAIL DRAWER
           Used for both Active Loans and History
          ======================================================== */}
-      {panelLoan &&
-        (() => {
-          const totalWithCharge = panelLoan.amountApproved + panelLoan.charge;
-          const repaymentPct =
-            totalWithCharge > 0 ? Math.min(100, Math.round((panelLoan.amountPaidSoFar / totalWithCharge) * 100)) : 0;
-          const isSettled = panelLoan.outstandingBalance <= 0 || normalizeStatus(panelLoan.status) === 'liquidated';
-          const repaymentsList = getLoanRepayments(panelLoan);
+      {panelLoan && (() => {
+        const totalWithCharge = panelLoan.amountApproved + panelLoan.charge;
+        const repaymentPct = totalWithCharge > 0
+          ? Math.min(100, Math.round((panelLoan.amountPaidSoFar / totalWithCharge) * 100))
+          : 0;
+        const isSettled = panelLoan.outstandingBalance <= 0 || normalizeStatus(panelLoan.status) === 'liquidated';
+        const repaymentsList = getLoanRepayments(panelLoan);
 
-          return (
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Loan facility details"
+            onClick={() => setPanelLoan(null)}
+          >
             <div
-              className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Loan facility details"
-              onClick={() => setPanelLoan(null)}
+              className="w-full max-w-lg bg-surface-container-lowest h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200 border-l border-outline-variant/60"
+              onClick={(e) => e.stopPropagation()}
             >
-              <div
-                className="w-full max-w-lg bg-surface-container-lowest h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200 border-l border-outline-variant/60"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Drawer Header */}
-                <div className="px-6 py-5 border-b border-outline-variant/50 flex items-center justify-between gap-3 bg-surface-container-lowest">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="font-headline font-bold text-lg sm:text-xl text-on-surface truncate">
-                        {panelLoan.memberName}
-                      </h2>
-                      <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0">
-                        {panelLoan.memberId}
-                      </span>
-                    </div>
-                    <p className="text-xs text-on-surface-variant font-mono mt-0.5">
-                      {panelLoan.referenceCode} · {panelLoan.department || 'General'}
-                    </p>
+              {/* Drawer Header */}
+              <div className="px-6 py-5 border-b border-outline-variant/50 flex items-center justify-between gap-3 bg-surface-container-lowest">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="font-headline font-bold text-lg sm:text-xl text-on-surface truncate">
+                      {panelLoan.memberName}
+                    </h2>
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0">
+                      {panelLoan.memberId}
+                    </span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setPanelLoan(null)}
-                    className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition flex items-center justify-center cursor-pointer shrink-0"
-                    aria-label="Close panel"
-                  >
-                    <X size={20} />
-                  </button>
+                  <p className="text-xs text-on-surface-variant font-mono mt-0.5">
+                    {panelLoan.referenceCode} · {panelLoan.department || 'General'}
+                  </p>
                 </div>
 
-                {/* Drawer Body */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
-                  {/* Status & Amortization Progress */}
-                  <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/60 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                        Amortization Progress
-                      </span>
-                      {isSettled ? (
-                        <span className="px-2.5 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300/80 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
-                          <CheckCircle2 size={13} />
-                          <span>Fully repaid</span>
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300/80 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
-                          <Clock size={13} />
-                          <span>In repayment · {panelLoan.monthsRemaining} mos left</span>
-                        </span>
-                      )}
-                    </div>
+                <button
+                  type="button"
+                  onClick={() => setPanelLoan(null)}
+                  className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition flex items-center justify-center cursor-pointer shrink-0"
+                  aria-label="Close panel"
+                >
+                  <X size={20} />
+                </button>
+              </div>
 
-                    <div className="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#164b33] rounded-full transition-all duration-300"
-                        style={{ width: `${repaymentPct}%` }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs font-mono tabular-nums">
-                      <span className="text-emerald-800 font-bold">{repaymentPct}% recovered</span>
-                      <span className="text-on-surface-variant">
-                        {formatCurrency(panelLoan.amountPaidSoFar)} / {formatCurrency(totalWithCharge)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Action Button for Active Loans: Record Manual Repayment / Early Settlement */}
-                  {!isSettled && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenRepaymentModal(panelLoan)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#164b33] hover:bg-[#0d3b2c] text-white text-xs sm:text-sm font-bold transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <PlusCircle size={16} />
-                      <span>Record Manual Repayment / Early Settlement</span>
-                    </button>
-                  )}
-
-                  {/* Facility Figures Grid */}
-                  <div className="space-y-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant block">
-                      Facility summary
+              {/* Drawer Body */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+                {/* Status & Amortization Progress */}
+                <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/60 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                      Amortization Progress
                     </span>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
-                        <span className="text-[11px] text-on-surface-variant block font-medium">Amount approved</span>
-                        <strong className="font-mono tabular-nums text-on-surface text-base">
-                          {formatCurrency(panelLoan.amountApproved)}
-                        </strong>
-                      </div>
-
-                      <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
-                        <span className="text-[11px] text-on-surface-variant block font-medium">Admin charge</span>
-                        <strong className="font-mono tabular-nums text-on-surface text-base">
-                          {formatCurrency(panelLoan.charge)}
-                        </strong>
-                      </div>
-
-                      <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
-                        <span className="text-[11px] text-on-surface-variant block font-medium">Total repayable</span>
-                        <strong className="font-mono tabular-nums text-on-surface text-base">
-                          {formatCurrency(totalWithCharge)}
-                        </strong>
-                      </div>
-
-                      <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
-                        <span className="text-[11px] text-on-surface-variant block font-medium">
-                          Monthly remittance
-                        </span>
-                        <strong className="font-mono tabular-nums text-emerald-800 text-base">
-                          {formatCurrency(panelLoan.monthlyRemittance)}
-                        </strong>
-                      </div>
-
-                      <div className="p-3.5 bg-emerald-50/50 rounded-xl border border-emerald-200/80">
-                        <span className="text-[11px] text-emerald-900/75 block font-medium">Amount repaid</span>
-                        <strong className="font-mono tabular-nums text-emerald-800 text-base">
-                          {formatCurrency(panelLoan.amountPaidSoFar)}
-                        </strong>
-                      </div>
-
-                      <div className="p-3.5 bg-amber-50/50 rounded-xl border border-amber-200/80">
-                        <span className="text-[11px] text-amber-900/75 block font-medium">Still owed</span>
-                        <strong className="font-mono tabular-nums text-[#b98928] text-base">
-                          {formatCurrency(panelLoan.outstandingBalance)}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Repayment Progress Timeline */}
-                  <div className="space-y-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant block">
-                      Repayment progress timeline
-                    </span>
-
-                    <div className="p-4 rounded-2xl bg-surface-container-low/60 border border-outline-variant/50 space-y-4">
-                      <div className="flex items-start gap-3">
-                        <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
-                          <Check size={12} />
-                        </div>
-                        <div className="min-w-0 flex-1 text-xs">
-                          <p className="font-bold text-on-surface">Application submitted</p>
-                          <p className="text-on-surface-variant font-mono mt-0.5">
-                            {new Date(panelLoan.createdAt).toLocaleDateString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                            })}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-3">
-                        <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
-                          <ShieldCheck size={12} />
-                        </div>
-                        <div className="min-w-0 flex-1 text-xs">
-                          <p className="font-bold text-on-surface">Approved & disbursed</p>
-                          <p className="text-on-surface-variant font-mono mt-0.5">
-                            {panelLoan.approvedAt
-                              ? new Date(panelLoan.approvedAt).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric',
-                                })
-                              : 'Authorized by Credit Committee'}
-                            {panelLoan.validityPeriod ? ` · ${panelLoan.validityPeriod} months tenure` : ''}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-3">
-                        <div
-                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                            isSettled ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {isSettled ? <CheckCircle2 size={12} /> : <Clock size={12} />}
-                        </div>
-                        <div className="min-w-0 flex-1 text-xs">
-                          <p className="font-bold text-on-surface">
-                            {isSettled
-                              ? 'Facility fully liquidated'
-                              : `Active amortization (${repaymentsList.length} deduction${
-                                  repaymentsList.length === 1 ? '' : 's'
-                                } logged)`}
-                          </p>
-                          <p className="text-on-surface-variant font-mono mt-0.5">
-                            {isSettled
-                              ? panelLoan.liquidatedAt
-                                ? `Settled on ${new Date(panelLoan.liquidatedAt).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                  })}`
-                                : 'Zero balance verified'
-                              : `${panelLoan.monthsRemaining} monthly cycle${
-                                  panelLoan.monthsRemaining === 1 ? '' : 's'
-                                } remaining`}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Month-by-month List of Repayments */}
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-headline font-bold text-base text-on-surface">
-                        Month-by-month repayments
-                      </h3>
-                      <span className="text-xs text-on-surface-variant font-mono tabular-nums">
-                        {repaymentsList.length} recorded
+                    {isSettled ? (
+                      <span className="px-2.5 py-1 bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
+                        <CheckCircle2 size={13} />
+                        <span>Fully repaid</span>
                       </span>
-                    </div>
-
-                    {repaymentsList.length === 0 ? (
-                      <div className="p-6 bg-surface-container-low border border-outline-variant/60 rounded-2xl text-center text-on-surface-variant space-y-1">
-                        <p className="text-sm font-semibold text-on-surface">No repayments recorded yet</p>
-                        <p className="text-xs text-on-surface-variant">
-                          Deductions posted by the Bursary or recorded manually will appear here.
-                        </p>
-                      </div>
                     ) : (
-                      <div className="border border-outline-variant/60 rounded-2xl overflow-hidden divide-y divide-outline-variant/40">
-                        {repaymentsList.map((rep, idx) => (
-                          <div key={idx} className="p-3.5 bg-surface-container-lowest flex items-center justify-between text-sm">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-xs font-bold font-mono flex items-center justify-center shrink-0">
-                                {idx + 1}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="font-bold text-on-surface text-xs sm:text-sm truncate">{rep.month}</p>
-                                {(rep.date || rep.reference) && (
-                                  <p className="text-[11px] text-on-surface-variant font-mono truncate">
-                                    {[rep.date, rep.reference].filter(Boolean).join(' · ')}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                            <span className="font-mono tabular-nums font-bold text-emerald-800 text-sm shrink-0 ml-2">
-                              {formatCurrency(rep.amount)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      <span className="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300/80 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
+                        <Clock size={13} />
+                        <span>In repayment · {panelLoan.monthsRemaining} mos left</span>
+                      </span>
                     )}
                   </div>
+
+                  <div className="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#059669] rounded-full transition-all duration-300"
+                      style={{ width: `${repaymentPct}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+                    <span className="text-[#15803D] font-bold">{repaymentPct}% recovered</span>
+                    <span className="text-on-surface-variant">
+                      {formatCurrency(panelLoan.amountPaidSoFar)} / {formatCurrency(totalWithCharge)}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Drawer Footer */}
-                <div className="px-6 py-3.5 bg-surface-container-low border-t border-outline-variant/50 text-xs text-on-surface-variant flex items-center justify-between gap-2">
-                  <span>Ledger synchronized with ZIMCO PostgreSQL records</span>
+                {/* Action Button for Active Loans: Record Manual Repayment / Early Settlement */}
+                {!isSettled && (
                   <button
                     type="button"
-                    onClick={() => setPanelLoan(null)}
-                    className="font-bold text-on-surface hover:text-primary transition cursor-pointer"
+                    onClick={() => handleOpenRepaymentModal(panelLoan)}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#062C22] text-white text-xs sm:text-sm font-bold transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    Close
+                    <PlusCircle size={16} />
+                    <span>Record Manual Repayment / Early Settlement</span>
                   </button>
+                )}
+
+                {/* Facility Figures Grid */}
+                <div className="space-y-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant block">
+                    Facility summary
+                  </span>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
+                      <span className="text-[11px] text-on-surface-variant block font-medium">Amount approved</span>
+                      <strong className="font-mono tabular-nums text-on-surface text-base">{formatCurrency(panelLoan.amountApproved)}</strong>
+                    </div>
+
+                    <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
+                      <span className="text-[11px] text-on-surface-variant block font-medium">Admin charge (5%)</span>
+                      <strong className="font-mono tabular-nums text-on-surface text-base">{formatCurrency(panelLoan.charge)}</strong>
+                    </div>
+
+                    <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
+                      <span className="text-[11px] text-on-surface-variant block font-medium">Total repayable</span>
+                      <strong className="font-mono tabular-nums text-on-surface text-base">{formatCurrency(totalWithCharge)}</strong>
+                    </div>
+
+                    <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
+                      <span className="text-[11px] text-on-surface-variant block font-medium">Monthly remittance</span>
+                      <strong className="font-mono tabular-nums text-[#059669] text-base">{formatCurrency(panelLoan.monthlyRemittance)}</strong>
+                    </div>
+
+                    <div className="p-3.5 bg-[#DCFCE7] rounded-xl border border-[#BBF7D0]">
+                      <span className="text-[11px] text-[#15803D]/75 block font-medium">Amount repaid</span>
+                      <strong className="font-mono tabular-nums text-[#059669] text-base">{formatCurrency(panelLoan.amountPaidSoFar)}</strong>
+                    </div>
+
+                    <div className="p-3.5 bg-amber-50/50 rounded-xl border border-amber-200/80">
+                      <span className="text-[11px] text-amber-900/75 block font-medium">Still owed</span>
+                      <strong className="font-mono tabular-nums text-[#B45309] text-base">{formatCurrency(panelLoan.outstandingBalance)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Repayment Progress Timeline */}
+                <div className="space-y-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant block">
+                    Repayment progress timeline
+                  </span>
+
+                  <div className="p-4 rounded-2xl bg-surface-container-low/60 border border-outline-variant/50 space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 rounded-full bg-[#ECFDF5] text-[#059669] flex items-center justify-center shrink-0 mt-0.5">
+                        <Check size={12} />
+                      </div>
+                      <div className="min-w-0 flex-1 text-xs">
+                        <p className="font-bold text-on-surface">Application submitted</p>
+                        <p className="text-on-surface-variant font-mono mt-0.5">
+                          {new Date(panelLoan.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 rounded-full bg-[#ECFDF5] text-[#059669] flex items-center justify-center shrink-0 mt-0.5">
+                        <ShieldCheck size={12} />
+                      </div>
+                      <div className="min-w-0 flex-1 text-xs">
+                        <p className="font-bold text-on-surface">Approved & disbursed</p>
+                        <p className="text-on-surface-variant font-mono mt-0.5">
+                          {panelLoan.approvedAt
+                            ? new Date(panelLoan.approvedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                            : 'Authorized by Credit Committee'}
+                          {panelLoan.validityPeriod ? ` · ${panelLoan.validityPeriod} months tenure` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                        isSettled ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {isSettled ? <CheckCircle2 size={12} /> : <Clock size={12} />}
+                      </div>
+                      <div className="min-w-0 flex-1 text-xs">
+                        <p className="font-bold text-on-surface">
+                          {isSettled ? 'Facility fully liquidated' : `Active amortization (${repaymentsList.length} deduction${repaymentsList.length === 1 ? '' : 's'} logged)`}
+                        </p>
+                        <p className="text-on-surface-variant font-mono mt-0.5">
+                          {isSettled
+                            ? (panelLoan.liquidatedAt
+                                ? `Settled on ${new Date(panelLoan.liquidatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                                : 'Zero balance verified')
+                            : `${panelLoan.monthsRemaining} monthly cycle${panelLoan.monthsRemaining === 1 ? '' : 's'} remaining`}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Month-by-month List of Repayments */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-headline font-bold text-base text-on-surface">
+                      Month-by-month repayments
+                    </h3>
+                    <span className="text-xs text-on-surface-variant font-mono tabular-nums">
+                      {repaymentsList.length} recorded
+                    </span>
+                  </div>
+
+                  {repaymentsList.length === 0 ? (
+                    <div className="p-6 bg-surface-container-low border border-outline-variant/60 rounded-2xl text-center text-on-surface-variant space-y-1">
+                      <p className="text-sm font-semibold text-on-surface">No repayments recorded yet</p>
+                      <p className="text-xs text-on-surface-variant">
+                        Deductions posted by the Bursary or recorded manually will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="border border-outline-variant/60 rounded-2xl overflow-hidden divide-y divide-outline-variant/40">
+                      {repaymentsList.map((rep, idx) => (
+                        <div key={idx} className="p-3.5 bg-surface-container-lowest flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-6 h-6 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5] text-xs font-bold font-mono flex items-center justify-center shrink-0">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-bold text-on-surface text-xs sm:text-sm truncate">{rep.month}</p>
+                              {(rep.date || rep.reference) && (
+                                <p className="text-[11px] text-on-surface-variant font-mono truncate">
+                                  {[rep.date, rep.reference].filter(Boolean).join(' · ')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className="font-mono tabular-nums font-bold text-[#059669] text-sm shrink-0 ml-2">
+                            {formatCurrency(rep.amount)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
+
+              {/* Drawer Footer */}
+              <div className="px-6 py-3.5 bg-surface-container-low border-t border-outline-variant/50 text-xs text-on-surface-variant flex items-center justify-between gap-2">
+                <span>Ledger synchronized with ZIMCO Bursary records</span>
+                <button
+                  type="button"
+                  onClick={() => setPanelLoan(null)}
+                  className="font-bold text-on-surface hover:text-primary transition cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
-          );
-        })()}
+          </div>
+        );
+      })()}
 
       {/* ========================================================
-          MANUAL REPAYMENT / EARLY SETTLEMENT MODAL
+          MANUAL REPAYMENT / EARLY SETTLEMENT MODAL (UI SHELL)
          ======================================================== */}
       {repaymentModalLoan && (
         <div
@@ -2219,8 +2152,7 @@ export default function LoanManagement() {
                   <span>Record Manual Repayment</span>
                 </h2>
                 <p className="text-xs text-on-surface-variant font-mono mt-0.5">
-                  {repaymentModalLoan.memberName} · {repaymentModalLoan.memberId} · Owed{' '}
-                  {formatCurrency(repaymentModalLoan.outstandingBalance)}
+                  {repaymentModalLoan.memberName} · {repaymentModalLoan.memberId} · Owed {formatCurrency(repaymentModalLoan.outstandingBalance)}
                 </p>
               </div>
               <button
@@ -2288,19 +2220,19 @@ export default function LoanManagement() {
               </div>
 
               <div>
-                <label htmlFor="manual-repayment-method" className="block text-xs font-bold text-on-surface mb-1.5">
-                  Payment Channel
-                </label>
-                <select
+                <SearchableSelect
                   id="manual-repayment-method"
+                  label="Payment Channel"
+                  options={[
+                    { value: 'Bank Transfer', label: 'Bank Transfer / Teller' },
+                    { value: 'Payroll Adjustment', label: 'Payroll Adjustment' },
+                    { value: 'Cash at Secretariat', label: 'Cash at Secretariat' },
+                  ]}
                   value={repaymentMethod}
-                  onChange={(e) => setRepaymentMethod(e.target.value as any)}
-                  className="w-full min-h-[42px] px-3 py-2 bg-surface-container-low border border-outline-variant/80 rounded-xl text-xs sm:text-sm font-semibold text-on-surface focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none cursor-pointer"
-                >
-                  <option value="Bank Transfer">Bank Transfer / Teller</option>
-                  <option value="Payroll Adjustment">Payroll Adjustment</option>
-                  <option value="Cash at Secretariat">Cash at Secretariat</option>
-                </select>
+                  onChange={(val) => setRepaymentMethod((val || 'Bank Transfer') as any)}
+                  placeholder="Select payment channel..."
+                  clearable={false}
+                />
               </div>
 
               <div>
@@ -2348,11 +2280,7 @@ export default function LoanManagement() {
             {/* Live Balance Projection */}
             <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/60 flex items-center justify-between text-xs">
               <span className="text-on-surface-variant font-medium">Projected remaining balance</span>
-              <strong
-                className={`font-mono tabular-nums text-sm ${
-                  projectedBalanceAfterRepayment === 0 ? 'text-emerald-800' : 'text-on-surface'
-                }`}
-              >
+              <strong className={`font-mono tabular-nums text-sm ${projectedBalanceAfterRepayment === 0 ? 'text-[#059669]' : 'text-on-surface'}`}>
                 {formatCurrency(projectedBalanceAfterRepayment)}
                 {projectedBalanceAfterRepayment === 0 ? ' (Liquidated)' : ''}
               </strong>
@@ -2368,7 +2296,7 @@ export default function LoanManagement() {
               </button>
               <button
                 type="submit"
-                className="min-h-[42px] px-6 py-2 rounded-xl bg-[#164b33] hover:bg-[#0d3b2c] text-white text-sm font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-2"
+                className="min-h-[42px] px-6 py-2 rounded-xl bg-[#059669] hover:bg-[#062C22] text-white text-sm font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-2"
               >
                 <Check size={16} />
                 <span>{repaymentMode === 'settlement' ? 'Confirm Early Settlement' : 'Record Payment'}</span>
@@ -2395,7 +2323,9 @@ export default function LoanManagement() {
           >
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="font-headline font-bold text-lg text-on-surface">Reject loan request</h2>
+                <h2 className="font-headline font-bold text-lg text-on-surface">
+                  Reject loan request
+                </h2>
                 <p className="text-xs text-on-surface-variant font-mono mt-0.5">
                   {rejectionModalLoan.memberName} ({rejectionModalLoan.memberId})
                 </p>
@@ -2411,8 +2341,7 @@ export default function LoanManagement() {
             </div>
 
             <p className="text-xs text-on-surface-variant">
-              Please enter the official reason for declining this application. The member will see this reason in their
-              portal.
+              Please enter the official reason for declining this application. The member will see this reason in their portal.
             </p>
 
             {/* Preset reasons */}
@@ -2425,7 +2354,7 @@ export default function LoanManagement() {
                   'Requested amount exceeds twice Ordinary Savings ceiling.',
                   'Monthly deduction breaches 30% minimum take-home salary threshold.',
                   'Attached loan application paperwork is incomplete or unverified.',
-                  'Existing outstanding obligations must be regularized first.',
+                  'Existing outstanding obligations must be regularized first.'
                 ].map((reason, idx) => (
                   <button
                     key={idx}
@@ -2506,7 +2435,9 @@ export default function LoanManagement() {
           >
             <div className="p-5 border-b border-outline-variant/50 flex items-center justify-between">
               <div>
-                <h3 className="font-headline font-bold text-base text-on-surface">Attached loan document</h3>
+                <h3 className="font-headline font-bold text-base text-on-surface">
+                  Attached loan document
+                </h3>
                 <p className="text-xs text-on-surface-variant font-mono mt-0.5">{documentModal.name}</p>
               </div>
               <button
@@ -2538,7 +2469,7 @@ export default function LoanManagement() {
                     href={documentModal.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#164b33] text-white rounded-xl text-xs font-bold hover:bg-[#0d3b2c] transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#059669] text-white rounded-xl text-xs font-bold hover:bg-[#062C22] transition"
                   >
                     <span>Open in new window</span>
                     <ExternalLink size={14} />

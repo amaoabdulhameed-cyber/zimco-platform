@@ -18,3 +18,9 @@ export type { StatusTagProps } from './StatusTag';
 
 export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
+
+export { ZimcoWordmark } from './ZimcoWordmark';
+export type { ZimcoWordmarkProps } from './ZimcoWordmark';
+
+export { SearchableSelect } from './SearchableSelect';
+export type { SearchableSelectProps, SearchableSelectOption } from './SearchableSelect';

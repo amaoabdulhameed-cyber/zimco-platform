@@ -260,13 +260,13 @@ export default function SessionTimeoutListener({ onLogout }: SessionTimeoutListe
               <div className="space-y-0.5">
                 <span className="block font-bold uppercase tracking-wider text-slate-400 text-[8px]">LAST ACTIVITY</span>
                 <div className="flex items-center gap-1.5 text-slate-800 font-bold">
-                  <Activity size={12} className="text-emerald-600 shrink-0" />
+                  <Activity size={12} className="text-[#059669] shrink-0" />
                   <span className="truncate">{lastActivityType}</span>
                 </div>
               </div>
               <div className="space-y-0.5">
                 <span className="block font-bold uppercase tracking-wider text-slate-400 text-[8px]">CONNECTION</span>
-                <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
+                <div className="flex items-center gap-1.5 text-[#059669] font-bold">
                   <Lock size={12} className="shrink-0" />
                   <span>SECURE SSL</span>
                 </div>
@@ -297,7 +297,7 @@ export default function SessionTimeoutListener({ onLogout }: SessionTimeoutListe
               <button
                 type="button"
                 onClick={handleKeepActive}
-                className="px-5 py-2.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold text-center transition-transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 grow cursor-pointer shadow-md shadow-emerald-950/10 w-full sm:w-auto"
+                className="px-5 py-2.5 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-bold text-center transition-transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 grow cursor-pointer shadow-md shadow-[#059669]/15 w-full sm:w-auto"
               >
                 <RefreshCw size={14} />
                 <span>Keep Me Logged In</span>

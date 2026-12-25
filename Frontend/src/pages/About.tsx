@@ -43,8 +43,8 @@ export default function About() {
 
         {/* Mission/Vision */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 mb-20 sm:mb-32">
-          <div className="p-6 sm:p-8 md:p-12 rounded-2xl sm:rounded-[2.5rem] md:rounded-[3rem] bg-emerald-900 text-white">
-            <Target className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 mb-4 sm:mb-6 md:mb-8 text-emerald-400" />
+          <div className="p-6 sm:p-8 md:p-12 rounded-2xl sm:rounded-[2.5rem] md:rounded-[3rem] bg-[#062C22] text-white">
+            <Target className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 mb-4 sm:mb-6 md:mb-8 text-[#6EE7B7]" />
             <h2 className="font-headline text-2xl sm:text-3xl font-bold mb-4 sm:mb-6">Our Mission</h2>
             <p className="text-emerald-100/80 text-sm sm:text-base md:text-lg leading-relaxed">
               To provide accessible, interest-free financial services that empower our members to achieve financial independence while adhering to universal ethical standards.

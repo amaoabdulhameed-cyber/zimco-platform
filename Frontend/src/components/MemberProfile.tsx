@@ -17,7 +17,7 @@ import {
   Info,
   Loader2
 } from 'lucide-react';
-import { apiClient } from '../lib/apiClient';
+import { frontendStore } from '../lib/frontendStore';
 import Avatar from './shared/Avatar';
 import ProfilePhotoEditor from './shared/ProfilePhotoEditor';
 import { removeProfilePhoto } from '../lib/profilePhotoService';
@@ -27,8 +27,6 @@ interface MemberProfileProps {
   transactions?: any[];
   onUpdateMemberData?: (updatedData: any) => void;
   onNavigateToKYC?: () => void;
-  onNavigateToTopUp?: () => void;
-  onNavigateToWithdrawal?: () => void;
   onNavigateToYearly?: () => void;
 }
 
@@ -210,19 +208,8 @@ export default function MemberProfile({
         updatedAt: new Date().toISOString()
       };
 
-      // 1. Persist all profile and next-of-kin fields to PostgreSQL
-      const savedMember = await apiClient.members.upsert(memberId || docId, {
-        email: formData.email.trim(),
-        phone: formData.phone.trim(),
-        altPhone: formData.altPhone.trim(),
-        address: formData.address.trim(),
-        nextOfKinName: formData.nextOfKinName.trim(),
-        nextOfKinRelationship: formData.nextOfKinRelationship.trim(),
-        nextOfKinPhone: formData.nextOfKinPhone.trim(),
-        nextOfKinEmail: formData.nextOfKinEmail.trim(),
-        nextOfKinAddress: formData.nextOfKinAddress.trim(),
-      });
-      Object.assign(updatedPayload, savedMember);
+      // 1. Save to frontendStore (and localStorage register)
+      frontendStore.upsertMember(memberId || docId, updatedPayload);
 
       // 2. Persist to localStorage cache
       localStorage.setItem('zimco_cached_member_data', JSON.stringify(updatedPayload));

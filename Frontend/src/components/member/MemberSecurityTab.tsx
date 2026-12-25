@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { 
   Shield, 
-  Key, 
   Lock, 
   Clock, 
   Smartphone, 
@@ -17,7 +16,7 @@ import {
   Check,
   Loader2
 } from 'lucide-react';
-import { apiClient } from '../../lib/apiClient';
+import { frontendStore } from '../../lib/frontendStore';
 
 export interface NotificationPrefs {
   deductionAlerts: boolean;
@@ -29,16 +28,6 @@ export interface NotificationPrefs {
 interface MemberSecurityTabProps {
   memberData?: any;
   onUpdateMemberData?: (updated: any) => void;
-  // Transaction PIN
-  transactionPin?: string;
-  pinCurrentInput: string;
-  setPinCurrentInput: (val: string) => void;
-  pinNewInput: string;
-  setPinNewInput: (val: string) => void;
-  pinConfirmInput: string;
-  setPinConfirmInput: (val: string) => void;
-  pinMessage: { type: 'success' | 'error'; text: string } | null;
-  onPinChangeSubmit: (e: React.FormEvent) => void;
   // Session & Devices
   sessionTimeoutDuration: number;
   onSessionTimeoutChange: (duration: number) => void;
@@ -53,15 +42,6 @@ interface MemberSecurityTabProps {
 export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
   memberData,
   onUpdateMemberData,
-  transactionPin,
-  pinCurrentInput,
-  setPinCurrentInput,
-  pinNewInput,
-  setPinNewInput,
-  pinConfirmInput,
-  setPinConfirmInput,
-  pinMessage,
-  onPinChangeSubmit,
   sessionTimeoutDuration,
   onSessionTimeoutChange,
   sessions,
@@ -83,9 +63,6 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // PIN Visibility toggle
-  const [showPin, setShowPin] = useState(false);
-
   // 2. Notification Preferences state
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => {
     const existing = memberData?.notificationPreferences;
@@ -97,17 +74,6 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
     };
   });
   const [isSavingNotifs, setIsSavingNotifs] = useState(false);
-
-  React.useEffect(() => {
-    if (memberData?.notificationPreferences) {
-      setNotifPrefs({
-        deductionAlerts: memberData.notificationPreferences.deductionAlerts ?? true,
-        loanDecisions: memberData.notificationPreferences.loanDecisions ?? true,
-        orderUpdates: memberData.notificationPreferences.orderUpdates ?? true,
-        announcements: memberData.notificationPreferences.announcements ?? true,
-      });
-    }
-  }, [memberData?.notificationPreferences]);
   const [notifSaveSuccess, setNotifSaveSuccess] = useState(false);
 
   // 3. Display Text Size state
@@ -142,14 +108,37 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
     setIsChangingPassword(true);
 
     try {
-      await apiClient.auth.changePassword(currentPassword, newPassword);
+      const existingMember = frontendStore.findMember(memberId || docId) || memberData;
+      const expectedDefault = existingMember?.defaultPassword || `zimco#${(memberId || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      const storedPassword = existingMember?.password;
+
+      const isValidCurrent =
+        (storedPassword && storedPassword === currentPassword) ||
+        (!storedPassword && (currentPassword === expectedDefault || currentPassword === 'password123' || currentPassword === 'Password123'));
+
+      if (!isValidCurrent) {
+        setPasswordMessage({ type: 'error', text: 'Current password is incorrect. Please try again.' });
+        setIsChangingPassword(false);
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const updated = frontendStore.upsertMember(memberId || docId, {
+        password: newPassword,
+        mustChangePassword: false,
+        passwordChangedAt: now,
+        updatedAt: now,
+      });
 
       localStorage.setItem('zimco_must_change_password', 'false');
       localStorage.removeItem('zimco_logged_in_with_default_password');
+      if (onUpdateMemberData) {
+        onUpdateMemberData(updated);
+      }
 
       setPasswordMessage({
         type: 'success',
-        text: 'Your password was updated in the database successfully.'
+        text: 'Your password was changed successfully.'
       });
       setCurrentPassword('');
       setNewPassword('');
@@ -168,23 +157,27 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
 
   // Toggle notification preference & save to member's record
   const handleToggleNotification = async (key: keyof NotificationPrefs) => {
-    const updatedPrefs = { ...notifPrefs, [key]: !notifPrefs[key] };
-    setNotifPrefs(updatedPrefs);
+    const updated = {
+      ...notifPrefs,
+      [key]: !notifPrefs[key]
+    };
+    setNotifPrefs(updated);
     setIsSavingNotifs(true);
     setNotifSaveSuccess(false);
+
     try {
-      await apiClient.members.upsert(memberId || docId, {
-        notificationPreferences: updatedPrefs,
+      frontendStore.upsertMember(memberId || docId, {
+        notificationPreferences: updated,
+        updatedAt: new Date().toISOString()
       });
-      localStorage.setItem('zimco_member_notif_prefs', JSON.stringify(updatedPrefs));
+
       if (onUpdateMemberData) {
-        onUpdateMemberData({ notificationPreferences: updatedPrefs });
+        onUpdateMemberData({ notificationPreferences: updated });
       }
-      window.dispatchEvent(new Event('zimco_notifications_updated'));
       setNotifSaveSuccess(true);
       setTimeout(() => setNotifSaveSuccess(false), 3000);
     } catch (err) {
-      console.error('Failed to save notification settings:', err);
+      console.warn('Could not save notification preference:', err);
     } finally {
       setIsSavingNotifs(false);
     }
@@ -206,7 +199,10 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
     }
 
     try {
-
+      frontendStore.upsertMember(memberId || docId, {
+        textSize: size,
+        updatedAt: new Date().toISOString()
+      });
 
       if (onUpdateMemberData) {
         onUpdateMemberData({ textSize: size });
@@ -231,7 +227,6 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
       {/* ========================================================
           SECTION 1: SECURITY
           - Change Password
-          - Change Transaction PIN
           - Signed-in Devices & Timeout
          ======================================================== */}
       <section className="bg-surface-container-lowest border border-outline-variant/60 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
@@ -242,7 +237,7 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
           <div>
             <h2 className="font-headline font-bold text-lg text-on-surface">Security</h2>
             <p className="text-xs sm:text-sm text-on-surface-variant">
-              Manage your sign-in password, transaction authorization PIN, and active sessions.
+              Manage your sign-in password, inactivity timeout, and active sessions.
             </p>
           </div>
         </div>
@@ -257,11 +252,11 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
           {passwordMessage && (
             <div className={`p-4 rounded-2xl text-xs sm:text-sm font-medium flex items-start gap-2.5 ${
               passwordMessage.type === 'success' 
-                ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' 
+                ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]' 
                 : 'bg-error-container text-on-error-container'
             }`}>
               {passwordMessage.type === 'success' ? (
-                <CheckCircle2 size={18} className="text-emerald-700 shrink-0 mt-0.5" />
+                <CheckCircle2 size={18} className="text-[#15803D] shrink-0 mt-0.5" />
               ) : (
                 <AlertCircle size={18} className="text-error shrink-0 mt-0.5" />
               )}
@@ -360,100 +355,7 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
           </form>
         </div>
 
-        {/* 1B. Change Transaction PIN */}
-        <div className="pt-6 border-t border-outline-variant/40 space-y-4">
-          <div className="flex items-center gap-2">
-            <Key size={18} className="text-primary" />
-            <div>
-              <h3 className="font-headline font-bold text-base text-on-surface">Change Transaction PIN</h3>
-              <p className="text-xs text-on-surface-variant">Used to authorize withdrawals and sensitive fund transfers.</p>
-            </div>
-          </div>
-
-          {pinMessage && (
-            <div className={`p-4 rounded-2xl text-xs sm:text-sm font-medium flex items-start gap-2.5 ${
-              pinMessage.type === 'success' 
-                ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' 
-                : 'bg-error-container text-on-error-container'
-            }`}>
-              {pinMessage.type === 'success' ? (
-                <CheckCircle2 size={18} className="text-emerald-700 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle size={18} className="text-error shrink-0 mt-0.5" />
-              )}
-              <span className="leading-relaxed">{pinMessage.text}</span>
-            </div>
-          )}
-
-          <form onSubmit={onPinChangeSubmit} className="space-y-3.5">
-            {memberData?.has_transaction_pin && (
-            <div>
-              <label className="block text-xs sm:text-sm font-bold text-on-surface mb-1">
-                Current Transaction PIN
-              </label>
-              <div className="relative">
-                <input
-                  type={showPin ? 'text' : 'password'}
-                  maxLength={6}
-                  required
-                  value={pinCurrentInput}
-                  onChange={(e) => setPinCurrentInput(e.target.value)}
-                  placeholder="Enter current 4-6 digit PIN"
-                  className="w-full min-h-[48px] bg-surface-container-low border border-outline-variant/60 rounded-xl px-4 pr-11 text-sm sm:text-base text-on-surface font-mono focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPin(!showPin)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-1"
-                >
-                  {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs sm:text-sm font-bold text-on-surface mb-1">
-                  New PIN
-                </label>
-                <input
-                  type={showPin ? 'text' : 'password'}
-                  maxLength={6}
-                  required
-                  value={pinNewInput}
-                  onChange={(e) => setPinNewInput(e.target.value)}
-                  placeholder="4-6 numeric digits"
-                  className="w-full min-h-[48px] bg-surface-container-low border border-outline-variant/60 rounded-xl px-4 text-sm sm:text-base text-on-surface font-mono focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs sm:text-sm font-bold text-on-surface mb-1">
-                  Confirm New PIN
-                </label>
-                <input
-                  type={showPin ? 'text' : 'password'}
-                  maxLength={6}
-                  required
-                  value={pinConfirmInput}
-                  onChange={(e) => setPinConfirmInput(e.target.value)}
-                  placeholder="Repeat new PIN"
-                  className="w-full min-h-[48px] bg-surface-container-low border border-outline-variant/60 rounded-xl px-4 text-sm sm:text-base text-on-surface font-mono focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="min-h-[48px] px-6 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-sm hover:bg-primary/90 transition shadow-xs cursor-pointer"
-            >
-              Update Transaction PIN
-            </button>
-          </form>
-        </div>
-
-        {/* 1C. Inactivity Timeout */}
+        {/* 1B. Inactivity Timeout */}
         <div className="pt-6 border-t border-outline-variant/40 space-y-3">
           <div className="flex items-center gap-2">
             <Clock size={18} className="text-primary" />
@@ -489,7 +391,7 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
           </div>
         </div>
 
-        {/* 1D. Signed-in Devices */}
+        {/* 1C. Signed-in Devices */}
         <div className="pt-6 border-t border-outline-variant/40 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -497,22 +399,20 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
               <p className="text-xs text-on-surface-variant">Devices currently logged into your cooperative account.</p>
             </div>
 
-            {sessions.filter((s) => !s.isCurrent && s.status !== 'revoked').length > 0 && (
-              <button
-                type="button"
-                onClick={onRevokeAllOtherSessions}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error-container text-on-error-container text-xs font-bold hover:opacity-90 transition cursor-pointer self-start sm:self-auto"
-              >
-                <Trash2 size={14} />
-                <span>Revoke All Other Devices</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onRevokeAllOtherSessions}
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error-container text-on-error-container text-xs font-bold hover:opacity-90 transition cursor-pointer self-start sm:self-auto"
+            >
+              <Trash2 size={14} />
+              <span>Revoke All Other Devices</span>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             {sessions.map((sess) => {
               const isRevoked = sess.status === 'revoked';
-              const isDesktop = !sess.device.toLowerCase().includes('mobile') && !sess.device.toLowerCase().includes('phone');
+              const isDesktop = sess.device.toLowerCase().includes('mac') || sess.device.toLowerCase().includes('thinkpad') || sess.device.toLowerCase().includes('windows');
 
               return (
                 <div 
@@ -647,9 +547,9 @@ export const MemberSecurityTab: React.FC<MemberSecurityTabProps> = ({
           {/* Order Updates */}
           <div className="py-4 flex items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <p className="font-bold text-sm sm:text-base text-on-surface">Order updates</p>
+              <p className="font-bold text-sm sm:text-base text-on-surface">Account notices</p>
               <p className="text-xs sm:text-sm text-on-surface-variant">
-                Notifications regarding commodity foodstuff packages, household inventory, and pickup slips.
+                Important cooperative updates, payroll postings, and administrative notices.
               </p>
             </div>
             <button

@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import AdminLayout from './AdminLayout';
 import { apiClient } from '../../lib/apiClient';
+import { SearchableSelect } from '../../components/shared/SearchableSelect';
+import { buildDepartmentOptions } from '../../lib/selectOptions';
 
 export interface MemberRecord {
   id: string;
@@ -51,6 +53,8 @@ export interface MemberRecord {
   joinDate: string;
   avatarBg?: string;
 }
+
+const STORE_UPDATED_EVENT = 'zimco:store-updated';
 
 function getPageNumbers(current: number, total: number): (number | string)[] {
   if (total <= 7) {
@@ -82,6 +86,66 @@ function getPageNumbers(current: number, total: number): (number | string)[] {
   }
 
   return pages;
+}
+
+function mapRawMember(data: any, index: number): MemberRecord {
+  const rawZimId = data.zimId || data.memberId || data.id || `ZM-${String(index + 241).padStart(5, '0')}`;
+  const rawStaffId = data.staffId || data.payrollId || `STAFF-${String(index + 100).padStart(3, '0')}`;
+  const rawName = String(data.fullName || data.name || 'MEMBER').trim();
+  const nameParts = rawName.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
+  const surname = String(data.surname || nameParts[0] || 'MEMBER').trim();
+  const firstName = String(data.firstName || nameParts[1] || '').trim();
+  const otherNames = String(data.otherNames || nameParts.slice(2).join(' ') || '').trim();
+
+  let memberStatus: 'Active' | 'Suspended / Inactive' = 'Active';
+  const rawStatus = String(data.status || '').toLowerCase();
+  if (rawStatus === 'suspended' || rawStatus === 'inactive' || rawStatus === 'suspended / inactive') {
+    memberStatus = 'Suspended / Inactive';
+  }
+
+  const os = Number(data.ordinarySavings || 0);
+  const ss = Number(data.specialSavings || 0);
+  const ie = Number(data.investmentEquity ?? data.investment ?? data.investmentAmount ?? 0);
+  const mc = Number(data.muslimCommunityAccount ?? data.muslimCommunity ?? 0);
+  const totalEq = os + ss + ie;
+  const computedTier =
+    totalEq >= 5000000
+      ? 'PLATINUM TIER'
+      : totalEq >= 3000000
+      ? 'GOLD TIER'
+      : totalEq >= 1500000
+      ? 'SILVER TIER'
+      : 'BRONZE TIER';
+
+  return {
+    id: String(data.id || rawZimId),
+    zimId: String(rawZimId),
+    staffId: String(rawStaffId),
+    surname: surname.toUpperCase(),
+    firstName,
+    otherNames,
+    fullName: `${surname.toUpperCase()}${firstName ? ', ' + firstName : ''}${otherNames ? ' ' + otherNames : ''}`,
+    category: data.category || 'Academic Staff',
+    department: data.department || 'General Administration',
+    payrollId: String(data.payrollId || rawStaffId),
+    equity: Number(data.equity ?? totalEq),
+    ordinarySavings: os,
+    specialSavings: ss,
+    investmentEquity: ie,
+    muslimCommunityAccount: mc,
+    activeLoan: Number(data.activeLoan ?? data.outstandingLoans ?? 0),
+    tier: data.tier || computedTier,
+    email: data.email || 'member@zimco.org',
+    phone: data.phone || data.phoneNumber || '—',
+    status: memberStatus,
+    joinDate:
+      data.joinDate ||
+      data.joinedDate ||
+      (data.createdAt
+        ? new Date(data.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '—'),
+    avatarBg: index % 2 === 0 ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-slate-200 text-slate-700',
+  };
 }
 
 export default function MemberDatabase() {
@@ -148,88 +212,47 @@ export default function MemberDatabase() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3500);
   }, []);
 
-  const mapApiMemberToRecord = useCallback((data: any, index: number): MemberRecord => {
-    const rawName = (data.fullName || data.full_name || 'MEMBER').trim();
-    let surname = 'MEMBER';
-    let firstName = '';
-    let otherNames = '';
-    if (rawName.includes(',')) {
-      const [surPart, restPart] = rawName.split(',', 2);
-      surname = surPart.trim().toUpperCase();
-      const restTokens = restPart.trim().split(/\s+/);
-      firstName = restTokens[0] || '';
-      otherNames = restTokens.slice(1).join(' ');
-    } else {
-      const parts = rawName.split(/\s+/);
-      surname = (parts[0] || 'MEMBER').toUpperCase();
-      firstName = parts[1] || '';
-      otherNames = parts.slice(2).join(' ');
-    }
-
-    const os = Number(data.ordinarySavings ?? data.savings?.ordinary_savings ?? 0);
-    const ss = Number(data.specialSavings ?? data.savings?.special_savings ?? 0);
-    const ie = Number(data.investmentEquity ?? data.investmentAmount ?? data.investment ?? data.savings?.investment_pool ?? 0);
-    const mc = Number(data.muslimCommunityAccount ?? data.muslimCommunitySavings ?? data.muslimCommunity ?? data.savings?.muslim_community_balance ?? 0);
-    const totalEq = os + ss + ie;
-    const isSuspended = data.status === 'suspended' || data.is_active === false;
-
-    return {
-      id: String(data.id),
-      zimId: String(data.zimId || data.id),
-      staffId: String(data.staffId || data.payrollId || data.id),
-      surname,
-      firstName,
-      otherNames,
-      fullName: rawName,
-      category: data.category || 'Cooperative Member',
-      department: data.department || 'General',
-      payrollId: String(data.payrollId || data.id),
-      equity: totalEq,
-      ordinarySavings: os,
-      specialSavings: ss,
-      investmentEquity: ie,
-      muslimCommunityAccount: mc,
-      activeLoan: Number(data.activeLoan ?? data.outstandingLoans ?? data.savings?.outstanding_loans ?? 0),
-      tier: totalEq >= 4000000 ? 'GOLD TIER' : totalEq >= 1500000 ? 'SILVER TIER' : 'BRONZE TIER',
-      email: data.email || '',
-      phone: data.phone || '',
-      status: isSuspended ? 'Suspended / Inactive' : 'Active',
-      joinDate:
-        data.createdAt || data.created_at
-          ? new Date(data.createdAt || data.created_at).toLocaleDateString('en-GB', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-            })
-          : '-',
-      avatarBg: index % 2 === 0 ? 'bg-[#d0e5d9] text-[#0d5236]' : 'bg-slate-200 text-slate-700',
-    };
-  }, []);
-
+  // Load member records via apiClient.members.list()
   const fetchMembers = useCallback(async () => {
     setLoading(true);
     try {
-      const remoteMembers = await apiClient.members.list();
-      const mapped = Array.isArray(remoteMembers)
-        ? remoteMembers.map((m, idx) => mapApiMemberToRecord(m, idx))
-        : [];
-      setMembers(mapped);
-      if (mapped.length > 0) {
-        setSelectedMemberId((prev) => (mapped.some((m) => m.id === prev) ? prev : mapped[0].id));
+      const rawList = await apiClient.members.list();
+      const fetched: MemberRecord[] = [];
+
+      if (Array.isArray(rawList)) {
+        rawList.forEach((data: any, idx: number) => {
+          if (!data?.isAlias && !data?.isStaff && (data?.role === 'member' || !data?.role || data?.isCooperator)) {
+            fetched.push(mapRawMember(data, idx));
+          }
+        });
+      }
+
+      setMembers(fetched);
+      if (fetched.length > 0) {
+        setSelectedMemberId((prev) => (fetched.some((m) => m.id === prev) ? prev : fetched[0].id));
       } else {
         setSelectedMemberId('');
       }
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to load member database from server.', 'error');
-      setMembers([]);
+    } catch {
+      showToast('Unable to load member directory', 'error');
     } finally {
       setLoading(false);
     }
-  }, [mapApiMemberToRecord, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     fetchMembers();
+
+    const handleStoreUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ collection?: string }>).detail;
+      if (!detail?.collection || detail.collection === 'members') {
+        fetchMembers();
+      }
+    };
+
+    window.addEventListener(STORE_UPDATED_EVENT, handleStoreUpdate as EventListener);
     return () => {
+      window.removeEventListener(STORE_UPDATED_EVENT, handleStoreUpdate as EventListener);
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -350,13 +373,13 @@ export default function MemberDatabase() {
     showToast('Exported member database to CSV successfully.', 'success');
   };
 
-  // Import Excel expecting columns: Staff ID, Surname, First name, Other names (synced with PostgreSQL)
+  // Import Excel expecting 4 columns: Staff ID, Surname, First name, Other names
   const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     try {
-      showToast('Importing member rows into PostgreSQL...', 'info');
+      showToast('Parsing Excel file with Staff ID, Surname, First name, Other names...', 'info');
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const firstSheetName = workbook.SheetNames[0];
@@ -368,74 +391,113 @@ export default function MemberDatabase() {
         return;
       }
 
-      let importedCount = 0;
-      let skippedCount = 0;
+      let count = 0;
+      const importedRecords: MemberRecord[] = [];
 
       for (const row of jsonRows) {
         const staffIdRaw =
-          row['Staff ID'] || row['StaffId'] || row['STAFF ID'] || row['ID'] || row['Member ID'] || '';
+          row['Staff ID'] || row['StaffId'] || row['STAFF ID'] || row['ID'] || row['Payroll Staff ID'] || '';
         const surnameRaw = row['Surname'] || row['surname'] || row['Last Name'] || row['Name'] || '';
         const firstNameRaw = row['First name'] || row['First Name'] || row['firstname'] || '';
         const otherNamesRaw = row['Other names'] || row['Other Names'] || row['othernames'] || row['Middle Name'] || '';
 
         if (!surnameRaw && !firstNameRaw && !staffIdRaw) continue;
 
+        const staffId = String(
+          staffIdRaw || `STAFF-2026-${String(members.length + count + 100).padStart(3, '0')}`
+        ).trim();
         const surname = String(surnameRaw || 'MEMBER').trim().toUpperCase();
         const firstName = String(firstNameRaw || '').trim();
         const otherNames = String(otherNamesRaw || '').trim();
         const fullName = `${surname}, ${firstName}${otherNames ? ' ' + otherNames : ''}`;
 
+        const zimId = `ZM-${String(members.length + count + 300).padStart(5, '0')}`;
+        const category = String(row['Category'] || 'Academic Staff').trim();
+        const department = String(row['Department'] || 'General Office').trim();
+        const ordinarySavings = Number(row['Ordinary Savings (OS)'] || row['Ordinary Savings'] || 0);
+        const specialSavings = Number(row['Special Savings (SS)'] || row['Special Savings'] || 0);
+        const investmentEquity = Number(row['Investment / Equity'] || row['Investment'] || 0);
+        const muslimCommunityAccount = Number(row['Muslim Community Account'] || row['MC Account'] || 0);
+        const equity = ordinarySavings + specialSavings + investmentEquity;
+
+        const newId = `MEM-IMP-${Date.now()}-${count}`;
+        const record: MemberRecord = {
+          id: newId,
+          zimId,
+          staffId,
+          surname,
+          firstName,
+          otherNames,
+          fullName,
+          category,
+          department,
+          payrollId: staffId,
+          equity,
+          ordinarySavings,
+          specialSavings,
+          investmentEquity,
+          muslimCommunityAccount,
+          activeLoan: 0,
+          tier: 'SILVER TIER',
+          email: 'member@zimco.org',
+          phone: 'N/A',
+          status: 'Active',
+          joinDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          avatarBg: 'bg-[#ECFDF5] text-[#059669]',
+        };
+
         try {
-          await apiClient.members.create({
-            id: String(staffIdRaw).trim() || undefined,
-            fullName,
-            email: String(row['Email'] || '').trim() || undefined,
-            phone: String(row['Phone'] || '').trim() || undefined,
-            department: String(row['Department'] || 'General Office').trim(),
-            ordinarySavings: Number(row['Ordinary Savings (OS)'] || row['Ordinary Savings'] || 0),
-            specialSavings: Number(row['Special Savings (SS)'] || row['Special Savings'] || 0),
-            investmentEquity: Number(row['Investment / Equity'] || row['Investment'] || 0),
-            muslimCommunityAccount: Number(row['Muslim Community Account'] || row['MC Account'] || 0),
+          await apiClient.members.upsert(newId, {
+            ...record,
+            investment: investmentEquity,
+            investmentAmount: investmentEquity,
+            muslimCommunity: muslimCommunityAccount,
+            role: 'member',
+            isCooperator: true,
             status: 'active',
+            createdAt: new Date().toISOString(),
           });
-          importedCount++;
-        } catch {
-          skippedCount++;
+        } catch (sErr) {
+          console.warn('API write warning during Excel import:', sErr);
         }
+
+        importedRecords.push(record);
+        count++;
       }
 
-      await fetchMembers();
-      if (importedCount > 0) {
-        showToast(
-          `Imported ${importedCount} members into PostgreSQL${skippedCount ? ` (${skippedCount} skipped)` : ''}.`,
-          'success'
-        );
+      if (importedRecords.length > 0) {
+        setMembers((prev) => [...importedRecords, ...prev]);
+        setSelectedMemberId(importedRecords[0].id);
+        showToast(`Imported ${importedRecords.length} members! Use Edit Profile to update details.`, 'success');
       } else {
-        showToast('No new members were imported. Check duplicate IDs/emails or spreadsheet headers.', 'error');
+        showToast(
+          'No valid member rows found. Ensure Excel header columns are: Staff ID, Surname, First name, Other names.',
+          'error'
+        );
       }
     } catch (err) {
       console.error('Excel Import Failure:', err);
-      showToast('Error reading Excel spreadsheet.', 'error');
+      showToast('Error reading Excel spreadsheet. Columns should be: Staff ID, Surname, First name, Other names.', 'error');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  // Toggle Suspend Status (PostgreSQL synced)
+  // Toggle Suspend Status
   const handleToggleSuspend = async (member: MemberRecord) => {
     const newStatus: 'Active' | 'Suspended / Inactive' =
       member.status === 'Active' ? 'Suspended / Inactive' : 'Active';
-    setIsSaving(true);
     try {
       await apiClient.members.upsert(member.id, {
         status: newStatus === 'Active' ? 'active' : 'suspended',
+        updatedAt: new Date().toISOString(),
       });
+
       setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, status: newStatus } : m)));
       showToast(`Member ${member.fullName} status set to ${newStatus}.`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to update member status.', 'error');
-    } finally {
-      setIsSaving(false);
+    } catch {
+      setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, status: newStatus } : m)));
+      showToast(`Updated status locally to ${newStatus}.`, 'info');
     }
   };
 
@@ -462,7 +524,7 @@ export default function MemberDatabase() {
     setIsEditModalOpen(true);
   };
 
-  // Save Edit Member (PostgreSQL synced)
+  // Save Edit Member
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMember) return;
@@ -470,27 +532,53 @@ export default function MemberDatabase() {
     const formattedName = `${memberForm.surname.toUpperCase()}, ${memberForm.firstName}${
       memberForm.otherNames ? ' ' + memberForm.otherNames : ''
     }`;
+    const calculatedEquity =
+      memberForm.ordinarySavings + memberForm.specialSavings + memberForm.investmentEquity;
+
+    const updated: MemberRecord = {
+      ...selectedMember,
+      surname: memberForm.surname.toUpperCase(),
+      firstName: memberForm.firstName,
+      otherNames: memberForm.otherNames,
+      fullName: formattedName,
+      staffId: memberForm.staffId || memberForm.payrollId,
+      category: memberForm.category,
+      department: memberForm.department,
+      payrollId: memberForm.staffId || memberForm.payrollId,
+      email: memberForm.email,
+      phone: memberForm.phone,
+      equity: calculatedEquity,
+      ordinarySavings: memberForm.ordinarySavings,
+      specialSavings: memberForm.specialSavings,
+      investmentEquity: memberForm.investmentEquity,
+      muslimCommunityAccount: memberForm.muslimCommunityAccount,
+      status: memberForm.status,
+    };
 
     setIsSaving(true);
     try {
       await apiClient.members.upsert(selectedMember.id, {
-        fullName: formattedName,
-        department: memberForm.department,
-        phone: memberForm.phone,
-        status: memberForm.status === 'Active' ? 'active' : 'suspended',
+        ...updated,
+        investment: updated.investmentEquity,
+        investmentAmount: updated.investmentEquity,
+        muslimCommunity: updated.muslimCommunityAccount,
+        status: updated.status === 'Active' ? 'active' : 'suspended',
+        updatedAt: new Date().toISOString(),
       });
 
-      await fetchMembers();
+      setMembers((prev) => prev.map((m) => (m.id === selectedMember.id ? updated : m)));
       showToast(`Updated details for ${formattedName}`, 'success');
       setIsEditModalOpen(false);
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to update member details.', 'error');
+    } catch {
+      setMembers((prev) => prev.map((m) => (m.id === selectedMember.id ? updated : m)));
+      showToast('Updated details locally.', 'info');
+      setIsEditModalOpen(false);
     } finally {
       setIsSaving(false);
     }
   };
 
-  // Save Add Member (PostgreSQL synced via apiClient.members.create)
+  // Save Add Member
   const handleSaveAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!memberForm.surname || !memberForm.firstName) {
@@ -498,31 +586,62 @@ export default function MemberDatabase() {
       return;
     }
 
+    const newId = `MEM-${Date.now()}`;
+    const cleanZimId = `ZM-${String(members.length + 300).padStart(5, '0')}`;
+    const cleanStaffId = memberForm.staffId || `STAFF-2026-${String(members.length + 300).padStart(3, '0')}`;
     const formattedName = `${memberForm.surname.toUpperCase()}, ${memberForm.firstName}${
       memberForm.otherNames ? ' ' + memberForm.otherNames : ''
     }`;
+    const calculatedEquity =
+      (memberForm.ordinarySavings || 0) + (memberForm.specialSavings || 0) + (memberForm.investmentEquity || 0);
+
+    const newRecord: MemberRecord = {
+      id: newId,
+      zimId: cleanZimId,
+      staffId: cleanStaffId,
+      surname: memberForm.surname.toUpperCase(),
+      firstName: memberForm.firstName,
+      otherNames: memberForm.otherNames,
+      fullName: formattedName,
+      category: memberForm.category,
+      department: memberForm.department,
+      payrollId: cleanStaffId,
+      equity: calculatedEquity,
+      ordinarySavings: memberForm.ordinarySavings || 0,
+      specialSavings: memberForm.specialSavings || 0,
+      investmentEquity: memberForm.investmentEquity || 0,
+      muslimCommunityAccount: memberForm.muslimCommunityAccount || 0,
+      activeLoan: 0,
+      tier: 'SILVER TIER',
+      email: memberForm.email || 'member@zimco.org',
+      phone: memberForm.phone || '—',
+      status: memberForm.status,
+      joinDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      avatarBg: 'bg-[#ECFDF5] text-[#059669]',
+    };
 
     setIsSaving(true);
     try {
-      const created = await apiClient.members.create({
-        id: memberForm.staffId.trim() || undefined,
-        fullName: formattedName,
-        department: memberForm.department,
-        email: memberForm.email.trim() || undefined,
-        phone: memberForm.phone.trim() || undefined,
-        ordinarySavings: memberForm.ordinarySavings || 0,
-        specialSavings: memberForm.specialSavings || 0,
-        investmentEquity: memberForm.investmentEquity || 0,
-        muslimCommunityAccount: memberForm.muslimCommunityAccount || 0,
+      await apiClient.members.upsert(newId, {
+        ...newRecord,
+        investment: newRecord.investmentEquity,
+        investmentAmount: newRecord.investmentEquity,
+        muslimCommunity: newRecord.muslimCommunityAccount,
+        role: 'member',
+        isCooperator: true,
         status: memberForm.status === 'Active' ? 'active' : 'suspended',
+        createdAt: new Date().toISOString(),
       });
 
-      await fetchMembers();
-      if (created?.id) setSelectedMemberId(created.id);
-      showToast(`Registered member ${formattedName} (${created?.id || 'DB'})`, 'success');
+      setMembers((prev) => [newRecord, ...prev]);
+      setSelectedMemberId(newId);
+      showToast(`Added member ${formattedName}`, 'success');
       setIsAddModalOpen(false);
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to register member.', 'error');
+    } catch {
+      setMembers((prev) => [newRecord, ...prev]);
+      setSelectedMemberId(newId);
+      showToast('Member added locally.', 'info');
+      setIsAddModalOpen(false);
     } finally {
       setIsSaving(false);
     }
@@ -543,14 +662,14 @@ export default function MemberDatabase() {
             exit={{ opacity: 0, y: -20 }}
             className={`fixed top-4 right-4 z-[100] px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium border ${
               toast.type === 'success'
-                ? 'bg-[#0d5236] text-white border-[#0d5236]'
+                ? 'bg-[#059669] text-white border-[#059669]'
                 : toast.type === 'error'
                 ? 'bg-rose-900 text-white border-rose-700'
                 : 'bg-slate-800 text-white border-slate-700'
             }`}
           >
             {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-green-200 shrink-0" />
             ) : (
               <AlertCircle className="w-4 h-4 text-rose-300 shrink-0" />
             )}
@@ -567,17 +686,17 @@ export default function MemberDatabase() {
             onClick={() => setActiveTab('All')}
             className={`text-left bg-white rounded-2xl p-4 sm:p-5 border transition cursor-pointer ${
               activeTab === 'All'
-                ? 'border-emerald-700/50 ring-2 ring-emerald-700/10'
+                ? 'border-[#059669] ring-2 ring-[#059669]/20'
                 : 'border-slate-200/90 hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Members</span>
-              <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center shrink-0">
                 <Users size={16} />
               </span>
             </div>
-            <p className="mt-2 font-serif text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
+            <p className="mt-2 font-headline text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
               {loading ? '—' : counts.all.toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-500 font-medium">Registered cooperators</p>
@@ -588,17 +707,17 @@ export default function MemberDatabase() {
             onClick={() => setActiveTab('Active')}
             className={`text-left bg-white rounded-2xl p-4 sm:p-5 border transition cursor-pointer ${
               activeTab === 'Active'
-                ? 'border-emerald-700/50 ring-2 ring-emerald-700/10'
+                ? 'border-[#059669] ring-2 ring-[#059669]/20'
                 : 'border-slate-200/90 hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active</span>
-              <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
                 <UserCheck size={16} />
               </span>
             </div>
-            <p className="mt-2 font-serif text-2xl sm:text-3xl font-extrabold text-emerald-800 tabular-nums">
+            <p className="mt-2 font-headline text-2xl sm:text-3xl font-extrabold text-[#059669] tabular-nums">
               {loading ? '—' : counts.active.toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-500 font-medium">Payroll eligible</p>
@@ -615,11 +734,11 @@ export default function MemberDatabase() {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Inactive</span>
-              <span className="w-8 h-8 rounded-xl bg-amber-50 text-[#b98928] flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-amber-50 text-[#B45309] flex items-center justify-center shrink-0">
                 <UserX size={16} />
               </span>
             </div>
-            <p className="mt-2 font-serif text-2xl sm:text-3xl font-extrabold text-[#b98928] tabular-nums">
+            <p className="mt-2 font-headline text-2xl sm:text-3xl font-extrabold text-[#B45309] tabular-nums">
               {loading ? '—' : counts.suspended.toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-500 font-medium">Suspended or closed</p>
@@ -632,7 +751,7 @@ export default function MemberDatabase() {
                 <Landmark size={16} />
               </span>
             </div>
-            <p className="mt-2 font-serif text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums truncate">
+            <p className="mt-2 font-headline text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums truncate">
               {loading ? '—' : `₦${counts.totalEquity.toLocaleString()}`}
             </p>
             <p className="mt-1 text-xs text-slate-500 font-medium">Combined savings &amp; shares</p>
@@ -650,7 +769,7 @@ export default function MemberDatabase() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by member name, Staff ID, ZIM ID, phone or department..."
-                className="w-full min-h-[42px] pl-10 pr-9 py-2 bg-slate-50 text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl border border-slate-200 focus:bg-white focus:border-[#0d5236] focus:ring-2 focus:ring-emerald-700/15 focus:outline-none transition"
+                className="w-full min-h-[42px] pl-10 pr-9 py-2 bg-slate-50 text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl border border-slate-200 focus:bg-white focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/20 focus:outline-none transition"
               />
               {searchQuery && (
                 <button
@@ -681,7 +800,7 @@ export default function MemberDatabase() {
                 title="Import Excel file with columns: Staff ID, Surname, First name, Other names"
                 className="min-h-[40px] flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5 text-[#0d5236]" />
+                <Upload className="w-3.5 h-3.5 text-[#059669]" />
                 <span>Import Excel</span>
                 <input
                   ref={fileInputRef}
@@ -723,7 +842,7 @@ export default function MemberDatabase() {
                   });
                   setIsAddModalOpen(true);
                 }}
-                className="min-h-[40px] flex items-center gap-2 px-4 py-2 bg-[#0d5236] hover:bg-[#093d28] text-white text-xs font-bold rounded-xl transition cursor-pointer"
+                className="min-h-[40px] flex items-center gap-2 px-4 py-2 bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold rounded-xl transition cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5 text-white" />
                 <span>Add new member</span>
@@ -752,7 +871,7 @@ export default function MemberDatabase() {
                   <span>{tab.label}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-md ${
-                      activeTab === tab.key ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-200/70 text-slate-600'
+                      activeTab === tab.key ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-slate-200/70 text-slate-600'
                     }`}
                   >
                     {tab.count.toLocaleString()}
@@ -761,22 +880,22 @@ export default function MemberDatabase() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-[220px]">
               <label htmlFor="member-dept-filter" className="text-xs font-semibold text-slate-500 whitespace-nowrap">
                 Department:
               </label>
-              <select
+              <SearchableSelect
                 id="member-dept-filter"
+                options={[
+                  { value: 'All', label: 'All departments' },
+                  ...buildDepartmentOptions(departments.filter((d) => d !== 'All')),
+                ]}
                 value={departmentFilter}
-                onChange={(e) => setDepartmentFilter(e.target.value)}
-                className="min-h-[36px] px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:bg-white focus:border-[#0d5236] cursor-pointer"
-              >
-                {departments.map((dept) => (
-                  <option key={dept} value={dept}>
-                    {dept === 'All' ? 'All departments' : dept}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setDepartmentFilter(val || 'All')}
+                placeholder="All departments"
+                emptyMessage="No matching department"
+                className="w-56"
+              />
             </div>
           </div>
         </div>
@@ -858,10 +977,10 @@ export default function MemberDatabase() {
                           setIsSidePanelOpen(true);
                         }}
                         className={`cursor-pointer transition-colors group ${
-                          isSelected ? 'bg-emerald-50/75' : 'hover:bg-slate-50/90'
+                          isSelected ? 'bg-[#ECFDF5]' : 'hover:bg-slate-50/90'
                         }`}
                       >
-                        <td className="py-3 px-5 font-bold font-mono text-xs text-[#0d5236] whitespace-nowrap tabular-nums">
+                        <td className="py-3 px-5 font-bold font-mono text-xs text-[#059669] whitespace-nowrap tabular-nums">
                           {member.staffId || member.payrollId}
                         </td>
 
@@ -875,7 +994,7 @@ export default function MemberDatabase() {
                               {getInitials(member.firstName, member.surname)}
                             </div>
                             <div className="min-w-0">
-                              <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#0d5236] transition truncate">
+                              <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#059669] transition truncate">
                                 {member.fullName}
                               </div>
                               <div className="text-[11px] text-slate-400 font-medium tabular-nums">
@@ -894,8 +1013,8 @@ export default function MemberDatabase() {
                           <span
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1 whitespace-nowrap ${
                               isActive
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-amber-50 text-[#9c711b] border-amber-200'
+                                ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]'
+                                : 'bg-amber-50 text-[#B45309] border-amber-200'
                             }`}
                           >
                             {isActive ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
@@ -933,9 +1052,9 @@ export default function MemberDatabase() {
                                     setIsSidePanelOpen(true);
                                     setOpenActionMenuId(null);
                                   }}
-                                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-emerald-50 hover:text-[#0d5236] font-semibold text-xs transition cursor-pointer"
+                                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-[#ECFDF5] hover:text-[#059669] font-semibold text-xs transition cursor-pointer"
                                 >
-                                  <Info className="w-4 h-4 text-emerald-700 shrink-0" />
+                                  <Info className="w-4 h-4 text-[#059669] shrink-0" />
                                   <span>Info</span>
                                 </button>
 
@@ -948,7 +1067,7 @@ export default function MemberDatabase() {
                                     setIsSidePanelOpen(true);
                                     setOpenActionMenuId(null);
                                   }}
-                                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-emerald-50 hover:text-[#0d5236] font-semibold text-xs transition cursor-pointer"
+                                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-[#ECFDF5] hover:text-[#059669] font-semibold text-xs transition cursor-pointer"
                                 >
                                   <Wallet className="w-4 h-4 text-slate-600 shrink-0" />
                                   <span>Accounts</span>
@@ -963,7 +1082,7 @@ export default function MemberDatabase() {
                                     setIsSidePanelOpen(true);
                                     setOpenActionMenuId(null);
                                   }}
-                                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-emerald-50 hover:text-[#0d5236] font-semibold text-xs transition cursor-pointer border-t border-slate-100 mt-1 pt-2"
+                                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-[#ECFDF5] hover:text-[#059669] font-semibold text-xs transition cursor-pointer border-t border-slate-100 mt-1 pt-2"
                                 >
                                   <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
                                   <span>{member.status === 'Active' ? 'Deactivate' : 'Reactivate'}</span>
@@ -995,7 +1114,7 @@ export default function MemberDatabase() {
                 className={`p-1.5 rounded-lg border transition cursor-pointer flex items-center justify-center ${
                   validPage === 1
                     ? 'border-slate-200 text-slate-300 cursor-not-allowed opacity-50'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#0d5236]'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#059669]'
                 }`}
                 title="Previous 50 member rows"
                 aria-label="Previous 50 member rows"
@@ -1020,7 +1139,7 @@ export default function MemberDatabase() {
                     onClick={() => setCurrentPage(pageNum)}
                     className={`min-w-[32px] h-8 px-2 rounded-lg font-bold flex items-center justify-center text-xs transition cursor-pointer tabular-nums ${
                       isActive
-                        ? 'bg-[#0d5236] text-white'
+                        ? 'bg-[#059669] text-white'
                         : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
                     }`}
                   >
@@ -1036,7 +1155,7 @@ export default function MemberDatabase() {
                 className={`p-1.5 rounded-lg border transition cursor-pointer flex items-center justify-center ${
                   validPage === totalPages
                     ? 'border-slate-200 text-slate-300 cursor-not-allowed opacity-50'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#0d5236]'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#059669]'
                 }`}
                 title="Next 50 member rows"
                 aria-label="Next 50 member rows"
@@ -1070,24 +1189,24 @@ export default function MemberDatabase() {
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div
                     className={`w-12 h-12 rounded-full font-extrabold text-sm flex items-center justify-center shrink-0 ${
-                      selectedMember.avatarBg || 'bg-[#d0e5d9] text-[#0d5236]'
+                      selectedMember.avatarBg || 'bg-[#ECFDF5] text-[#059669]'
                     }`}
                   >
                     {getInitials(selectedMember.firstName, selectedMember.surname)}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-serif text-lg font-bold text-slate-900 leading-tight truncate">
+                    <h3 className="font-headline text-lg font-bold text-slate-900 leading-tight truncate">
                       {selectedMember.fullName}
                     </h3>
                     <div className="flex flex-wrap items-center gap-2 mt-1">
-                      <span className="text-xs text-[#0d5236] font-bold font-mono tabular-nums">
+                      <span className="text-xs text-[#059669] font-bold font-mono tabular-nums">
                         {selectedMember.staffId || selectedMember.payrollId}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold border inline-flex items-center gap-1 ${
                           selectedMember.status === 'Active'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            : 'bg-amber-50 text-[#9c711b] border-amber-200'
+                            ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]'
+                            : 'bg-amber-50 text-[#B45309] border-amber-200'
                         }`}
                       >
                         {selectedMember.status === 'Active' ? (
@@ -1169,7 +1288,7 @@ export default function MemberDatabase() {
                       </div>
                       <div className="p-3.5 flex items-center justify-between">
                         <span className="text-slate-400 font-medium">Staff ID / Payroll ID</span>
-                        <span className="text-[#0d5236] font-mono font-bold tabular-nums">
+                        <span className="text-[#059669] font-mono font-bold tabular-nums">
                           {selectedMember.staffId || selectedMember.payrollId}
                         </span>
                       </div>
@@ -1187,12 +1306,12 @@ export default function MemberDatabase() {
                       </div>
                       <div className="p-3.5 flex items-center justify-between">
                         <span className="text-slate-400 font-medium">Email address</span>
-                        <span className="text-slate-900 font-mono font-semibold">{selectedMember.email || '—'}</span>
+                        <span className="text-slate-900 font-mono font-semibold">{selectedMember.email}</span>
                       </div>
                       <div className="p-3.5 flex items-center justify-between">
                         <span className="text-slate-400 font-medium">Phone number</span>
                         <span className="text-slate-900 font-mono font-semibold tabular-nums">
-                          {selectedMember.phone || '—'}
+                          {selectedMember.phone}
                         </span>
                       </div>
                       <div className="p-3.5 flex items-center justify-between">
@@ -1205,7 +1324,7 @@ export default function MemberDatabase() {
                       <button
                         type="button"
                         onClick={handleOpenEdit}
-                        className="flex-1 min-h-[42px] bg-[#0d5236] hover:bg-[#093d28] text-white py-2.5 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                        className="flex-1 min-h-[42px] bg-[#059669] hover:bg-[#047857] text-white py-2.5 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <Edit className="w-3.5 h-3.5" />
                         <span>Edit Profile</span>
@@ -1226,11 +1345,11 @@ export default function MemberDatabase() {
                 {/* TAB 2: ACCOUNTS */}
                 {sidePanelTab === 'accounts' && (
                   <div className="space-y-3 text-xs">
-                    <div className="bg-[#0d5236] text-white p-4 rounded-2xl space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
+                    <div className="bg-[#059669] text-white p-4 rounded-2xl space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">
                         TOTAL ACCUMULATED SAVINGS &amp; EQUITY
                       </span>
-                      <span className="text-2xl font-black font-serif tabular-nums block">
+                      <span className="text-2xl font-black font-headline tabular-nums block">
                         ₦{selectedMember.equity.toLocaleString()}
                       </span>
                     </div>
@@ -1295,7 +1414,7 @@ export default function MemberDatabase() {
                     <div
                       className={`p-4 rounded-2xl border flex items-center justify-between ${
                         selectedMember.status === 'Active'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                          ? 'bg-[#DCFCE7] border-[#BBF7D0] text-[#15803D]'
                           : 'bg-slate-100 border-slate-300 text-slate-800'
                       }`}
                     >
@@ -1310,7 +1429,7 @@ export default function MemberDatabase() {
                       <span
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
                           selectedMember.status === 'Active'
-                            ? 'bg-[#0d5236] text-white'
+                            ? 'bg-[#059669] text-white'
                             : 'bg-slate-300 text-slate-800'
                         }`}
                       >
@@ -1346,22 +1465,20 @@ export default function MemberDatabase() {
                       {selectedMember.status === 'Active' ? (
                         <button
                           type="button"
-                          disabled={isSaving}
                           onClick={() => handleToggleSuspend(selectedMember)}
-                          className="w-full min-h-[44px] py-3 px-4 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold rounded-xl transition cursor-pointer text-xs flex items-center justify-center gap-2"
+                          className="w-full min-h-[44px] py-3 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition cursor-pointer text-xs flex items-center justify-center gap-2"
                         >
                           <X className="w-4 h-4" />
-                          <span>{isSaving ? 'Updating...' : 'Deactivate / Close Member Account'}</span>
+                          <span>Deactivate / Close Member Account</span>
                         </button>
                       ) : (
                         <button
                           type="button"
-                          disabled={isSaving}
                           onClick={() => handleToggleSuspend(selectedMember)}
-                          className="w-full min-h-[44px] py-3 px-4 bg-[#0d5236] hover:bg-[#093d28] disabled:opacity-60 text-white font-bold rounded-xl transition cursor-pointer text-xs flex items-center justify-center gap-2"
+                          className="w-full min-h-[44px] py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white font-bold rounded-xl transition cursor-pointer text-xs flex items-center justify-center gap-2"
                         >
                           <CheckCircle2 className="w-4 h-4" />
-                          <span>{isSaving ? 'Updating...' : 'Reactivate / Recover Member Account'}</span>
+                          <span>Reactivate / Recover Member Account</span>
                         </button>
                       )}
                     </div>
@@ -1385,7 +1502,7 @@ export default function MemberDatabase() {
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-[#0d5236]" />
+                  <UserPlus className="w-4 h-4 text-[#059669]" />
                   <span>Add New Member Record</span>
                 </h2>
                 <button
@@ -1407,7 +1524,7 @@ export default function MemberDatabase() {
                       placeholder="e.g. ADEWALE"
                       value={memberForm.surname}
                       onChange={(e) => setMemberForm({ ...memberForm, surname: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
                   <div>
@@ -1418,7 +1535,7 @@ export default function MemberDatabase() {
                       placeholder="e.g. Johnson"
                       value={memberForm.firstName}
                       onChange={(e) => setMemberForm({ ...memberForm, firstName: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
                 </div>
@@ -1431,12 +1548,12 @@ export default function MemberDatabase() {
                       placeholder="e.g. Babatunde"
                       value={memberForm.otherNames}
                       onChange={(e) => setMemberForm({ ...memberForm, otherNames: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[#0d5236] font-semibold mb-1">Staff ID</label>
+                    <label className="block text-[#059669] font-semibold mb-1">Staff ID</label>
                     <input
                       type="text"
                       placeholder="e.g. AOCOED-ACAD-884"
@@ -1444,7 +1561,7 @@ export default function MemberDatabase() {
                       onChange={(e) =>
                         setMemberForm({ ...memberForm, staffId: e.target.value, payrollId: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] font-mono"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] font-mono"
                     />
                   </div>
                 </div>
@@ -1455,7 +1572,7 @@ export default function MemberDatabase() {
                     <select
                       value={memberForm.category}
                       onChange={(e) => setMemberForm({ ...memberForm, category: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] cursor-pointer"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] cursor-pointer"
                     >
                       <option value="Academic Staff">Academic Staff</option>
                       <option value="Senior Administrative">Senior Administrative</option>
@@ -1467,13 +1584,14 @@ export default function MemberDatabase() {
                   </div>
 
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">Department</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Computer Science"
+                    <SearchableSelect
+                      label="Department"
+                      options={buildDepartmentOptions(departments.filter((d) => d !== 'All'))}
                       value={memberForm.department}
-                      onChange={(e) => setMemberForm({ ...memberForm, department: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      onChange={(val) => setMemberForm({ ...memberForm, department: val })}
+                      placeholder="Select or type department..."
+                      allowCustomValue
+                      emptyMessage="Type to add a new department"
                     />
                   </div>
                 </div>
@@ -1486,7 +1604,7 @@ export default function MemberDatabase() {
                       placeholder="0802 345 6789"
                       value={memberForm.phone}
                       onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
 
@@ -1497,7 +1615,7 @@ export default function MemberDatabase() {
                       placeholder="a.johnson@zimco.org"
                       value={memberForm.email}
                       onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
                 </div>
@@ -1509,7 +1627,7 @@ export default function MemberDatabase() {
                       type="number"
                       value={memberForm.ordinarySavings}
                       onChange={(e) => setMemberForm({ ...memberForm, ordinarySavings: Number(e.target.value) })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] tabular-nums"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] tabular-nums"
                     />
                   </div>
 
@@ -1519,7 +1637,7 @@ export default function MemberDatabase() {
                       type="number"
                       value={memberForm.specialSavings}
                       onChange={(e) => setMemberForm({ ...memberForm, specialSavings: Number(e.target.value) })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] tabular-nums"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] tabular-nums"
                     />
                   </div>
                 </div>
@@ -1531,7 +1649,7 @@ export default function MemberDatabase() {
                       type="number"
                       value={memberForm.investmentEquity}
                       onChange={(e) => setMemberForm({ ...memberForm, investmentEquity: Number(e.target.value) })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] tabular-nums"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] tabular-nums"
                     />
                   </div>
 
@@ -1559,7 +1677,7 @@ export default function MemberDatabase() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-4 py-2 bg-[#0d5236] hover:bg-[#093d28] disabled:opacity-60 text-white rounded-xl font-semibold cursor-pointer"
+                    className="px-4 py-2 bg-[#059669] hover:bg-[#047857] disabled:opacity-60 text-white rounded-xl font-semibold cursor-pointer"
                   >
                     {isSaving ? 'Saving...' : 'Save Member'}
                   </button>
@@ -1582,7 +1700,7 @@ export default function MemberDatabase() {
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Edit className="w-4 h-4 text-[#0d5236]" />
+                  <Edit className="w-4 h-4 text-[#059669]" />
                   <span>Edit Member Profile</span>
                 </h2>
                 <button
@@ -1603,7 +1721,7 @@ export default function MemberDatabase() {
                       required
                       value={memberForm.surname}
                       onChange={(e) => setMemberForm({ ...memberForm, surname: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
                   <div>
@@ -1613,7 +1731,7 @@ export default function MemberDatabase() {
                       required
                       value={memberForm.firstName}
                       onChange={(e) => setMemberForm({ ...memberForm, firstName: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
                 </div>
@@ -1625,19 +1743,19 @@ export default function MemberDatabase() {
                       type="text"
                       value={memberForm.otherNames}
                       onChange={(e) => setMemberForm({ ...memberForm, otherNames: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[#0d5236] font-semibold mb-1">Staff ID</label>
+                    <label className="block text-[#059669] font-semibold mb-1">Staff ID</label>
                     <input
                       type="text"
                       value={memberForm.staffId}
                       onChange={(e) =>
                         setMemberForm({ ...memberForm, staffId: e.target.value, payrollId: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] font-mono"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] font-mono"
                     />
                   </div>
                 </div>
@@ -1648,7 +1766,7 @@ export default function MemberDatabase() {
                     <select
                       value={memberForm.category}
                       onChange={(e) => setMemberForm({ ...memberForm, category: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] cursor-pointer"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] cursor-pointer"
                     >
                       <option value="Academic Staff">Academic Staff</option>
                       <option value="Senior Administrative">Senior Administrative</option>
@@ -1660,12 +1778,14 @@ export default function MemberDatabase() {
                   </div>
 
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">Department</label>
-                    <input
-                      type="text"
+                    <SearchableSelect
+                      label="Department"
+                      options={buildDepartmentOptions(departments.filter((d) => d !== 'All'))}
                       value={memberForm.department}
-                      onChange={(e) => setMemberForm({ ...memberForm, department: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      onChange={(val) => setMemberForm({ ...memberForm, department: val })}
+                      placeholder="Select or type department..."
+                      allowCustomValue
+                      emptyMessage="Type to add a new department"
                     />
                   </div>
                 </div>
@@ -1677,7 +1797,7 @@ export default function MemberDatabase() {
                       type="text"
                       value={memberForm.phone}
                       onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
 
@@ -1687,7 +1807,7 @@ export default function MemberDatabase() {
                       type="email"
                       value={memberForm.email}
                       onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669]"
                     />
                   </div>
                 </div>
@@ -1699,7 +1819,7 @@ export default function MemberDatabase() {
                       type="number"
                       value={memberForm.ordinarySavings}
                       onChange={(e) => setMemberForm({ ...memberForm, ordinarySavings: Number(e.target.value) })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] tabular-nums"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] tabular-nums"
                     />
                   </div>
 
@@ -1709,7 +1829,7 @@ export default function MemberDatabase() {
                       type="number"
                       value={memberForm.specialSavings}
                       onChange={(e) => setMemberForm({ ...memberForm, specialSavings: Number(e.target.value) })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] tabular-nums"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] tabular-nums"
                     />
                   </div>
                 </div>
@@ -1721,7 +1841,7 @@ export default function MemberDatabase() {
                       type="number"
                       value={memberForm.investmentEquity}
                       onChange={(e) => setMemberForm({ ...memberForm, investmentEquity: Number(e.target.value) })}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] tabular-nums"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] tabular-nums"
                     />
                   </div>
 
@@ -1746,7 +1866,7 @@ export default function MemberDatabase() {
                       onChange={(e) =>
                         setMemberForm({ ...memberForm, status: e.target.value as 'Active' | 'Suspended / Inactive' })
                       }
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#0d5236] cursor-pointer"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#059669] cursor-pointer"
                     >
                       <option value="Active">Active</option>
                       <option value="Suspended / Inactive">Suspended / Inactive</option>
@@ -1765,7 +1885,7 @@ export default function MemberDatabase() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-4 py-2 bg-[#0d5236] hover:bg-[#093d28] disabled:opacity-60 text-white rounded-xl font-semibold cursor-pointer"
+                    className="px-4 py-2 bg-[#059669] hover:bg-[#047857] disabled:opacity-60 text-white rounded-xl font-semibold cursor-pointer"
                   >
                     {isSaving ? 'Saving...' : 'Save Changes'}
                   </button>

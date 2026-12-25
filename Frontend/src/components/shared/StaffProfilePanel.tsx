@@ -74,6 +74,11 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [passwordFieldErrors, setPasswordFieldErrors] = useState<{
+    current?: string;
+    next?: string;
+    confirm?: string;
+  }>({});
 
   // Save changes state
   const [isSaving, setIsSaving] = useState(false);
@@ -88,6 +93,7 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
     setNewPassword('');
     setConfirmPassword('');
     setPasswordFeedback(null);
+    setPasswordFieldErrors({});
     setSaveSuccess(null);
     setPhotoMessage(null);
 
@@ -229,20 +235,25 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
     e.preventDefault();
     setPasswordFeedback(null);
 
+    const nextErrors: { current?: string; next?: string; confirm?: string } = {};
     if (!currentPassword) {
-      setPasswordFeedback({ type: 'error', text: 'Please enter your current password.' });
-      return;
+      nextErrors.current = 'Please enter your current password.';
     }
     if (!newPassword) {
-      setPasswordFeedback({ type: 'error', text: 'Please enter your new password.' });
-      return;
+      nextErrors.next = 'Please enter a new password.';
+    } else if (newPassword.length < 8) {
+      nextErrors.next = 'New password must be at least 8 characters long.';
+    } else if (currentPassword && newPassword === currentPassword) {
+      nextErrors.next = 'New password must be different from your current password.';
     }
-    if (newPassword.length < 6) {
-      setPasswordFeedback({ type: 'error', text: 'New password must be at least 6 characters long.' });
-      return;
+    if (!confirmPassword) {
+      nextErrors.confirm = 'Please confirm your new password.';
+    } else if (newPassword && confirmPassword !== newPassword) {
+      nextErrors.confirm = 'Passwords do not match.';
     }
-    if (newPassword !== confirmPassword) {
-      setPasswordFeedback({ type: 'error', text: 'New passwords do not match. Please re-enter.' });
+
+    if (Object.keys(nextErrors).length > 0) {
+      setPasswordFieldErrors(nextErrors);
       return;
     }
 
@@ -250,8 +261,10 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
 
     try {
       const staffData = frontendStore.findStaff(currentStaffId) || frontendStore.findStaff(currentEmail);
-      if (staffData?.password && staffData.password !== currentPassword) {
-        setPasswordFeedback({ type: 'error', text: 'Current password is incorrect. Please try again.' });
+      const storedPassword = staffData?.password || localStorage.getItem('zimco_password') || '';
+      if (storedPassword && storedPassword !== currentPassword) {
+        setPasswordFieldErrors({ current: 'Current password is incorrect. Please try again.' });
+        setPasswordFeedback({ type: 'error', text: 'Current password is incorrect. Please verify and try again.' });
         setIsUpdatingPassword(false);
         return;
       }
@@ -261,7 +274,9 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
         password: newPassword,
         updatedAt: new Date().toISOString()
       });
+      localStorage.setItem('zimco_password', newPassword);
 
+      setPasswordFieldErrors({});
       setPasswordFeedback({
         type: 'success',
         text: 'Password updated successfully. Use your new password the next time you sign in.'
@@ -269,11 +284,13 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch (err: any) {
-      console.error('Password update error:', err);
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+    } catch {
       setPasswordFeedback({
         type: 'error',
-        text: err.message || 'Could not update password. Please check your current password and try again.'
+        text: 'Could not update password. Please check your current password and try again.'
       });
     } finally {
       setIsUpdatingPassword(false);
@@ -332,7 +349,7 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsPhotoEditorOpen(true)}
-                    className="min-h-[44px] px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <Camera size={15} />
                     <span>Change photo</span>
@@ -350,7 +367,7 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
                 </div>
 
                 {photoMessage && (
-                  <p className={`text-xs font-medium pt-1 ${photoMessage.type === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  <p className={`text-xs font-medium pt-1 ${photoMessage.type === 'success' ? 'text-[#15803D]' : 'text-rose-600'}`}>
                     {photoMessage.text}
                   </p>
                 )}
@@ -358,26 +375,26 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
             </div>
 
             {/* 2. Read-Only Staff Identity Box */}
-            <div className="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-900">
-                <ShieldCheck size={18} className="text-emerald-700 shrink-0" />
+            <div className="bg-[#ECFDF5] border border-[#D1FAE5] rounded-2xl p-5 space-y-3">
+              <div className="flex items-center gap-2 text-[#0F172A]">
+                <ShieldCheck size={18} className="text-[#059669] shrink-0" />
                 <h4 className="font-headline font-bold text-sm tracking-tight">Staff Account Details</h4>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-                <div className="p-3 bg-white/90 rounded-xl border border-emerald-100/70">
+                <div className="p-3 bg-white/90 rounded-xl border border-[#D1FAE5]">
                   <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Full Name</span>
                   <span className="font-bold text-slate-800 text-sm">{currentName}</span>
                 </div>
-                <div className="p-3 bg-white/90 rounded-xl border border-emerald-100/70">
+                <div className="p-3 bg-white/90 rounded-xl border border-[#D1FAE5]">
                   <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Staff ID</span>
                   <span className="font-bold font-mono text-slate-800 text-sm">{currentStaffId}</span>
                 </div>
-                <div className="p-3 bg-white/90 rounded-xl border border-emerald-100/70">
+                <div className="p-3 bg-white/90 rounded-xl border border-[#D1FAE5]">
                   <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Assigned Role</span>
-                  <span className="font-bold text-emerald-800 text-sm">{currentRole}</span>
+                  <span className="font-bold text-[#059669] text-sm">{currentRole}</span>
                 </div>
-                <div className="p-3 bg-white/90 rounded-xl border border-emerald-100/70">
+                <div className="p-3 bg-white/90 rounded-xl border border-[#D1FAE5]">
                   <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Sign-in Email</span>
                   <span className="font-bold text-slate-800 text-xs truncate block">{currentEmail}</span>
                 </div>
@@ -405,7 +422,7 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
                     value={phone}
                     onChange={handlePhoneChange}
                     placeholder="e.g. 08012345678 or +2348012345678"
-                    className="w-full min-h-[48px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition outline-none"
+                    className="w-full min-h-[48px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669] transition outline-none"
                   />
                 </div>
                 {phoneError && (
@@ -445,7 +462,7 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
                         onClick={() => handleTextSizeSelect(opt.key as 'normal' | 'large' | 'xl')}
                         className={`min-h-[48px] p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                           isSelected
-                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-md ring-2 ring-emerald-700/30'
+                            ? 'bg-[#059669] text-white border-[#059669] shadow-md ring-2 ring-[#059669]/20'
                             : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
                         }`}
                       >
@@ -463,8 +480,8 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
 
               {/* Save Success Message */}
               {saveSuccess && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-emerald-700 shrink-0" />
+                <div className="p-3 bg-[#DCFCE7] border border-[#BBF7D0] rounded-xl text-xs text-[#15803D] font-medium flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-[#15803D] shrink-0" />
                   <span>{saveSuccess}</span>
                 </div>
               )}
@@ -474,7 +491,7 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
                 <button
                   type="submit"
                   disabled={!hasChanges || isSaving}
-                  className="w-full min-h-[48px] py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full min-h-[48px] py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {isSaving ? (
                     <>
@@ -494,7 +511,7 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
             {/* 4. Change Password Section */}
             <div ref={passwordSectionRef} className="pt-6 border-t border-slate-100 space-y-4">
               <div className="flex items-center gap-2 text-slate-900">
-                <Key size={18} className="text-emerald-700" />
+                <Key size={18} className="text-[#059669]" />
                 <h3 className="font-headline font-bold text-base">Change Password</h3>
               </div>
               <p className="text-xs text-slate-500">
@@ -504,11 +521,11 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
               {passwordFeedback && (
                 <div className={`p-3.5 rounded-xl text-xs font-medium flex items-start gap-2.5 ${
                   passwordFeedback.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]'
                     : 'bg-rose-50 text-rose-800 border border-rose-200'
                 }`}>
                   {passwordFeedback.type === 'success' ? (
-                    <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5" />
+                    <CheckCircle2 size={16} className="text-[#15803D] shrink-0 mt-0.5" />
                   ) : (
                     <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
                   )}
@@ -516,86 +533,144 @@ export const StaffProfilePanel: React.FC<StaffProfilePanelProps> = ({
                 </div>
               )}
 
-              <form onSubmit={handleChangePassword} className="space-y-4">
-                {/* Current Password */}
+              <form onSubmit={handleChangePassword} noValidate className="space-y-4">
+                {/* 1. Current Password */}
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700">
-                    Current Password
+                  <label htmlFor="panel-current-password" className="block text-xs font-bold text-slate-700">
+                    Current Password <span className="text-[#B91C1C]">*</span>
                   </label>
                   <div className="relative">
                     <input
+                      id="panel-current-password"
                       type={showCurrentPassword ? 'text' : 'password'}
                       required
+                      autoComplete="current-password"
                       value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      onChange={(e) => {
+                        setCurrentPassword(e.target.value);
+                        setPasswordFeedback(null);
+                        setPasswordFieldErrors((prev) => ({ ...prev, current: undefined }));
+                      }}
                       placeholder="Enter current password"
-                      className="w-full min-h-[48px] px-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition outline-none"
+                      className={`w-full min-h-[48px] px-3.5 pr-11 py-2.5 bg-slate-50 border rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669] transition outline-none ${
+                        passwordFieldErrors.current ? 'border-[#DC2626]' : 'border-slate-200'
+                      }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
                     >
                       {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  {passwordFieldErrors.current && (
+                    <p className="text-xs font-medium text-[#B91C1C] flex items-center gap-1 pt-0.5">
+                      <AlertCircle size={13} className="shrink-0" />
+                      <span>{passwordFieldErrors.current}</span>
+                    </p>
+                  )}
                 </div>
 
-                {/* New Password & Confirm */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      New Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showNewPassword ? 'text' : 'password'}
-                        required
-                        minLength={6}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="At least 6 characters"
-                        className="w-full min-h-[48px] px-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                      >
-                        {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
+                {/* 2. New Password */}
+                <div className="space-y-1">
+                  <label htmlFor="panel-new-password" className="block text-xs font-bold text-slate-700">
+                    New Password <span className="text-[#B91C1C]">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="panel-new-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        setPasswordFeedback(null);
+                        setPasswordFieldErrors((prev) => ({ ...prev, next: undefined }));
+                      }}
+                      placeholder="At least 8 characters"
+                      className={`w-full min-h-[48px] px-3.5 pr-11 py-2.5 bg-slate-50 border rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669] transition outline-none ${
+                        passwordFieldErrors.next ? 'border-[#DC2626]' : 'border-slate-200'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
+                  {passwordFieldErrors.next ? (
+                    <p className="text-xs font-medium text-[#B91C1C] flex items-center gap-1 pt-0.5">
+                      <AlertCircle size={13} className="shrink-0" />
+                      <span>{passwordFieldErrors.next}</span>
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      Use 8–128 characters. Password managers and paste are supported.
+                    </p>
+                  )}
+                </div>
 
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      Confirm New Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        required
-                        minLength={6}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repeat new password"
-                        className="w-full min-h-[48px] px-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                      >
-                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
+                {/* 3. Confirm New Password */}
+                <div className="space-y-1">
+                  <label htmlFor="panel-confirm-password" className="block text-xs font-bold text-slate-700">
+                    Confirm New Password <span className="text-[#B91C1C]">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="panel-confirm-password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        setPasswordFeedback(null);
+                        setPasswordFieldErrors((prev) => ({ ...prev, confirm: undefined }));
+                      }}
+                      placeholder="Re-enter new password"
+                      className={`w-full min-h-[48px] px-3.5 pr-11 py-2.5 bg-slate-50 border rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669] transition outline-none ${
+                        passwordFieldErrors.confirm ||
+                        (confirmPassword && newPassword !== confirmPassword)
+                          ? 'border-[#DC2626]'
+                          : 'border-slate-200'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
+                  {passwordFieldErrors.confirm ? (
+                    <p className="text-xs font-medium text-[#B91C1C] flex items-center gap-1 pt-0.5">
+                      <AlertCircle size={13} className="shrink-0" />
+                      <span>{passwordFieldErrors.confirm}</span>
+                    </p>
+                  ) : confirmPassword && newPassword !== confirmPassword ? (
+                    <p className="text-xs font-medium text-[#B91C1C] flex items-center gap-1 pt-0.5">
+                      <AlertCircle size={13} className="shrink-0" />
+                      <span>Passwords do not match.</span>
+                    </p>
+                  ) : null}
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isUpdatingPassword || !currentPassword || !newPassword || !confirmPassword}
-                  className="w-full min-h-[48px] py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isUpdatingPassword}
+                  className="w-full min-h-[48px] py-2.5 px-4 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isUpdatingPassword ? (
                     <>

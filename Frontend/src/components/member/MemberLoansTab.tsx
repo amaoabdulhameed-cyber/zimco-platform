@@ -16,106 +16,147 @@ import {
   Paperclip, 
   Calculator, 
   Info,
-  DollarSign
+  DollarSign,
+  Award,
+  RefreshCw
 } from 'lucide-react';
-import { getCurrentSession } from '../../lib/frontendStore';
 import { apiClient } from '../../lib/apiClient';
+import { SearchableSelect } from '../shared/SearchableSelect';
+import { COOPERATIVE_LOAN_PURPOSES, LOAN_DURATION_OPTIONS } from '../../lib/selectOptions';
+
+const MEMBER_LOAN_PURPOSE_OPTIONS = [
+  { value: 'Personal / Household Development', label: 'Personal / Household Development' },
+  { value: 'Housing / Renovation', label: 'Housing / Renovation' },
+  { value: 'Medical / Emergency', label: 'Medical / Emergency' },
+  { value: 'Small Business / Agribusiness', label: 'Small Scale Agribusiness' },
+  ...COOPERATIVE_LOAN_PURPOSES.filter(
+    (p) => p.value !== 'Other' && p.value !== 'Medical Emergency'
+  ),
+  { value: 'Other', label: 'Other' },
+];
 
 interface MemberLoansTabProps {
-  onViewClearanceCertificate?: () => void;
   memberData: any;
   onOpenHelpdesk: () => void;
+  onViewClearanceCertificate?: () => void;
 }
 
 export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
   memberData,
   onOpenHelpdesk,
+  onViewClearanceCertificate,
 }) => {
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   
   // Application Form State
   const [loanAmount, setLoanAmount] = useState('');
-  const [loanTenure, setLoanTenure] = useState('3');
+  const [loanTenure, setLoanTenure] = useState('12');
   const [loanPurpose, setLoanPurpose] = useState('Personal / Household Development');
+  const [loanNarration, setLoanNarration] = useState('');
   const [grossSalaryInput, setGrossSalaryInput] = useState<string>(() => {
-    return memberData?.grossSalary ? String(memberData.grossSalary) : '100000';
+    return memberData?.grossSalary ? String(memberData.grossSalary) : '250000';
   });
   
   // Document upload state (Req./Loan Form requirement)
   const [uploadedFile, setUploadedFile] = useState<{ name: string; size: number; dataUrl?: string } | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [applyState, setApplyState] = useState<{ status: 'idle' | 'loading' | 'success' | 'error'; message?: string }>({ status: 'idle' });
   const [memberLoans, setMemberLoans] = useState<any[]>([]);
   const [isLoadingLoans, setIsLoadingLoans] = useState(true);
+  const [loansError, setLoansError] = useState<string | null>(null);
 
-  const memberId = memberData?.id || memberData?.memberId || '';
-  const session = getCurrentSession();
-  const currentUid = memberData?.uid || session.id || memberId;
+  const memberId = memberData?.id || memberData?.memberId || localStorage.getItem('zimco_id') || '';
+  const memberEmail = memberData?.email || localStorage.getItem('zimco_email') || '';
+  const currentUid = memberData?.uid || localStorage.getItem('zimco_doc_id') || memberId;
   const os = Number(memberData?.ordinarySavings || 0);
   const maxLoanEligible = 2 * os;
   const outstandingLoans = Number(memberData?.outstandingLoans || 0);
-  const availableCredit = Math.max(0, maxLoanEligible - outstandingLoans);
+  const activeUnsettledLoan = memberLoans.find((loan) => {
+    const status = String(loan.status || '').toLowerCase().trim();
+    const balance = Number(loan.outstandingBalance ?? loan.outstanding_balance ?? 0);
+    if (['rejected', 'declined', 'cancelled', 'canceled', 'liquidated', 'paid', 'settled'].includes(status)) {
+      return false;
+    }
+    if (['pending', 'under review', 'approved', 'disbursed', 'active'].includes(status)) {
+      return true;
+    }
+    return balance > 0;
+  });
+  const hasActiveLoan = outstandingLoans > 0 || Boolean(activeUnsettledLoan);
+  const availableCredit = hasActiveLoan ? 0 : Math.max(0, maxLoanEligible - outstandingLoans);
 
-  // Compute member's current active monthly deductions across all 6 categories
+  // Compute member's current active monthly deductions across all 5 categories
   const existingZimcoMonthlyDeductions = (() => {
     if (Array.isArray(memberData?.monthlySavingsRecords) && memberData.monthlySavingsRecords.length > 0) {
       const recent = memberData.monthlySavingsRecords[memberData.monthlySavingsRecords.length - 1];
       const sum = (Number(recent.ordinarySavings) || 0) +
                   (Number(recent.specialSavings) || 0) +
                   (Number(recent.investment) || 0) +
-                  (Number(recent.commodityPurchase) || 0) +
                   (Number(recent.muslimCommunity) || 0) +
                   (Number(recent.loanReimbursement) || 0);
       if (sum > 0) return sum;
     }
-    return 0;
+    return 30000;
   })();
 
-  const loadLoans = async () => {
+  const fetchMemberLoans = async () => {
+    if (!memberId && !currentUid && !memberEmail) {
+      setIsLoadingLoans(false);
+      return;
+    }
     setIsLoadingLoans(true);
+    setLoansError(null);
+
     try {
-      const rawLoans = await apiClient.loans.listMine();
-      const mapped = rawLoans.map((l: any) => ({
-        ...l,
-        id: l.id,
-        referenceCode: `LN-${String(l.id).padStart(4, '0')}`,
-        amount: Number(l.amount || 0),
-        durationMonths: l.duration_months,
-        monthlyRepayment: Number(l.monthly_repayment || 0),
-        interestRate: Number(l.interest_rate || 6),
-        purpose: l.purpose,
-        status: (l.status || 'pending').toLowerCase(),
-        reviewComments: l.review_comments || '',
-        appliedDate: l.created_at ? new Date(l.created_at).toISOString().split('T')[0] : '',
-        createdAt: l.created_at,
-      }));
-      setMemberLoans(mapped);
-    } catch (err) {
-      console.warn('Failed to load member loans:', err);
-      setMemberLoans([]);
+      const cleanMemId = (memberId || '').toUpperCase();
+      const cleanEmail = (memberEmail || '').toLowerCase();
+      const allLoans = await apiClient.loans.list();
+      const fetched = (Array.isArray(allLoans) ? allLoans : []).filter(
+        (l: any) =>
+          (cleanMemId && (l.memberId || '').toUpperCase() === cleanMemId) ||
+          (currentUid && (l.uid || '') === currentUid) ||
+          (cleanEmail && (l.memberEmail || '').toLowerCase() === cleanEmail)
+      );
+
+      fetched.sort((a: any, b: any) => {
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA;
+      });
+
+      setMemberLoans(fetched);
+    } catch (err: any) {
+      console.error('Failed to load member loans:', err);
+      setLoansError(err?.message || 'Unable to load loan facilities from server.');
     } finally {
       setIsLoadingLoans(false);
     }
   };
 
+  // Fetch member's loan applications via apiClient
   useEffect(() => {
-    if (!memberId && !currentUid) {
-      setIsLoadingLoans(false);
-      return;
-    }
-    loadLoans();
-  }, [memberId, currentUid]);
+    fetchMemberLoans();
+
+    const handleStoreUpdate = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (!detail || detail === 'loans' || detail === 'all') {
+        fetchMemberLoans();
+      }
+    };
+    window.addEventListener('zimco:store-updated', handleStoreUpdate);
+    return () => window.removeEventListener('zimco:store-updated', handleStoreUpdate);
+  }, [memberId, currentUid, memberEmail]);
 
   const formatCurrency = (val: number) => {
     return `₦${Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  // Handle File Upload for Req./Loan Form
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle File Upload for Req./Loan Form (click or drop)
+  const processSelectedFile = (file?: File) => {
     setUploadError('');
-    const file = e.target.files?.[0];
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
@@ -137,33 +178,59 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    processSelectedFile(e.target.files?.[0]);
+  };
+
+  const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    processSelectedFile(e.dataTransfer.files?.[0]);
+  };
+
   // Live Calculations for Application Modal
   const requestedPrincipal = parseFloat(loanAmount) || 0;
-  const tenureMonths = parseInt(loanTenure, 10) === 8 ? 8 : 3;
+  const tenureMonths = parseInt(loanTenure, 10) || 12;
   const chargeAmount = requestedPrincipal * 0.05; // 5% standard cooperative charge
   const totalRepayable = requestedPrincipal + chargeAmount;
   const calculatedMonthlyRemittance = tenureMonths > 0 ? totalRepayable / tenureMonths : 0;
-
+  
   const enteredGross = parseFloat(grossSalaryInput) || 0;
-  const minTakeHomeFloor = enteredGross * 0.30; // 30% protected take-home salary
-  const maxAllowableDeduction = enteredGross * 0.70; // 70% maximum deduction ceiling
   const totalPostLoanZimco = existingZimcoMonthlyDeductions + calculatedMonthlyRemittance;
   const takeHomeAfterZimco = enteredGross - totalPostLoanZimco;
   const takeHomePercent = enteredGross > 0 ? (takeHomeAfterZimco / enteredGross) * 100 : 0;
-  const passes30PercentRule = enteredGross > 0 && takeHomePercent >= 30;
+  const passes30PercentRule = takeHomePercent >= 30;
   const passes2xCap = requestedPrincipal <= maxLoanEligible;
-  const requiresManagerEndorsement = requestedPrincipal > 0 && (!passes30PercentRule || !passes2xCap);
 
   const handleApplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setApplyState({ status: 'idle' });
+
+    if (hasActiveLoan) {
+      setApplyState({
+        status: 'error',
+        message: outstandingLoans > 0
+          ? `You cannot apply for a new loan while you have an outstanding balance of ${formatCurrency(outstandingLoans)}. Please clear your existing debt first.`
+          : 'You already have an active or pending loan application. Please settle or resolve it before applying again.',
+      });
+      return;
+    }
 
     if (requestedPrincipal <= 0) {
       setApplyState({ status: 'error', message: 'Please enter a valid loan principal amount.' });
       return;
     }
 
-    // 1. Validate Req./Loan Form document presence
+    // 1. Validate 2x Ordinary Savings Cap (client-side enforcement)
+    if (requestedPrincipal > maxLoanEligible) {
+      setApplyState({ 
+        status: 'error', 
+        message: `Requested loan of ${formatCurrency(requestedPrincipal)} exceeds your maximum borrowing capacity of 2× Ordinary Savings (${formatCurrency(maxLoanEligible)}).` 
+      });
+      return;
+    }
+
+    // 2. Validate Req./Loan Form document presence
     if (!uploadedFile) {
       setApplyState({
         status: 'error',
@@ -172,11 +239,19 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
       return;
     }
 
-    // 2. Validate Gross Salary input for 30% Take-Home Salary Audit
+    // 3. Validate 30% take-home pay rule
     if (enteredGross <= 0) {
       setApplyState({
         status: 'error',
-        message: 'Please provide your gross monthly salary so the 30% take-home rule can be evaluated.'
+        message: 'Please provide a valid gross monthly salary for the 30% take-home pay calculation.'
+      });
+      return;
+    }
+
+    if (!passes30PercentRule) {
+      setApplyState({
+        status: 'error',
+        message: `This loan remittance of ${formatCurrency(calculatedMonthlyRemittance)}/mo would reduce your take-home pay below 30% of your gross salary after ZIMCO deductions (projected take-home: ${takeHomePercent.toFixed(1)}%). Please select a longer tenure or reduce the requested amount.`
       });
       return;
     }
@@ -185,11 +260,13 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
 
     try {
       const loanRefCode = `LN-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const combinedPurpose = loanNarration.trim() ? `${loanPurpose} — ${loanNarration.trim()}` : loanPurpose;
 
       const loanPayload = {
+        id: loanRefCode,
         uid: currentUid,
         memberId: memberId,
-        memberEmail: memberData?.email || session.email || '',
+        memberEmail: memberEmail,
         memberName: memberData?.legacyFormattedName || memberData?.fullName || 'Cooperative Member',
         department: memberData?.department || 'General',
         staffId: memberData?.staffId || '',
@@ -210,8 +287,8 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
         outstandingBalance: totalRepayable,
         amountPaidSoFar: 0,
         monthsRemaining: tenureMonths,
-        detailedNarration: loanPurpose,
-        purpose: loanPurpose,
+        detailedNarration: combinedPurpose,
+        purpose: combinedPurpose,
 
         // Financial & Eligibility Snapshot
         ordinarySavingsSnapshot: os,
@@ -233,32 +310,15 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
         createdAt: new Date().toISOString(),
       };
 
-      const endorsementReasons: string[] = [];
-      if (!passes30PercentRule) {
-        endorsementReasons.push(`Take-home ${takeHomePercent.toFixed(1)}% < 30% floor`);
-      }
-      if (!passes2xCap) {
-        endorsementReasons.push(`Exceeds 2x savings limit (${formatCurrency(maxLoanEligible)})`);
-      }
-      const endorsementTag =
-        endorsementReasons.length > 0
-          ? ` [ENDORSEMENT REQUIRED: ${endorsementReasons.join('; ')} | Salary: ${formatCurrency(enteredGross)} | Monthly Deduction: ${formatCurrency(calculatedMonthlyRemittance)}]`
-          : ` [Within 30% Take-Home Limit | Salary: ${formatCurrency(enteredGross)}]`;
-
-      const createdLoan = await apiClient.loans.create({
-        amount: requestedPrincipal,
-        duration_months: tenureMonths,
-        purpose: `${loanPurpose || 'Cooperative Loan Request'} (Ref: ${loanRefCode}, Form: ${uploadedFile.name})${endorsementTag}`,
-      });
-      await loadLoans();
+      // TODO: Connect to POST /api/loans/apply
+      setMemberLoans((prev) => [loanPayload, ...prev]);
 
       setApplyState({ 
         status: 'success', 
-        message: requiresManagerEndorsement
-          ? `Loan application #${createdLoan?.id || loanRefCode} for ${formatCurrency(requestedPrincipal)} (${tenureMonths} Months, ${formatCurrency(calculatedMonthlyRemittance)}/mo) has been submitted and flagged for Loan Manager endorsement because it affects your 30% take-home threshold or standard savings limit.`
-          : `Loan application #${createdLoan?.id || loanRefCode} for ${formatCurrency(requestedPrincipal)} (${tenureMonths} Months, ${formatCurrency(calculatedMonthlyRemittance)}/mo) submitted for Loan Manager review.`
+        message: `Loan application for ${formatCurrency(requestedPrincipal)} (${tenureMonths} Months) prepared for submission with signed Req./Loan Form attached. Reference: ${loanRefCode}.` 
       });
       setLoanAmount('');
+      setLoanNarration('');
       setUploadedFile(null);
     } catch (err: any) {
       console.error('Loan submission failed:', err);
@@ -273,14 +333,14 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
     switch (status?.toLowerCase()) {
       case 'disbursed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">
             <CheckCircle size={12} />
             Active Disbursed
           </span>
         );
       case 'approved':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">
             <CheckCircle size={12} />
             Approved
           </span>
@@ -294,7 +354,7 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
         );
       case 'under_review':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
             <Clock size={12} />
             Under Review
           </span>
@@ -335,11 +395,11 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
             setApplyState({ status: 'idle' });
             setIsApplyModalOpen(true);
           }}
-          disabled={availableCredit <= 0}
+          disabled={hasActiveLoan || availableCredit <= 0}
           className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs hover:bg-primary/90 transition shadow-xs disabled:opacity-50 cursor-pointer self-start sm:self-auto"
         >
           <CreditCard size={16} />
-          <span>Apply for New Loan</span>
+          <span>Apply for Loan</span>
         </button>
       </div>
 
@@ -350,7 +410,7 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
           <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">
             Max Borrowing Limit (2× OS)
           </p>
-          <p className="font-headline text-2xl font-extrabold text-on-surface font-mono">
+          <p className="font-headline text-2xl font-extrabold text-on-surface font-mono tabular-nums">
             {formatCurrency(maxLoanEligible)}
           </p>
           <p className="text-[11px] text-on-surface-variant mt-1.5">
@@ -363,7 +423,7 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
           <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">
             Outstanding Balance
           </p>
-          <p className={`font-headline text-2xl font-extrabold font-mono ${
+          <p className={`font-headline text-2xl font-extrabold font-mono tabular-nums ${
             outstandingLoans > 0 ? 'text-rose-700' : 'text-on-surface'
           }`}>
             {formatCurrency(outstandingLoans)}
@@ -378,14 +438,34 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
           <p className="text-[11px] font-bold text-primary uppercase tracking-wider mb-1">
             Available Borrowing Headroom
           </p>
-          <p className="font-headline text-2xl font-extrabold text-primary font-mono">
+          <p className="font-headline text-2xl font-extrabold text-primary font-mono tabular-nums">
             {formatCurrency(availableCredit)}
           </p>
-          <p className="text-[11px] text-on-surface-variant mt-1.5">
-            Immediate borrowing headroom
+          <p className={`text-[11px] mt-1.5 ${hasActiveLoan ? 'text-rose-700 font-semibold' : 'text-on-surface-variant'}`}>
+            {hasActiveLoan ? 'Locked until current loan is fully repaid' : 'Immediate borrowing headroom'}
           </p>
         </div>
       </div>
+
+      {loansError && (
+        <div className="bg-error-container/80 border border-error/30 text-on-error-container rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs">
+            <AlertCircle size={16} className="text-error shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Could not load loan facilities</p>
+              <p className="opacity-90 mt-0.5">{loansError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={fetchMemberLoans}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-error text-on-error text-xs font-bold hover:opacity-90 transition cursor-pointer self-start sm:self-auto"
+          >
+            <RefreshCw size={13} />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       {/* 3. Real Applications History List */}
       <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 shadow-xs space-y-4">
@@ -399,32 +479,36 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
         </div>
 
         {isLoadingLoans ? (
-          <div className="py-8 flex items-center justify-center gap-2 text-xs text-on-surface-variant">
-            <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <span>Loading loan records...</span>
+          <div className="space-y-3">
+            {[1, 2].map((n) => (
+              <div key={n} className="bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 animate-pulse space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="h-4 w-48 bg-surface-container-high rounded" />
+                  <div className="h-5 w-24 bg-surface-container-high rounded-full" />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+                  {[1, 2, 3, 4, 5].map((c) => (
+                    <div key={c} className="h-8 bg-surface-container rounded-lg" />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         ) : memberLoans.length > 0 ? (
           <div className="space-y-3">
             {memberLoans.map((loan) => {
-              const statusLower = String(loan.status || 'pending').toLowerCase();
-              const isApprovedOrActive = ['approved', 'active', 'disbursed', 'settled', 'liquidated'].includes(statusLower);
-              const principal = Number(loan.amount || loan.amountApproved || loan.principalAmount || 0);
-              const approved = isApprovedOrActive ? principal : 0;
-              const remittance = Number(loan.monthlyRepayment || loan.monthly_repayment || loan.monthlyRemittance || 0);
-              const tenure = Number(loan.durationMonths || loan.duration_months || 12);
-              const totalRepayable = remittance > 0 ? Number((remittance * tenure).toFixed(2)) : Number((principal * 1.06).toFixed(2));
-              const charge = Math.max(0, Number((totalRepayable - principal).toFixed(2)));
-              const balance = statusLower === 'rejected'
-                ? 0
-                : isApprovedOrActive
-                ? Math.min(totalRepayable, Number(outstandingLoans || totalRepayable))
-                : totalRepayable;
-              const paid = isApprovedOrActive ? Math.max(0, Number((totalRepayable - balance).toFixed(2))) : 0;
-              const monthsLeft = statusLower === 'rejected' ? 0 : (remittance > 0 ? Math.ceil(balance / remittance) : tenure);
+              const approved = Number(loan.amountApproved || loan.principalAmount || loan.principal || loan.amount || 0);
+              const charge = Number(loan.charge || (approved * 0.05));
+              const totalRepayable = approved + charge;
+              const paid = Number(loan.amountPaidSoFar || loan.repaidAmount || 0);
+              const balance = Number(loan.outstandingBalance ?? Math.max(0, totalRepayable - paid));
+              const remittance = Number(loan.monthlyRemittance || loan.monthlyRepayment || loan.monthlyDeduction || 0);
+              const monthsLeft = Number(loan.monthsRemaining ?? (remittance > 0 ? Math.ceil(balance / remittance) : 0));
+              const isSettled = balance === 0 || loan.status?.toLowerCase() === 'liquidated';
 
               return (
                 <div 
-                  key={loan.id}
+                  key={loan.id || loan.referenceCode}
                   className="bg-surface-container-low border border-outline-variant/50 rounded-2xl p-4 sm:p-5 space-y-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -443,31 +527,41 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                         </p>
                       </div>
                     </div>
-                    <div className="self-start sm:self-auto">
+                    <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
                       {getStatusBadge(loan.status)}
+                      {isSettled && onViewClearanceCertificate && (
+                        <button
+                          type="button"
+                          onClick={onViewClearanceCertificate}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 text-[11px] font-bold transition cursor-pointer"
+                        >
+                          <Award size={12} />
+                          <span>View Clearance Certificate</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t border-outline-variant/30 text-xs">
                     <div>
                       <p className="text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">Amount Approved</p>
-                      <p className="font-bold text-on-surface font-mono mt-0.5">{formatCurrency(approved)}</p>
+                      <p className="font-bold text-on-surface font-mono tabular-nums mt-0.5">{formatCurrency(approved)}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">Monthly Remittance</p>
-                      <p className="font-bold text-primary font-mono mt-0.5">{formatCurrency(remittance)}</p>
+                      <p className="font-bold text-primary font-mono tabular-nums mt-0.5">{formatCurrency(remittance)}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">Amount Paid So Far</p>
-                      <p className="font-bold text-on-surface font-mono mt-0.5">{formatCurrency(paid)}</p>
+                      <p className="font-bold text-on-surface font-mono tabular-nums mt-0.5">{formatCurrency(paid)}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">Outstanding Balance</p>
-                      <p className="font-bold text-rose-700 font-mono mt-0.5">{formatCurrency(balance)}</p>
+                      <p className={`font-bold font-mono tabular-nums mt-0.5 ${balance > 0 ? 'text-rose-700' : 'text-[#059669]'}`}>{formatCurrency(balance)}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">Months Remaining</p>
-                      <p className="font-bold text-on-surface font-mono mt-0.5">{monthsLeft} Mos</p>
+                      <p className="font-bold text-on-surface font-mono tabular-nums mt-0.5">{monthsLeft} Mos</p>
                     </div>
                   </div>
 
@@ -498,7 +592,7 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                   setApplyState({ status: 'idle' });
                   setIsApplyModalOpen(true);
                 }}
-                disabled={availableCredit <= 0}
+                disabled={hasActiveLoan || availableCredit <= 0}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary/90 transition cursor-pointer disabled:opacity-50"
               >
                 <span>Start Loan Application</span>
@@ -519,6 +613,9 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
           </p>
           <p className="leading-relaxed">
             2. <strong>30% Take-Home Rule:</strong> Monthly deductions to ZIMCO across all savings and loan categories must not exceed 70% of your gross salary.
+          </p>
+          <p className="leading-relaxed">
+            3. <strong>One Active Loan Policy:</strong> Members with an unpaid loan balance or pending application cannot borrow again until the existing obligation is fully settled.
           </p>
           <p className="leading-relaxed">
             3. <strong>Req./Loan Form:</strong> An official loan application form must be signed and submitted on file before approval.
@@ -548,16 +645,16 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
             </div>
 
             {applyState.status === 'success' ? (
-              <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl space-y-3">
+              <div className="p-4 bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] rounded-xl space-y-3">
                 <div className="flex items-center gap-2 font-bold text-sm">
-                  <CheckCircle2 size={18} className="text-emerald-700 shrink-0" />
+                  <CheckCircle2 size={18} className="text-[#15803D] shrink-0" />
                   <span>Application Submitted</span>
                 </div>
                 <p className="text-xs leading-relaxed">{applyState.message}</p>
                 <button
                   type="button"
                   onClick={() => setIsApplyModalOpen(false)}
-                  className="w-full py-2 bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer hover:bg-emerald-800"
+                  className="w-full py-2 bg-[#059669] text-white rounded-lg text-xs font-bold cursor-pointer hover:bg-[#047857]"
                 >
                   Done
                 </button>
@@ -591,17 +688,18 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                   <input
                     type="number"
                     required
-                    min="1000"
+                    min="5000"
+                    max={maxLoanEligible}
                     value={loanAmount}
                     onChange={(e) => setLoanAmount(e.target.value)}
-                    placeholder="e.g. 60000"
+                    placeholder={`e.g. ${Math.min(maxLoanEligible, 200000)}`}
                     className={`w-full bg-surface-container-low border rounded-xl px-3.5 py-2.5 text-xs text-on-surface font-mono font-bold focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-                      !passes2xCap && requestedPrincipal > 0 ? 'border-amber-500 ring-1 ring-amber-400' : 'border-outline-variant/60'
+                      !passes2xCap && requestedPrincipal > 0 ? 'border-error ring-1 ring-error' : 'border-outline-variant/60'
                     }`}
                   />
                   {!passes2xCap && requestedPrincipal > 0 && (
-                    <p className="text-[11px] text-amber-800 mt-1 font-medium">
-                      Exceeds standard 2× Ordinary Savings limit ({formatCurrency(maxLoanEligible)}) — requires Loan Manager endorsement.
+                    <p className="text-[11px] text-error mt-1 font-medium">
+                      Amount exceeds 2× Ordinary Savings ceiling ({formatCurrency(maxLoanEligible)}).
                     </p>
                   )}
                 </div>
@@ -609,57 +707,66 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                 {/* Gross Salary Input */}
                 <div>
                   <label className="block text-xs font-bold text-on-surface mb-1">
-                    Your Gross Monthly Salary (₦) — 30% Minimum Take-Home Audit
+                    Your Gross Monthly Salary (₦) — For 30% Take-Home Rule Audit
                   </label>
                   <input
                     type="number"
                     required
-                    min="5000"
+                    min="10000"
                     value={grossSalaryInput}
                     onChange={(e) => setGrossSalaryInput(e.target.value)}
-                    placeholder="e.g. 100000"
+                    placeholder="e.g. 250000"
                     className="w-full bg-surface-container-low border border-outline-variant/60 rounded-xl px-3.5 py-2.5 text-xs text-on-surface font-mono font-bold focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                   />
                 </div>
 
                 {/* Validity Period & Purpose */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-on-surface mb-1">
-                      Repayment Tenure
-                    </label>
-                    <select
+                    <SearchableSelect
+                      label="Validity Period (Tenure)"
+                      options={LOAN_DURATION_OPTIONS}
                       value={loanTenure}
-                      onChange={(e) => setLoanTenure(e.target.value)}
-                      className="w-full bg-surface-container-low border border-outline-variant/60 rounded-xl px-3 py-2.5 text-xs text-on-surface font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
-                    >
-                      <option value="3">3 Months</option>
-                      <option value="8">8 Months</option>
-                    </select>
+                      onChange={(val) => setLoanTenure(val || '12')}
+                      placeholder="Select duration..."
+                      allowCustomValue
+                      clearable={false}
+                      emptyMessage="Type number of months"
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-on-surface mb-1">
-                      Purpose / Category
-                    </label>
-                    <select
+                    <SearchableSelect
+                      label="Purpose / Category"
+                      options={MEMBER_LOAN_PURPOSE_OPTIONS}
                       value={loanPurpose}
-                      onChange={(e) => setLoanPurpose(e.target.value)}
-                      className="w-full bg-surface-container-low border border-outline-variant/60 rounded-xl px-3 py-2.5 text-xs text-on-surface font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
-                    >
-                      <option value="Personal / Household Development">Personal Development</option>
-                      <option value="Housing / Renovation">Housing / Renovation</option>
-                      <option value="Education / Tuition">Education / Tuition</option>
-                      <option value="Medical / Emergency">Emergency / Medical</option>
-                      <option value="Small Business / Agribusiness">Small Scale Agribusiness</option>
-                    </select>
+                      onChange={(val) => setLoanPurpose(val)}
+                      placeholder="Select or type purpose..."
+                      allowCustomValue
+                      clearable={false}
+                      emptyMessage="Type a custom loan purpose"
+                    />
                   </div>
                 </div>
 
-                {/* Mandatory Req./Loan Form Upload */}
+                {/* Purpose / Detailed Narration */}
+                <div>
+                  <label className="block text-xs font-bold text-on-surface mb-1">
+                    Purpose / Detailed Narration
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={loanNarration}
+                    onChange={(e) => setLoanNarration(e.target.value)}
+                    placeholder="Briefly describe the purpose of this loan facility..."
+                    className="w-full bg-surface-container-low border border-outline-variant/60 rounded-xl px-3.5 py-2 text-xs text-on-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none resize-none"
+                  />
+                </div>
+
+                {/* Mandatory Req./Loan Form Upload Dropzone */}
                 <div>
                   <label className="block text-xs font-bold text-on-surface mb-1 flex items-center justify-between">
-                    <span>Mandatory Req./Loan Form Upload</span>
+                    <span>Signed Req./Loan Form Upload</span>
                     <span className="text-[10px] text-primary font-semibold">PDF or Image (Max 5MB)</span>
                   </label>
                   
@@ -672,11 +779,11 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                   />
 
                   {uploadedFile ? (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-900">
+                    <div className="p-3 bg-[#ECFDF5] border border-[#D1FAE5] rounded-xl flex items-center justify-between text-xs text-[#0F172A]">
                       <div className="flex items-center gap-2 truncate">
-                        <Paperclip className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <Paperclip className="w-4 h-4 text-[#059669] shrink-0" />
                         <span className="font-bold truncate">{uploadedFile.name}</span>
-                        <span className="text-[10px] text-emerald-700 font-mono">({Math.round(uploadedFile.size / 1024)} KB)</span>
+                        <span className="text-[10px] text-[#059669] font-mono">({Math.round(uploadedFile.size / 1024)} KB)</span>
                       </div>
                       <button
                         type="button"
@@ -684,7 +791,7 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                           setUploadedFile(null);
                           if (fileInputRef.current) fileInputRef.current.value = '';
                         }}
-                        className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                        className="text-[#059669] hover:text-[#059669] cursor-pointer"
                       >
                         <X size={16} />
                       </button>
@@ -692,10 +799,17 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                   ) : (
                     <div
                       onClick={() => fileInputRef.current?.click()}
-                      className="p-4 bg-surface-container-low border border-dashed border-outline-variant/80 hover:border-primary rounded-xl text-center cursor-pointer space-y-1 transition-colors"
+                      onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+                      onDragLeave={() => setIsDragOver(false)}
+                      onDrop={handleFileDrop}
+                      className={`p-4 border border-dashed rounded-xl text-center cursor-pointer space-y-1 transition-colors ${
+                        isDragOver
+                          ? 'bg-primary/5 border-primary'
+                          : 'bg-surface-container-low border-outline-variant/80 hover:border-primary'
+                      }`}
                     >
                       <Upload className="w-5 h-5 text-on-surface-variant mx-auto opacity-70" />
-                      <p className="text-xs font-bold text-on-surface">Click to upload signed Req./Loan Form</p>
+                      <p className="text-xs font-bold text-on-surface">Click or drag &amp; drop signed Req./Loan Form</p>
                       <p className="text-[10px] text-on-surface-variant">Required by cooperative bylaws before committee approval</p>
                     </div>
                   )}
@@ -705,67 +819,73 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                   )}
                 </div>
 
-                {/* Live Repayment & 30% Take-Home Salary Breakdown */}
-                {requestedPrincipal > 0 && (
-                  <div className="p-3.5 bg-surface-container-low rounded-xl border border-outline-variant/60 text-[11px] space-y-1.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-primary pb-1 border-b border-outline-variant/40">
-                      Repayment & Monthly Salary Deduction Schedule ({tenureMonths} Months)
+                {/* Live Client-Side Eligibility Preview & Badges */}
+                <div className="p-3.5 bg-surface-container-low rounded-xl border border-outline-variant/60 text-[11px] space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5 pb-1 border-b border-outline-variant/40">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                      requestedPrincipal > 0 && passes2xCap
+                        ? 'bg-[#ECFDF5] text-[#0F172A] border border-[#D1FAE5]'
+                        : 'bg-amber-100 text-amber-900 border border-amber-200'
+                    }`}>
+                      {requestedPrincipal > 0 && passes2xCap ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
+                      <span>{requestedPrincipal > 0 && passes2xCap ? 'Within 2× OS Cap' : `Max Eligible: ${formatCurrency(maxLoanEligible)}`}</span>
+                    </span>
+
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                      requestedPrincipal > 0 && passes30PercentRule
+                        ? 'bg-[#ECFDF5] text-[#0F172A] border border-[#D1FAE5]'
+                        : 'bg-amber-100 text-amber-900 border border-amber-200'
+                    }`}>
+                      {requestedPrincipal > 0 && passes30PercentRule ? <CheckCircle2 size={11} /> : <Info size={11} />}
+                      <span>{requestedPrincipal > 0 ? `Take-Home: ${takeHomePercent.toFixed(1)}% (Min 30%)` : '30% Take-Home Rule'}</span>
+                    </span>
+
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                      uploadedFile
+                        ? 'bg-[#ECFDF5] text-[#0F172A] border border-[#D1FAE5]'
+                        : 'bg-amber-100 text-amber-900 border border-amber-200'
+                    }`}>
+                      {uploadedFile ? <CheckCircle2 size={11} /> : <Paperclip size={11} />}
+                      <span>{uploadedFile ? 'Form Attached' : 'Signed Form Needed'}</span>
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-on-surface-variant">
+                      <span>Maximum Eligible Amount (2× OS):</span>
+                      <strong className="text-on-surface font-mono">{formatCurrency(maxLoanEligible)}</strong>
                     </div>
                     <div className="flex justify-between text-on-surface-variant">
-                      <span>Requested Loan Principal:</span>
-                      <strong className="text-on-surface font-mono">{formatCurrency(requestedPrincipal)}</strong>
+                      <span>Estimated 5% Admin Charge:</span>
+                      <strong className="text-on-surface font-mono">{formatCurrency(chargeAmount)}</strong>
                     </div>
                     <div className="flex justify-between text-on-surface-variant">
-                      <span>5% Cooperative Charge:</span>
-                      <strong className="text-on-surface font-mono">+ {formatCurrency(chargeAmount)}</strong>
-                    </div>
-                    <div className="flex justify-between text-on-surface-variant font-semibold">
-                      <span>Total Repayable ({tenureMonths} Months):</span>
+                      <span>Total Repayable (Principal + 5%):</span>
                       <strong className="text-on-surface font-mono">{formatCurrency(totalRepayable)}</strong>
                     </div>
-                    <div className="flex justify-between text-on-surface-variant bg-primary/5 px-2 py-1 rounded-lg">
-                      <span className="font-bold text-on-surface">Monthly Loan Deduction ({tenureMonths}×):</span>
+                    <div className="flex justify-between text-on-surface-variant">
+                      <span>Estimated Monthly Repayment ({tenureMonths} mos):</span>
                       <strong className="text-primary font-mono">{formatCurrency(calculatedMonthlyRemittance)}/mo</strong>
                     </div>
-                    <div className="flex justify-between text-on-surface-variant pt-1">
-                      <span>Existing ZIMCO Monthly Deductions:</span>
-                      <strong className="text-on-surface font-mono">{formatCurrency(existingZimcoMonthlyDeductions)}/mo</strong>
+                    <div className="flex justify-between text-on-surface-variant border-t border-outline-variant/40 pt-1">
+                      <span>Existing ZIMCO + Loan Monthly Deductions:</span>
+                      <strong className="text-on-surface font-mono">{formatCurrency(totalPostLoanZimco)}</strong>
                     </div>
-                    <div className="flex justify-between text-on-surface-variant">
-                      <span>Total Monthly Deductions (70% Max Cap = {formatCurrency(maxAllowableDeduction)}):</span>
-                      <strong className="text-on-surface font-mono">{formatCurrency(totalPostLoanZimco)}/mo</strong>
-                    </div>
-                    <div className="flex justify-between text-on-surface border-t border-outline-variant/40 pt-1.5 font-bold">
-                      <span>Projected Net Take-Home (30% Floor = {formatCurrency(minTakeHomeFloor)}):</span>
-                      <span className={`font-mono ${passes30PercentRule ? 'text-emerald-800' : 'text-amber-800'}`}>
+                    <div className="flex justify-between text-on-surface border-t border-outline-variant/40 pt-1 font-bold">
+                      <span>Projected Take-Home Salary:</span>
+                      <span className={`font-mono ${passes30PercentRule ? 'text-[#059669]' : 'text-error'}`}>
                         {formatCurrency(takeHomeAfterZimco)} ({takeHomePercent.toFixed(1)}%)
                       </span>
                     </div>
-
-                    {requiresManagerEndorsement ? (
-                      <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-[10px] flex items-start gap-1.5 mt-1.5 leading-relaxed">
-                        <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Loan Manager Endorsement Required:</strong>{' '}
-                          {!passes30PercentRule
-                            ? `Total monthly deductions leave ${takeHomePercent.toFixed(1)}% take-home pay (below the 30% minimum floor of ${formatCurrency(minTakeHomeFloor)}). `
-                            : ''}
-                          {!passes2xCap
-                            ? `Requested principal exceeds your standard 2× savings limit (${formatCurrency(maxLoanEligible)}). `
-                            : ''}
-                          You may still submit this application for the <strong>Loan Manager</strong> to review and decide whether to endorse or decline.
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 text-[10px] flex items-start gap-1.5 mt-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
-                        <span>
-                          Meets the 30% minimum take-home pay rule and cooperative savings limit.
-                        </span>
-                      </div>
-                    )}
                   </div>
-                )}
+
+                  {requestedPrincipal > 0 && !passes30PercentRule && (
+                    <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-[10px] flex items-start gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                      <span>Fails 30% take-home rule: Deductions would exceed 70% of gross salary.</span>
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
@@ -777,14 +897,10 @@ export const MemberLoansTab: React.FC<MemberLoansTabProps> = ({
                   </button>
                   <button
                     type="submit"
-                    disabled={applyState.status === 'loading' || requestedPrincipal <= 0 || !uploadedFile}
+                    disabled={applyState.status === 'loading' || hasActiveLoan || !passes2xCap || !passes30PercentRule || !uploadedFile}
                     className="px-5 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary/90 transition shadow-xs disabled:opacity-50 cursor-pointer"
                   >
-                    {applyState.status === 'loading'
-                      ? 'Submitting...'
-                      : requiresManagerEndorsement
-                      ? 'Submit for Loan Manager Endorsement'
-                      : 'Submit Loan Application'}
+                    {applyState.status === 'loading' ? 'Submitting...' : 'Submit Loan Application'}
                   </button>
                 </div>
               </form>

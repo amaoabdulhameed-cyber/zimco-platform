@@ -7,7 +7,6 @@ import {
   Wallet, 
   PiggyBank, 
   TrendingUp, 
-  ShoppingBag, 
   ShieldCheck, 
   CreditCard, 
   Receipt, 
@@ -57,7 +56,6 @@ export interface ManagedMemberAccount {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   muslimCommunity: number;
   total: number;
@@ -84,7 +82,6 @@ interface PaymentRecordEntry {
     ordinarySavings?: number;
     specialSavings?: number;
     investment?: number;
-    commodityPurchase?: number;
     muslimCommunity?: number;
     loanReimbursement?: number;
   };
@@ -99,10 +96,9 @@ interface MemberAccountDetailsModalProps {
 }
 
 const ACCOUNT_COLORS = {
-  ordinarySavings: '#0284c7', // Sky / Navy
+  ordinarySavings: '#10B981', // Sky / Navy
   specialSavings: '#059669',  // Emerald
   investment: '#7c3aed',      // Purple
-  commodityPurchase: '#d97706',// Amber
   muslimCommunity: '#0d9488', // Teal
   loans: '#e11d48'            // Rose
 };
@@ -200,7 +196,6 @@ export default function MemberAccountDetailsModal({
             ordinarySavings: matchingImported.ordinarySavings || 0,
             specialSavings: matchingImported.specialSavings || 0,
             investment: matchingImported.investment || 0,
-            commodityPurchase: matchingImported.commodityPurchase || 0,
             muslimCommunity: matchingImported.muslimCommunity || 0,
             loanReimbursement: matchingImported.loanReimbursement || 0
           }
@@ -247,18 +242,6 @@ export default function MemberAccountDetailsModal({
             reference: `DEP-INV-${member.id.slice(-4)}`
           });
         }
-        if (member.commodityPurchase > 0) {
-          records.push({
-            id: 'init-cp',
-            date: currentDate,
-            description: 'Commodity Purchase Installment Recovery',
-            amount: member.commodityPurchase,
-            account: 'Commodity Account',
-            type: 'credit',
-            category: 'commodity',
-            reference: `DEP-CP-${member.id.slice(-4)}`
-          });
-        }
         if (member.muslimCommunity > 0) {
           records.push({
             id: 'init-mc',
@@ -293,7 +276,6 @@ export default function MemberAccountDetailsModal({
       { name: 'Ordinary Savings', value: member.ordinarySavings || 0, color: ACCOUNT_COLORS.ordinarySavings },
       { name: 'Special Savings', value: member.specialSavings || 0, color: ACCOUNT_COLORS.specialSavings },
       { name: 'Investment Capital', value: member.investment || 0, color: ACCOUNT_COLORS.investment },
-      { name: 'Commodity Account', value: member.commodityPurchase || 0, color: ACCOUNT_COLORS.commodityPurchase },
       { name: 'Muslim Community', value: member.muslimCommunity || 0, color: ACCOUNT_COLORS.muslimCommunity }
     ].filter(item => item.value > 0);
   }, [member]);
@@ -332,7 +314,7 @@ export default function MemberAccountDetailsModal({
           {/* Top Header Bar */}
           <div className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between border-b border-slate-800 shrink-0">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-black text-lg flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-[#059669]/15 text-[#6EE7B7] border border-[#A7F3D0] font-black text-lg flex items-center justify-center shrink-0">
                 {member.name.slice(0, 2).toUpperCase()}
               </div>
               <div>
@@ -340,7 +322,7 @@ export default function MemberAccountDetailsModal({
                   <h2 className="text-xl font-black tracking-tight text-white font-headline">
                     {member.name}
                   </h2>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-black border border-emerald-500/40">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#059669]/15 text-emerald-100 text-[10px] font-mono font-black border border-[#A7F3D0]">
                     {member.id}
                   </span>
                 </div>
@@ -352,7 +334,7 @@ export default function MemberAccountDetailsModal({
                   <span>•</span>
                   <span>Staff ID: {member.staffId || '—'}</span>
                   <span>•</span>
-                  <span className="text-emerald-400 font-bold">Active Cooperator</span>
+                  <span className="text-[#15803D] font-bold">Active Cooperator</span>
                 </p>
               </div>
             </div>
@@ -386,7 +368,7 @@ export default function MemberAccountDetailsModal({
               onClick={() => setActiveTab('overview')}
               className={`px-4 py-2.5 rounded-t-xl text-xs font-black tracking-wide transition border-b-2 flex items-center gap-2 ${
                 activeTab === 'overview'
-                  ? 'border-emerald-700 text-emerald-900 bg-white shadow-sm'
+                  ? 'border-[#86EFAC] text-[#15803D] bg-white shadow-sm'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
@@ -399,13 +381,13 @@ export default function MemberAccountDetailsModal({
               onClick={() => setActiveTab('payments')}
               className={`px-4 py-2.5 rounded-t-xl text-xs font-black tracking-wide transition border-b-2 flex items-center gap-2 ${
                 activeTab === 'payments'
-                  ? 'border-emerald-700 text-emerald-900 bg-white shadow-sm'
+                  ? 'border-[#86EFAC] text-[#15803D] bg-white shadow-sm'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
               <History size={14} />
               <span>Payments & Deductions</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+              <span className="px-1.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-bold">
                 {paymentHistory.length}
               </span>
             </button>
@@ -422,7 +404,7 @@ export default function MemberAccountDetailsModal({
                   {/* Left: Overall Net Worth Showcase */}
                   <div className="lg:col-span-1 bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-md flex flex-col justify-between">
                     <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400 bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-800/50">
+                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#6EE7B7] bg-[#062C22] px-2.5 py-1 rounded-full border border-[#059669]">
                         Total Balance
                       </span>
                       <h3 className="text-3xl sm:text-4xl font-black font-mono mt-4 text-white">
@@ -433,12 +415,11 @@ export default function MemberAccountDetailsModal({
                     <div className="mt-6 pt-5 border-t border-slate-700/60 space-y-2.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-400">Active Accounts:</span>
-                        <span className="font-extrabold text-emerald-300">
+                        <span className="font-extrabold text-green-200">
                           {[
                             member.ordinarySavings > 0,
                             member.specialSavings > 0,
                             member.investment > 0,
-                            member.commodityPurchase > 0,
                             member.muslimCommunity > 0
                           ].filter(Boolean).length} Active
                         </span>
@@ -465,7 +446,7 @@ export default function MemberAccountDetailsModal({
                           Descriptive breakdown of total capital held in each cooperative sub-account
                         </p>
                       </div>
-                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200/60">
+                      <span className="px-3 py-1 rounded-full bg-[#ECFDF5] text-[#059669] text-xs font-bold border border-[#D1FAE5]">
                         100% Fully Backed
                       </span>
                     </div>
@@ -540,13 +521,13 @@ export default function MemberAccountDetailsModal({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {/* 1. Ordinary Savings */}
-                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-blue-300 transition-all flex flex-col justify-between">
+                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-emerald-300 transition-all flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-[10px] font-black uppercase tracking-wider border border-blue-200/50">
+                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-black uppercase tracking-wider border border-emerald-200/50">
                             Ordinary Savings
                           </span>
-                          <Wallet size={16} className="text-blue-600" />
+                          <Wallet size={16} className="text-emerald-600" />
                         </div>
                         <p className="text-2xl font-black text-slate-900 font-mono">
                           ₦{member.ordinarySavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -554,20 +535,20 @@ export default function MemberAccountDetailsModal({
                       </div>
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                         <span className="text-slate-400">Share:</span>
-                        <span className="font-extrabold text-blue-700">
+                        <span className="font-extrabold text-emerald-700">
                           {member.total > 0 ? ((member.ordinarySavings / member.total) * 100).toFixed(1) : 0}%
                         </span>
                       </div>
                     </div>
 
                     {/* 2. Special Savings */}
-                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-emerald-300 transition-all flex flex-col justify-between">
+                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-[#A7F3D0] transition-all flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-black uppercase tracking-wider border border-emerald-200/50">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#059669] text-[10px] font-black uppercase tracking-wider border border-[#D1FAE5]">
                             Special Savings
                           </span>
-                          <PiggyBank size={16} className="text-emerald-600" />
+                          <PiggyBank size={16} className="text-[#059669]" />
                         </div>
                         <p className="text-2xl font-black text-slate-900 font-mono">
                           ₦{member.specialSavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -575,7 +556,7 @@ export default function MemberAccountDetailsModal({
                       </div>
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                         <span className="text-slate-400">Share:</span>
-                        <span className="font-extrabold text-emerald-700">
+                        <span className="font-extrabold text-[#059669]">
                           {member.total > 0 ? ((member.specialSavings / member.total) * 100).toFixed(1) : 0}%
                         </span>
                       </div>
@@ -602,35 +583,14 @@ export default function MemberAccountDetailsModal({
                       </div>
                     </div>
 
-                    {/* 4. Commodity Purchase */}
-                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-amber-300 transition-all flex flex-col justify-between">
+                    {/* 4. Muslim Community Account */}
+                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-[#A7F3D0] transition-all flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-[10px] font-black uppercase tracking-wider border border-amber-200/50">
-                            Commodity Purchase
-                          </span>
-                          <ShoppingBag size={16} className="text-amber-600" />
-                        </div>
-                        <p className="text-2xl font-black text-slate-900 font-mono">
-                          ₦{member.commodityPurchase.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                        <span className="text-slate-400">Share:</span>
-                        <span className="font-extrabold text-amber-700">
-                          {member.total > 0 ? ((member.commodityPurchase / member.total) * 100).toFixed(1) : 0}%
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 5. Muslim Community Account */}
-                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:border-teal-300 transition-all flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-[10px] font-black uppercase tracking-wider border border-teal-200/50">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#059669] text-[10px] font-black uppercase tracking-wider border border-[#D1FAE5]">
                             Muslim Community
                           </span>
-                          <ShieldCheck size={16} className="text-teal-600" />
+                          <ShieldCheck size={16} className="text-[#059669]" />
                         </div>
                         <p className="text-2xl font-black text-slate-900 font-mono">
                           ₦{member.muslimCommunity.toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -638,7 +598,7 @@ export default function MemberAccountDetailsModal({
                       </div>
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                         <span className="text-slate-400">Share:</span>
-                        <span className="font-extrabold text-teal-700">
+                        <span className="font-extrabold text-[#059669]">
                           {member.total > 0 ? ((member.muslimCommunity / member.total) * 100).toFixed(1) : 0}%
                         </span>
                       </div>
@@ -659,7 +619,7 @@ export default function MemberAccountDetailsModal({
                       </div>
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                         <span className="text-slate-400">Status:</span>
-                        <span className="font-extrabold text-emerald-700">Active</span>
+                        <span className="font-extrabold text-[#15803D]">Active</span>
                       </div>
                     </div>
                   </div>
@@ -686,13 +646,12 @@ export default function MemberAccountDetailsModal({
                     <select
                       value={selectedAccountFilter}
                       onChange={(e) => setSelectedAccountFilter(e.target.value)}
-                      className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-700 cursor-pointer"
+                      className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#059669]/20 cursor-pointer"
                     >
                       <option value="all">All Accounts ({paymentHistory.length})</option>
                       <option value="ordinary">Ordinary Savings</option>
                       <option value="special">Special Savings</option>
                       <option value="investment">Investment</option>
-                      <option value="commodity">Commodity</option>
                       <option value="muslim">Muslim Community</option>
                     </select>
                   </div>
@@ -717,7 +676,7 @@ export default function MemberAccountDetailsModal({
                         {loadingHistory ? (
                           <tr>
                             <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
-                              <Clock size={20} className="mx-auto mb-2 animate-spin text-emerald-600" />
+                              <Clock size={20} className="mx-auto mb-2 animate-spin text-[#15803D]" />
                               <p className="text-xs font-bold">Loading verified payment ledger from database...</p>
                             </td>
                           </tr>
@@ -744,12 +703,12 @@ export default function MemberAccountDetailsModal({
                                   {entry.breakdown && (
                                     <div className="flex flex-wrap gap-1.5 mt-1 text-[10px]">
                                       {entry.breakdown.ordinarySavings! > 0 && (
-                                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 font-mono">
+                                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono">
                                           OS: ₦{entry.breakdown.ordinarySavings?.toLocaleString()}
                                         </span>
                                       )}
                                       {entry.breakdown.specialSavings! > 0 && (
-                                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono">
+                                        <span className="px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#059669] font-mono">
                                           SS: ₦{entry.breakdown.specialSavings?.toLocaleString()}
                                         </span>
                                       )}
@@ -758,13 +717,8 @@ export default function MemberAccountDetailsModal({
                                           INV: ₦{entry.breakdown.investment?.toLocaleString()}
                                         </span>
                                       )}
-                                      {entry.breakdown.commodityPurchase! > 0 && (
-                                        <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-mono">
-                                          CP: ₦{entry.breakdown.commodityPurchase?.toLocaleString()}
-                                        </span>
-                                      )}
                                       {entry.breakdown.muslimCommunity! > 0 && (
-                                        <span className="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 font-mono">
+                                        <span className="px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#059669] font-mono">
                                           MCA: ₦{entry.breakdown.muslimCommunity?.toLocaleString()}
                                         </span>
                                       )}
@@ -780,14 +734,14 @@ export default function MemberAccountDetailsModal({
                               <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
                                 {entry.reference || `TX-${String(idx + 1).padStart(4, '0')}`}
                               </td>
-                              <td className="px-4 py-3 text-right font-mono font-black text-emerald-800 whitespace-nowrap">
+                              <td className="px-4 py-3 text-right font-mono font-black text-[#059669] whitespace-nowrap">
                                 ₦{typeof entry.amount === 'number' 
                                   ? entry.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }) 
                                   : entry.amount}
                               </td>
                               <td className="px-4 py-3 text-center">
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">
-                                  <BadgeCheck size={12} className="text-emerald-600" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-black uppercase">
+                                  <BadgeCheck size={12} className="text-[#059669]" />
                                   <span>Reconciled</span>
                                 </span>
                               </td>
@@ -804,7 +758,7 @@ export default function MemberAccountDetailsModal({
                       {paymentHistory.length} recorded entries
                     </div>
                     <div className="font-bold text-slate-800">
-                      Total: <span className="font-mono text-emerald-800 font-black">₦{totalPaidInAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                      Total: <span className="font-mono text-[#15803D] font-black">₦{totalPaidInAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                     </div>
                   </div>
                 </div>
@@ -816,7 +770,7 @@ export default function MemberAccountDetailsModal({
           {/* Footer Bar */}
           <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
             <div className="text-xs text-slate-500 font-medium">
-              Member ID: <span className="font-mono font-bold text-slate-800">{member.id}</span> • Status: <span className="font-bold text-emerald-700">Good Standing</span>
+              Member ID: <span className="font-mono font-bold text-slate-800">{member.id}</span> • Status: <span className="font-bold text-[#15803D]">Good Standing</span>
             </div>
             <button
               type="button"

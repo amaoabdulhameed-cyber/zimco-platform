@@ -46,10 +46,13 @@ def check_loan_eligibility(
         )
 
     total_qualifying = balance.ordinary + balance.special
-    max_limit = max(
-        Decimal("0.00"),
-        (total_qualifying * SAVINGS_MULTIPLIER) - balance.outstanding_loans,
-    ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+    if balance.outstanding_loans > Decimal("0.00"):
+        max_limit = Decimal("0.00")
+    else:
+        max_limit = max(
+            Decimal("0.00"),
+            (total_qualifying * SAVINGS_MULTIPLIER) - balance.outstanding_loans,
+        ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
     return LoanEligibilityOut(
         member_id=current_user.id,
@@ -85,17 +88,26 @@ def apply_for_loan(
                 detail="Member savings balance sheet is not initialized.",
             )
 
-        existing_pending = db.execute(
+        if balance.outstanding_loans > Decimal("0.00"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"You cannot apply for a new loan while you have an outstanding balance "
+                    f"({balance.outstanding_loans:.2f}). Please clear your existing debt first."
+                ),
+            )
+
+        existing_open = db.execute(
             select(LoanApplication.id).where(
                 LoanApplication.member_id == current_user.id,
-                LoanApplication.status == LoanStatus.PENDING,
+                LoanApplication.status.in_([LoanStatus.PENDING, LoanStatus.ACTIVE]),
             )
         ).scalar_one_or_none()
 
-        if existing_pending is not None:
+        if existing_open is not None:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="You already have a pending loan application awaiting underwriting review.",
+                status_code=status.HTTP_409_CONFLICT,
+                detail="You already have an active or pending loan application. Please settle or resolve it before applying again.",
             )
 
         total_qualifying_savings = balance.ordinary + balance.special
@@ -222,6 +234,14 @@ def decide_loan_application(
             )
 
         if payload.decision == "Approved":
+            if balance.outstanding_loans > Decimal("0.00"):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        f"Cannot approve: member still has an outstanding loan balance "
+                        f"({balance.outstanding_loans:.2f}). Existing debt must be cleared first."
+                    ),
+                )
             # Re-verify credit ceiling under row lock before disbursement
             max_limit = ((balance.ordinary + balance.special) * SAVINGS_MULTIPLIER) - balance.outstanding_loans
             if loan.amount > max_limit:

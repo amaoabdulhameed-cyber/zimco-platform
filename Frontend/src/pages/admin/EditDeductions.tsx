@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from './AdminLayout';
-import { apiClient } from '../../lib/apiClient';
+import { frontendStore, subscribeStore } from '../../lib/frontendStore';
 import EditDeductionsView from '../../components/bursary/EditDeductionsView';
 import { MemberSearchItem } from '../../components/bursary/MemberSearch';
-import { Loader2, LayoutDashboard, FileEdit } from 'lucide-react';
+import { Loader2, LayoutDashboard, FileEdit, Users, User, Settings } from 'lucide-react';
 
 export default function EditDeductions() {
   const [members, setMembers] = useState<MemberSearchItem[]>([]);
@@ -11,76 +11,46 @@ export default function EditDeductions() {
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
 
   useEffect(() => {
-    let isMounted = true;
-    const loadMembers = async () => {
+    const loadMembers = () => {
       try {
         setLoading(true);
-        const [apiMembers, apiDeductions] = await Promise.all([
-          apiClient.members.list(),
-          apiClient.deductions.list().catch(() => []),
-        ]);
+        const allMembers = frontendStore.getMembers();
+        const list: MemberSearchItem[] = allMembers
+          .filter((data) => {
+            if (data.isAlias) return false;
+            const idStr = String(data.id || data.docId || '');
+            if (data.isStaff || (data.role && data.role !== 'member') || idStr.startsWith('STF-')) {
+              return false;
+            }
+            return true;
+          })
+          .map((data) => ({
+            ...data,
+            id: data.id || data.memberId,
+            docId: data.docId || data.id,
+            fullName: data.fullName || data.name || data.id,
+            department: data.department || '',
+            status: data.status || 'active',
+            role: 'member',
+          }));
 
-        const deductionsByMember = new Map<string, any[]>();
-        (Array.isArray(apiDeductions) ? apiDeductions : []).forEach((d: any) => {
-          const memId = String(d.member_id || '').trim().toUpperCase();
-          if (!memId) return;
-          const cycle = d.cycle_period || 'Current Cycle';
-          const list = deductionsByMember.get(memId) || [];
-          list.push({
-            id: String(d.id),
-            month: cycle,
-            monthName: cycle,
-            cycle,
-            date: d.created_at
-              ? new Date(d.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-              : cycle,
-            ordinarySavings: Number(d.ordinary_savings_allocated || 0),
-            specialSavings: Number(d.special_savings_allocated || 0),
-            investment: Number(d.investment_allocated || 0),
-            commodityPurchase: Number(d.commodity_purchase_deduction || 0),
-            muslimCommunity: Number(d.muslim_community_allocated || 0),
-            loanReimbursement: Number(d.loan_repayment_deduction || 0),
-            total: Number(d.calculated_total || 0),
-            status: d.is_posted ? 'verified' : (d.reconciliation_status || 'staged'),
-            createdAt: d.created_at,
-          });
-          deductionsByMember.set(memId, list);
-        });
-
-        const list: MemberSearchItem[] = (Array.isArray(apiMembers) ? apiMembers : [])
-          .filter((data: any) => !data.isStaff && (data.role || 'member').toLowerCase() === 'member')
-          .map((data: any) => {
-            const canonicalId = String(data.id || data.memberId || '').trim().toUpperCase();
-            const history = (deductionsByMember.get(canonicalId) || []).reverse();
-            return {
-              ...data,
-              id: canonicalId,
-              docId: canonicalId,
-              fullName: data.fullName || data.name || canonicalId,
-              department: data.department || '',
-              status: data.status || 'active',
-              role: 'member',
-              monthlySavingsRecords: history,
-            };
-          });
-
-        if (isMounted) setMembers(list);
+        setMembers(list);
       } catch (err) {
-        console.error('Failed to load members from PostgreSQL in EditDeductions page:', err);
+        console.error('Failed to load members in EditDeductions page:', err);
       } finally {
-        if (isMounted) setLoading(false);
+        setLoading(false);
       }
     };
 
     loadMembers();
-    return () => {
-      isMounted = false;
-    };
+    const unsubscribe = subscribeStore('members', loadMembers);
+    return () => unsubscribe();
   }, []);
 
   return (
     <AdminLayout
-      portalName="Bursary"
+      role="Bursary Operations"
+      icon="📊"
       customNavItems={[
         {
           to: '/admin/bursary',
@@ -98,7 +68,7 @@ export default function EditDeductions() {
       <div className="max-w-6xl mx-auto py-4">
         {loading ? (
           <div className="p-16 text-center flex flex-col items-center justify-center gap-3 text-slate-500">
-            <Loader2 size={24} className="animate-spin text-emerald-700" />
+            <Loader2 size={24} className="animate-spin text-[#059669]" />
             <span className="text-sm font-semibold">Loading members roster...</span>
           </div>
         ) : (

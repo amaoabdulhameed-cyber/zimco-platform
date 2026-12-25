@@ -7,7 +7,6 @@ export type CanonicalField =
   | 'ordinarySavings'
   | 'specialSavings'
   | 'investment'
-  | 'commodityPurchase'
   | 'loanReimbursement'
   | 'muslimCommunity'
   | 'total'
@@ -66,7 +65,6 @@ export interface NormalizedDeductionRecord {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   muslimCommunity: number;
   total: number;
@@ -77,7 +75,6 @@ export interface NormalizedDeductionRecord {
     ordinarySavings: number;
     specialSavings: number;
     investment: number;
-    commodityPurchase: number;
     loanReimbursement: number;
     muslimCommunity: number;
   };
@@ -378,54 +375,19 @@ export const CANONICAL_FIELD_OPTIONS: {
     description: 'Monthly loan principal and markup reimbursement split'
   },
   {
-    field: 'commodityPurchase',
-    label: 'Commodity Purchase (CommPur) (₦)',
-    standardHeader: 'Commodity Purchase',
-    aliases: [
-      'commpur',
-      'comm pur',
-      'comm.pur',
-      'comm. pur',
-      'commodity purchase',
-      'comm purchase',
-      'comm. purchase',
-      'commodity purchase account',
-      'commodity purchase (₦)',
-      'commodity purchase (n)',
-      'commodity purchase (ngn)',
-      'commodity purchase deduction',
-      'commodity deduction',
-      'commodity savings',
-      'food items',
-      'household items',
-      'commodity',
-      'commodities',
-      'cp',
-      'c p',
-      'c.p',
-      'c.p.',
-      'c/p',
-      'comm'
-    ],
-    description: 'Deductions for purchased commodities or household goods'
-  },
-  {
     field: 'muslimCommunity',
-    label: 'Muslim Commodity / Community (MusComm) (₦)',
+    label: 'Muslim Community (MCA) (₦)',
     standardHeader: 'Muslim Community Account',
     aliases: [
       'muscomm',
       'mus comm',
       'mus.comm',
       'mus. comm',
-      'mus commodity',
-      'muslim commodity',
       'muslim comm',
       'muslim comm.',
       'muslim community account',
       'muslim community',
       'muslim community savings',
-      'muslim commodity savings',
       'muslim community deductions',
       'muslim community account (₦)',
       'muslim community (₦)',
@@ -440,7 +402,7 @@ export const CANONICAL_FIELD_OPTIONS: {
       'm.c.a.',
       'm/c/a'
     ],
-    description: 'Monthly contribution split for Muslim Commodity / Community Account'
+    description: 'Monthly contribution split for Muslim Community Account'
   },
   {
     field: 'total',
@@ -1266,7 +1228,7 @@ export function autoDetectField(rawHeader: string): { field: CanonicalField | 'u
     return { field: 'loanReimbursement', matchType: 'alias' };
   }
 
-  // Muslim Community / Muslim Commodity:
+  // Muslim Community:
   if (
     cleanHeader === 'mca' || 
     compactHeader === 'mca' ||
@@ -1275,18 +1237,6 @@ export function autoDetectField(rawHeader: string): { field: CanonicalField | 'u
     /mus\s*comm/i.test(cleanHeader)
   ) {
     return { field: 'muslimCommunity', matchType: 'alias' };
-  }
-
-  // Commodity Purchase:
-  if (
-    cleanHeader === 'cp' || 
-    compactHeader === 'cp' ||
-    /commod/i.test(cleanHeader) || 
-    /commpur/i.test(compactHeader) || 
-    /comm\s*pur/i.test(cleanHeader) ||
-    /food\s*item/i.test(cleanHeader)
-  ) {
-    return { field: 'commodityPurchase', matchType: 'alias' };
   }
 
   // Date / Period:
@@ -1460,7 +1410,7 @@ export function parseSpreadsheetBuffer(buffer: ArrayBuffer, fileName: string, ta
       const detected = autoDetectField(cellText);
       if (detected.field !== 'unmapped') {
         recognizedCount += (detected.matchType === 'exact' ? 3 : 2);
-      } else if (/s\/?n/i.test(cellText) || /cooperator/i.test(cellText) || /name/i.test(cellText) || /ordsav/i.test(cellText) || /specsav/i.test(cellText) || /invacc/i.test(cellText) || /loanrem/i.test(cellText) || /commpur/i.test(cellText) || /muscomm/i.test(cellText) || /sent/i.test(cellText) || /amount/i.test(cellText) || /total/i.test(cellText) || /savings/i.test(cellText)) {
+      } else if (/s\/?n/i.test(cellText) || /cooperator/i.test(cellText) || /name/i.test(cellText) || /ordsav/i.test(cellText) || /specsav/i.test(cellText) || /invacc/i.test(cellText) || /loanrem/i.test(cellText) || /muscomm/i.test(cellText) || /sent/i.test(cellText) || /amount/i.test(cellText) || /total/i.test(cellText) || /savings/i.test(cellText)) {
         recognizedCount += 1;
       }
     }
@@ -1663,15 +1613,11 @@ export function normalizeRawRows(
     if (lrInspect.flag) rowFlags.push(lrInspect.flag);
     const loanReimbursement = lrInspect.value;
 
-    const cpInspect = fieldToHeaderMap['commodityPurchase'] ? inspectNumericCell(row[fieldToHeaderMap['commodityPurchase']!], 'Commodity Purchase') : { value: 0 };
-    if (cpInspect.flag) rowFlags.push(cpInspect.flag);
-    const commodityPurchase = cpInspect.value;
-
     const mcInspect = fieldToHeaderMap['muslimCommunity'] ? inspectNumericCell(row[fieldToHeaderMap['muslimCommunity']!], 'Muslim Community') : { value: 0 };
     if (mcInspect.flag) rowFlags.push(mcInspect.flag);
     const muslimCommunity = mcInspect.value;
 
-    const calculatedSum = ordinarySavings + specialSavings + investment + commodityPurchase + loanReimbursement + muslimCommunity;
+    const calculatedSum = ordinarySavings + specialSavings + investment + loanReimbursement + muslimCommunity;
     
     // Total from sheet (or calculated if total column was excluded/omitted)
     const totInspect = fieldToHeaderMap['total'] ? inspectNumericCell(row[fieldToHeaderMap['total']!], 'Declared Total') : { value: calculatedSum };
@@ -1688,7 +1634,11 @@ export function normalizeRawRows(
     const lacksPlausibleName = !/[a-zA-Z]{3,}/.test(rawName) && calculatedSum > 500000;
 
     if (isTotalKeyword || isSuspiciousOutlier || lacksPlausibleName) {
-      continue; // Auto-skip spreadsheet footer/summary rows cleanly
+      rowFlags.push({
+        type: 'suspected_total_row',
+        severity: 'error',
+        message: 'Looks like a total row, not a member — exclude?'
+      });
     }
 
     // Collect extra excluded data for complete auditing if needed
@@ -1733,7 +1683,6 @@ export function normalizeRawRows(
       ordinarySavings,
       specialSavings,
       investment,
-      commodityPurchase,
       loanReimbursement,
       muslimCommunity,
       total: fieldToHeaderMap['total'] ? declaredTotal : calculatedSum,
@@ -1755,7 +1704,6 @@ export function exportNormalizedSpreadsheet(
   options: {
     isNextMonth?: boolean;
     revertOnNextMonth?: boolean;
-    zeroOutCommodityNextMonth?: boolean;
     zeroOutLoansNextMonth?: boolean;
   } = {}
 ) {
@@ -1767,7 +1715,6 @@ export function exportNormalizedSpreadsheet(
     options.isNextMonth ? 'Special Savings (₦) [REVERTED]' : 'Special Savings (₦)',
     'Investment Account (₦)',
     options.isNextMonth ? 'Loan Disbursement Repayment (₦) [REVERTED]' : 'Loan Disbursement Repayment (₦)',
-    options.isNextMonth ? 'Commodity Purchase (₦) [REVERTED]' : 'Commodity Purchase (₦)',
     'Muslim Community Account (₦)',
     options.isNextMonth ? 'Expected Sum (₦)' : 'Total Deduction (₦)'
   ];
@@ -1777,7 +1724,6 @@ export function exportNormalizedSpreadsheet(
     let ss = r.specialSavings;
     let inv = r.investment;
     let lr = r.loanReimbursement;
-    let cp = r.commodityPurchase;
     let mc = r.muslimCommunity || 0;
     const date = r.date || '2026-06-25';
 
@@ -1786,16 +1732,14 @@ export function exportNormalizedSpreadsheet(
       ss = r.originalValues.specialSavings;
       inv = r.originalValues.investment;
       lr = r.originalValues.loanReimbursement;
-      cp = r.originalValues.commodityPurchase;
       mc = r.originalValues.muslimCommunity || 0;
     }
 
     if (options.isNextMonth) {
-      if (options.zeroOutCommodityNextMonth) cp = 0;
       if (options.zeroOutLoansNextMonth) lr = 0;
     }
 
-    const total = os + ss + inv + cp + lr + mc;
+    const total = os + ss + inv + lr + mc;
 
     return [
       date,
@@ -1805,7 +1749,6 @@ export function exportNormalizedSpreadsheet(
       ss,
       inv,
       lr,
-      cp,
       mc,
       total
     ];
@@ -1823,7 +1766,6 @@ export function exportNormalizedSpreadsheet(
       { wch: 20 }, // SS
       { wch: 20 }, // Inv
       { wch: 26 }, // Loan Repayment
-      { wch: 22 }, // Commodity
       { wch: 24 }, // Muslim Community
       { wch: 20 }  // Total
     ];
@@ -1856,7 +1798,6 @@ export interface ProcessedDeductionExportItem {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   muslimCommunity: number;
   total: number;
@@ -1873,7 +1814,6 @@ export interface DynamicExportOptions {
   includeSummaryRow?: boolean;
   includeAuditSheet?: boolean;
   isNextMonthTemplate?: boolean;
-  zeroOutCommodity?: boolean;
   zeroOutLoans?: boolean;
 }
 
@@ -1898,7 +1838,6 @@ export function exportProcessedDeductionsSpreadsheet(
         'Special Savings',
         'Investment Account',
         'Loan Disbursement Repayment',
-        'Commodity Purchase',
         'Muslim Community Account',
         'Total Deduction'
       ]
@@ -1910,7 +1849,6 @@ export function exportProcessedDeductionsSpreadsheet(
         'Special Savings (₦)',
         'Investment Account (₦)',
         'Loan Disbursement Repayment (₦)',
-        'Commodity Purchase (₦)',
         'Muslim Community Account (₦)',
         'Total Deduction (₦)'
       ];
@@ -1919,7 +1857,6 @@ export function exportProcessedDeductionsSpreadsheet(
   let totalSS = 0;
   let totalInv = 0;
   let totalLoan = 0;
-  let totalCP = 0;
   let totalMCA = 0;
   let totalGross = 0;
 
@@ -1928,17 +1865,15 @@ export function exportProcessedDeductionsSpreadsheet(
     let ss = item.specialSavings || 0;
     let inv = item.investment || 0;
     let lr = options.zeroOutLoans ? 0 : (item.loanReimbursement || 0);
-    let cp = options.zeroOutCommodity ? 0 : (item.commodityPurchase || 0);
     let mc = item.muslimCommunity || 0;
     const rowDate = item.date || defaultDate;
 
-    const rowTotal = os + ss + inv + lr + cp + mc;
+    const rowTotal = os + ss + inv + lr + mc;
 
     totalOS += os;
     totalSS += ss;
     totalInv += inv;
     totalLoan += lr;
-    totalCP += cp;
     totalMCA += mc;
     totalGross += rowTotal;
 
@@ -1950,7 +1885,6 @@ export function exportProcessedDeductionsSpreadsheet(
       ss,
       inv,
       lr,
-      cp,
       mc,
       rowTotal
     ];
@@ -1967,7 +1901,6 @@ export function exportProcessedDeductionsSpreadsheet(
       totalSS,
       totalInv,
       totalLoan,
-      totalCP,
       totalMCA,
       totalGross
     ]);
@@ -1985,7 +1918,6 @@ export function exportProcessedDeductionsSpreadsheet(
       { wch: 20 }, // Special Savings
       { wch: 20 }, // Investment Account
       { wch: 28 }, // Loan Disbursement Repayment
-      { wch: 22 }, // Commodity Purchase
       { wch: 26 }, // Muslim Community Account
       { wch: 22 }  // Total Deduction
     ];
@@ -2007,9 +1939,8 @@ export function exportProcessedDeductionsSpreadsheet(
         ['Special Savings Total', `₦${totalSS.toLocaleString()}`],
         ['Investment Capital Total', `₦${totalInv.toLocaleString()}`],
         ['Loan Repayment Recovery Total', `₦${totalLoan.toLocaleString()}`],
-        ['Commodity Deduction Total', `₦${totalCP.toLocaleString()}`],
         ['Muslim Community Account Total', `₦${totalMCA.toLocaleString()}`],
-        ['Standard Input Conformance', '100% Strict Canonical Match (10-column canonical schema)'],
+        ['Standard Input Conformance', '100% Strict Canonical Match (9-column canonical schema)'],
         ['Generated Timestamp', new Date().toISOString()],
         ['Audit Checksum', `SHA256-${Math.random().toString(36).substring(2, 12).toUpperCase()}`],
         ['Status', 'AUDIT CERTIFIED & BALANCED']
@@ -2055,7 +1986,6 @@ export function exportBursaryNextMonthAdjustmentSchedule(
     'SpecSav (₦)',
     'InvAcc (₦)',
     'LoanRem (₦)',
-    'CommPur (₦)',
     'MusComm (₦)',
     'Current Sent (₦)',
     'Current Deducted (₦)',
@@ -2071,7 +2001,7 @@ export function exportBursaryNextMonthAdjustmentSchedule(
 
   const dataRows = records.map((r, idx) => {
     const sent = r.expectedSent ?? r.total;
-    const actual = r.actualDeducted ?? (r.ordinarySavings + r.specialSavings + r.investment + r.loanReimbursement + r.commodityPurchase + (r.muslimCommunity || 0));
+    const actual = r.actualDeducted ?? (r.ordinarySavings + r.specialSavings + r.investment + r.loanReimbursement + (r.muslimCommunity || 0));
     const variance = r.variance ?? (actual - sent);
     const nextRec = r.nextMonthRecommended ?? (sent + (variance < 0 ? Math.abs(variance) : 0));
     const note = r.nextMonthAdjustmentNote || (variance < 0 ? `Shortfall of ₦${Math.abs(variance).toLocaleString()} added to next month` : variance > 0 ? `Surplus of ₦${variance.toLocaleString()} deducted` : 'Standard recurrent deduction');
@@ -2089,7 +2019,6 @@ export function exportBursaryNextMonthAdjustmentSchedule(
       r.specialSavings,
       r.investment,
       r.loanReimbursement,
-      r.commodityPurchase,
       r.muslimCommunity || 0,
       sent,
       actual,
@@ -2102,7 +2031,6 @@ export function exportBursaryNextMonthAdjustmentSchedule(
   const summaryRow = [
     'TOTAL',
     `${records.length} Cooperators`,
-    '',
     '',
     '',
     '',

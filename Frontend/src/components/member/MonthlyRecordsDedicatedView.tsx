@@ -20,6 +20,7 @@ import {
 import { MonthlySavingsRecordItem, MonthlySavingsPassbookTable } from '../MonthlySavingsPassbookTable';
 import { MonthlyDeductionSlipModal } from './MonthlyDeductionSlipModal';
 import { MemberViewType } from './MemberSidebar';
+import { getVisibleMemberAccounts, ZimcoRecordFieldKey } from '../../lib/memberAccounts';
 
 interface MonthlyRecordsDedicatedViewProps {
   memberData: any;
@@ -89,7 +90,6 @@ export const MonthlyRecordsDedicatedView: React.FC<MonthlyRecordsDedicatedViewPr
     const ordSum = recsToSum.reduce((acc, r) => acc + (Number(r.ordinarySavings) || 0), 0);
     const specSum = recsToSum.reduce((acc, r) => acc + (Number(r.specialSavings) || 0), 0);
     const investSum = recsToSum.reduce((acc, r) => acc + (Number(r.investment) || 0), 0);
-    const commoditySum = recsToSum.reduce((acc, r) => acc + (Number(r.commodityPurchase) || 0), 0);
     const mcaSum = recsToSum.reduce((acc, r) => acc + (Number(r.muslimCommunity) || 0), 0);
     const loanRepaySum = recsToSum.reduce((acc, r) => acc + (Number(r.loanReimbursement) || 0), 0);
 
@@ -98,12 +98,33 @@ export const MonthlyRecordsDedicatedView: React.FC<MonthlyRecordsDedicatedViewPr
       ordSum,
       specSum,
       investSum,
-      commoditySum,
       mcaSum,
       loanRepaySum,
       cycleCount: recsToSum.length
     };
   }, [monthlySavingsRecords, displayedRecords, selectedMonthFilter]);
+
+  const periodTotalsByField: Record<ZimcoRecordFieldKey, number> = useMemo(() => ({
+    ordinarySavings: stats.ordSum,
+    specialSavings: stats.specSum,
+    investment: stats.investSum,
+    muslimCommunity: stats.mcaSum,
+    loanReimbursement: stats.loanRepaySum,
+  }), [stats]);
+
+  const visibleAccounts = useMemo(
+    () => getVisibleMemberAccounts(memberData, periodTotalsByField),
+    [memberData, periodTotalsByField]
+  );
+
+  const summaryGridClass = useMemo(() => {
+    const count = visibleAccounts.length + 1;
+    if (count <= 2) return 'grid-cols-1 sm:grid-cols-2';
+    if (count === 3) return 'grid-cols-1 sm:grid-cols-3';
+    if (count === 4) return 'grid-cols-2 lg:grid-cols-4';
+    if (count === 5) return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5';
+    return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6';
+  }, [visibleAccounts.length]);
 
   // List of unique months for the selector pills
   const availableMonths = useMemo(() => {
@@ -145,7 +166,7 @@ export const MonthlyRecordsDedicatedView: React.FC<MonthlyRecordsDedicatedViewPr
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider border border-emerald-200">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-bold uppercase tracking-wider border border-[#D1FAE5]">
                 Audited Monthly Ledger
               </span>
               <span className="text-xs text-on-surface-variant font-mono">
@@ -167,11 +188,11 @@ export const MonthlyRecordsDedicatedView: React.FC<MonthlyRecordsDedicatedViewPr
             <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">
               {selectedMonthFilter === 'all' ? 'Total Deductions Recorded' : `${selectedMonthFilter} Total Deducted`}
             </span>
-            <div className="font-headline text-2xl sm:text-3xl font-extrabold text-primary font-mono">
+            <div className="font-headline text-2xl sm:text-3xl font-extrabold text-[#059669] font-mono tabular-nums">
               {formatCurrency(stats.totalDeducted)}
             </div>
             <div className="text-[11px] text-on-surface-variant mt-2 flex items-center gap-1.5">
-              <ShieldCheck size={13} className="text-emerald-700" />
+              <ShieldCheck size={13} className="text-[#059669]" />
               <span>Certified across {stats.cycleCount} monthly cycles</span>
             </div>
           </div>
@@ -244,45 +265,19 @@ export const MonthlyRecordsDedicatedView: React.FC<MonthlyRecordsDedicatedViewPr
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4">
-            <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Ordinary Savings</span>
-            <p className="font-headline text-base sm:text-lg font-bold text-on-surface font-mono mt-1">
-              {formatCurrency(stats.ordSum)}
-            </p>
-          </div>
+        <div className={`grid gap-3 ${summaryGridClass}`}>
+          {visibleAccounts.map((acc) => (
+            <div key={acc.key} className="bg-white border border-[#E5E9E7] rounded-2xl p-4">
+              <span className="text-[10px] font-bold text-[#64748B] uppercase block">{acc.label}</span>
+              <p className="font-headline text-base sm:text-lg font-bold text-[#0F172A] font-mono tabular-nums mt-1">
+                {formatCurrency(periodTotalsByField[acc.recordField])}
+              </p>
+            </div>
+          ))}
 
-          <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4">
-            <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Special Savings</span>
-            <p className="font-headline text-base sm:text-lg font-bold text-on-surface font-mono mt-1">
-              {formatCurrency(stats.specSum)}
-            </p>
-          </div>
-
-          <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4">
-            <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Investment Account</span>
-            <p className="font-headline text-base sm:text-lg font-bold text-on-surface font-mono mt-1">
-              {formatCurrency(stats.investSum)}
-            </p>
-          </div>
-
-          <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4">
-            <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Commodity Purchase</span>
-            <p className="font-headline text-base sm:text-lg font-bold text-on-surface font-mono mt-1">
-              {formatCurrency(stats.commoditySum)}
-            </p>
-          </div>
-
-          <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4">
-            <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Muslim Community</span>
-            <p className="font-headline text-base sm:text-lg font-bold text-on-surface font-mono mt-1">
-              {formatCurrency(stats.mcaSum)}
-            </p>
-          </div>
-
-          <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
-            <span className="text-[10px] font-bold text-emerald-800 uppercase block">Total Deductions</span>
-            <p className="font-headline text-base sm:text-lg font-extrabold text-emerald-950 font-mono mt-1">
+          <div className="bg-[#ECFDF5] border border-[#D1FAE5] rounded-2xl p-4">
+            <span className="text-[10px] font-bold text-[#059669] uppercase block">Total Deductions</span>
+            <p className="font-headline text-base sm:text-lg font-extrabold text-[#0F172A] font-mono tabular-nums mt-1">
               {formatCurrency(stats.totalDeducted)}
             </p>
           </div>
@@ -304,6 +299,7 @@ export const MonthlyRecordsDedicatedView: React.FC<MonthlyRecordsDedicatedViewPr
 
         <MonthlySavingsPassbookTable
           records={displayedRecords}
+          memberData={memberData}
           expandedMonthKey={expandedMonthKey}
           onToggleExpand={(key) => setExpandedMonthKey(prev => prev === key ? null : key)}
           sortAscending={sortAscending}

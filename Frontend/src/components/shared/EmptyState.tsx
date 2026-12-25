@@ -20,16 +20,16 @@ export function EmptyState({
   className = ''
 }: EmptyStateProps) {
   return (
-    <div className={`bg-white border border-slate-200/90 rounded-xl p-10 text-center space-y-3 font-sans shadow-2xs ${className}`}>
+    <div className={`bg-white border border-[#E5E9E7] rounded-xl p-10 text-center space-y-3 font-body shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${className}`}>
       {icon && (
-        <div className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center mx-auto text-slate-400">
+        <div className="w-12 h-12 rounded-xl bg-[#F4F6F5] border border-[#E5E9E7] flex items-center justify-center mx-auto text-[#64748B]">
           {icon}
         </div>
       )}
       <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+        <h3 className="text-sm font-semibold text-[#0F172A]">{title}</h3>
         {description && (
-          <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">{description}</p>
+          <p className="text-xs text-[#64748B] max-w-sm mx-auto leading-relaxed">{description}</p>
         )}
       </div>
       {action && (
@@ -37,7 +37,7 @@ export function EmptyState({
           <button
             type="button"
             onClick={action.onClick}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#164e38] hover:bg-[#113e2d] text-white rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-2xs"
+            className="h-10 inline-flex items-center gap-1.5 px-4 bg-[#059669] hover:bg-[#047857] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
           >
             {action.icon}
             <span>{action.label}</span>

@@ -16,25 +16,23 @@ export function StatusTag({
   const norm = (status || '').toLowerCase().trim();
   const text = label || status || 'Unknown';
 
-  let colorClasses = 'bg-slate-100 text-slate-700 border-slate-200';
+  let colorClasses = 'bg-[#EEF2F0] text-[#475569] border-[#E5E9E7]';
 
-  if (['active', 'approved', 'disbursed', 'valid', 'complete', 'ready', 'settled', 'verified', 'plenty'].includes(norm)) {
-    colorClasses = 'bg-[#dcfce7] text-[#15803d] border-[#bbf7d0]';
-  } else if (['inactive', 'suspended', 'rejected', 'error', 'out of stock', 'out'].includes(norm)) {
-    colorClasses = 'bg-[#ffe4e6] text-[#be123c] border-[#fecdd3]';
-  } else if (['running low', 'low', 'warning', 'caution', 'threshold'].includes(norm)) {
-    colorClasses = 'bg-[#fef3c7] text-[#92400e] border-[#fde68a]';
-  } else if (['pending', 'under_review', 'under review', 'review', 'provisioned'].includes(norm)) {
-    colorClasses = 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]';
+  if (['active', 'approved', 'disbursed', 'valid', 'complete', 'completed', 'ready', 'settled', 'verified', 'posted', 'plenty', 'fulfilled'].includes(norm)) {
+    colorClasses = 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]';
+  } else if (['inactive', 'suspended', 'rejected', 'error', 'out', 'failed'].includes(norm)) {
+    colorClasses = 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]';
+  } else if (['pending', 'under_review', 'under review', 'review', 'running low', 'low', 'warning', 'caution', 'threshold', 'provisioned', 'ready for pickup'].includes(norm)) {
+    colorClasses = 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
   }
 
-  const sizeClasses = size === 'sm' 
-    ? 'px-2.5 py-0.5 text-[11px] font-semibold' 
+  const sizeClasses = size === 'sm'
+    ? 'px-2.5 py-0.5 text-[11px] font-semibold'
     : 'px-3 py-1 text-xs font-semibold';
 
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full border tracking-wide whitespace-nowrap ${sizeClasses} ${colorClasses} ${className}`}
+      className={`inline-flex items-center justify-center rounded-md border tracking-wide whitespace-nowrap ${sizeClasses} ${colorClasses} ${className}`}
     >
       {text}
     </span>

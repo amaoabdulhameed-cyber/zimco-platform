@@ -8,7 +8,7 @@ export default function Privacy() {
     <main className="pt-28 pb-24 px-6 md:px-12 max-w-5xl mx-auto space-y-12">
       {/* Decorative Title Block */}
       <section className="text-center space-y-4 max-w-3xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-500/10 rounded-full text-xs font-bold uppercase tracking-wider">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] rounded-full text-xs font-bold uppercase tracking-wider">
           <ShieldCheck size={14} />
           <span>Information Security & Member Privacy</span>
         </div>
@@ -30,23 +30,23 @@ export default function Privacy() {
               Document Areas
             </h4>
             <nav className="space-y-3 text-xs font-semibold text-slate-500 font-mono">
-              <a href="#privacy-1" className="block hover:text-emerald-700 transition-colors">1. Information We Collect</a>
-              <a href="#privacy-2" className="block hover:text-emerald-700 transition-colors">2. Regulatory Reporting</a>
-              <a href="#privacy-3" className="block hover:text-emerald-700 transition-colors">3. Secure Data Storage</a>
-              <a href="#privacy-4" className="block hover:text-emerald-700 transition-colors">4. Cookie Policy & Sessions</a>
-              <a href="#privacy-5" className="block hover:text-emerald-700 transition-colors">5. Contact Support</a>
+              <a href="#privacy-1" className="block hover:text-[#059669] transition-colors">1. Information We Collect</a>
+              <a href="#privacy-2" className="block hover:text-[#059669] transition-colors">2. Regulatory Reporting</a>
+              <a href="#privacy-3" className="block hover:text-[#059669] transition-colors">3. Secure Data Storage</a>
+              <a href="#privacy-4" className="block hover:text-[#059669] transition-colors">4. Cookie Policy & Sessions</a>
+              <a href="#privacy-5" className="block hover:text-[#059669] transition-colors">5. Contact Support</a>
             </nav>
 
             <div className="pt-6 border-t border-slate-200 space-y-4">
-              <div className="flex gap-2.5 items-start text-[11px] text-emerald-900 leading-relaxed font-semibold">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="flex gap-2.5 items-start text-[11px] text-[#0F172A] leading-relaxed font-semibold">
+                <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
                 <p>
                   Your personal information and account activity are protected with industry-standard security safeguards.
                 </p>
               </div>
               <Link 
                 to="/terms" 
-                className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-emerald-800 font-bold hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#059669] font-bold hover:underline"
               >
                 <span>Read Terms of Service</span>
                 <ArrowRight size={12} />
@@ -59,7 +59,7 @@ export default function Privacy() {
         <div className="lg:col-span-3 bg-white rounded-[2.5rem] p-8 md:p-12 border border-slate-100 shadow-sm space-y-10 leading-relaxed text-sm text-slate-600 font-body">
           
           <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200/50 flex gap-4 items-start">
-            <ShieldAlert className="w-5 h-5 text-emerald-700 shrink-0 mt-1" />
+            <ShieldAlert className="w-5 h-5 text-[#059669] shrink-0 mt-1" />
             <div className="space-y-1.5">
               <h4 className="font-bold text-slate-900 text-sm">Regulatory Data Compliance Policy</h4>
               <p className="text-xs text-slate-500 font-medium">
@@ -151,22 +151,22 @@ export default function Privacy() {
               If you notice any unfamiliar account activity or need assistance with your data settings, please reach out to our team:
             </p>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/50 flex items-center gap-3 mt-4 text-xs font-mono">
-              <Mail className="w-5 h-5 text-emerald-700 shrink-0" />
+              <Mail className="w-5 h-5 text-[#059669] shrink-0" />
               <div>
                 <p className="text-slate-500">ZIMCO Member Support & Security</p>
-                <p className="font-bold text-slate-800 hover:text-emerald-800 mt-0.5">support@zimcocoop.com • +234 812 000 9462</p>
+                <p className="font-bold text-slate-800 hover:text-[#059669] mt-0.5">support@zimcocoop.com • +234 812 000 9462</p>
               </div>
             </div>
           </section>
 
           <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold font-mono">
-              <ShieldCheck size={14} className="text-emerald-600" />
+              <ShieldCheck size={14} className="text-[#059669]" />
               <span>NDPR Compliant & Protected</span>
             </div>
             <Link 
               to="/portal" 
-              className="px-6 py-3 bg-emerald-900 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-colors shadow-md flex items-center gap-1.5"
+              className="px-6 py-3 bg-[#062C22] hover:bg-[#047857] text-white font-bold rounded-xl text-xs transition-colors shadow-md flex items-center gap-1.5"
             >
               <span>Go to Member Login</span>
               <ArrowRight size={14} />

@@ -63,17 +63,17 @@ export default function PushSummaryModal({
           <div className={`p-6 border-b flex items-start justify-between gap-4 ${
             hasUnmatched 
               ? 'bg-amber-50/70 border-amber-200/80 text-amber-950' 
-              : 'bg-emerald-50/70 border-emerald-200/80 text-emerald-950'
+              : 'bg-[#DCFCE7] border-[#BBF7D0] text-[#15803D]'
           }`}>
             <div className="flex items-start gap-3.5">
               <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                hasUnmatched ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                hasUnmatched ? 'bg-amber-100 text-amber-700' : 'bg-[#DCFCE7] text-[#15803D]'
               }`}>
                 {hasUnmatched ? <AlertTriangle size={24} /> : <CheckCircle2 size={24} />}
               </div>
               <div>
                 <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                  hasUnmatched ? 'bg-amber-200/80 text-amber-800' : 'bg-emerald-200/80 text-emerald-800'
+                  hasUnmatched ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#DCFCE7] text-[#15803D]'
                 }`}>
                   Month: {summary.monthName || summary.cycleMonth}
                 </span>
@@ -106,9 +106,9 @@ export default function PushSummaryModal({
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Processed</span>
                 <p className="text-lg font-bold text-slate-900 mt-0.5">{summary.totalProcessed}</p>
               </div>
-              <div className="p-3 bg-emerald-50/60 border border-emerald-200/60 rounded-xl text-center">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Matched & Pushed</span>
-                <p className="text-lg font-bold text-emerald-800 mt-0.5">{summary.matchedCount}</p>
+              <div className="p-3 bg-[#DCFCE7] border border-[#BBF7D0] rounded-xl text-center">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#15803D]">Matched & Pushed</span>
+                <p className="text-lg font-bold text-[#15803D] mt-0.5">{summary.matchedCount}</p>
               </div>
               <div className={`p-3 rounded-xl text-center border ${
                 hasUnmatched 
@@ -181,10 +181,10 @@ export default function PushSummaryModal({
             )}
 
             {!hasUnmatched && (
-              <div className="p-6 text-center space-y-2 bg-emerald-50/40 border border-emerald-100 rounded-xl">
-                <CheckCircle2 size={36} className="text-emerald-600 mx-auto" />
-                <p className="text-sm font-bold text-emerald-950">Clean Ingestion & Reconciliation</p>
-                <p className="text-xs text-emerald-800 max-w-md mx-auto">
+              <div className="p-6 text-center space-y-2 bg-[#DCFCE7] border border-[#BBF7D0] rounded-xl">
+                <CheckCircle2 size={36} className="text-[#15803D] mx-auto" />
+                <p className="text-sm font-bold text-[#15803D]">Clean Ingestion & Reconciliation</p>
+                <p className="text-xs text-[#15803D] max-w-md mx-auto">
                   Every cooperator row was matched to an active registered profile. Member passbooks and monthly ledger statements are fully up-to-date.
                 </p>
               </div>

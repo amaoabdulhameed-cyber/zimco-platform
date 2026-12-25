@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Calendar, CheckCircle2, ChevronDown, ChevronRight, ArrowUpDown, Layers, FileText, Search, Printer, Filter } from 'lucide-react';
+import { getVisibleMemberAccounts, ZimcoRecordFieldKey } from '../lib/memberAccounts';
 
 export interface MonthlySavingsRecordItem {
   id: string;
@@ -10,7 +11,6 @@ export interface MonthlySavingsRecordItem {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   muslimCommunity: number;
   loanReimbursement?: number;
   total: number;
@@ -20,6 +20,7 @@ export interface MonthlySavingsRecordItem {
 
 interface MonthlySavingsPassbookTableProps {
   records: MonthlySavingsRecordItem[];
+  memberData?: Record<string, any> | null;
   expandedMonthKey: string | null;
   onToggleExpand: (key: string) => void;
   sortAscending: boolean;
@@ -30,6 +31,7 @@ interface MonthlySavingsPassbookTableProps {
 
 export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTableProps> = ({
   records,
+  memberData,
   expandedMonthKey,
   onToggleExpand,
   sortAscending,
@@ -77,26 +79,42 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
     });
   }, [records, selectedYear, filterMonthText]);
 
-  // Compute yearly totals for selected scope
-  const yearlyTotals = useMemo(() => {
-    let ord = 0;
-    let spec = 0;
-    let inv = 0;
-    let comm = 0;
-    let muslim = 0;
-    let tot = 0;
+  // Compute yearly/period totals for selected scope
+  const periodTotals = useMemo(() => {
+    const totals: Record<ZimcoRecordFieldKey, number> & { total: number } = {
+      ordinarySavings: 0,
+      specialSavings: 0,
+      investment: 0,
+      muslimCommunity: 0,
+      loanReimbursement: 0,
+      total: 0,
+    };
 
     displayRecords.forEach(r => {
-      ord += Number(r.ordinarySavings || 0);
-      spec += Number(r.specialSavings || 0);
-      inv += Number(r.investment || 0);
-      comm += Number(r.commodityPurchase || 0);
-      muslim += Number(r.muslimCommunity || 0);
-      tot += Number(r.total || 0);
+      totals.ordinarySavings += Number(r.ordinarySavings || 0);
+      totals.specialSavings += Number(r.specialSavings || 0);
+      totals.investment += Number(r.investment || 0);
+      totals.muslimCommunity += Number(r.muslimCommunity || 0);
+      totals.loanReimbursement += Number(r.loanReimbursement || 0);
+      totals.total += Number(r.total || 0);
     });
 
-    return { ord, spec, inv, comm, muslim, tot };
+    return totals;
   }, [displayRecords]);
+
+  // Show only accounts with current balance > 0 OR period activity > 0
+  const visibleAccounts = useMemo(
+    () => getVisibleMemberAccounts(memberData, periodTotals),
+    [memberData, periodTotals]
+  );
+
+  const getBreakdownGridClass = (count: number) => {
+    if (count <= 2) return 'grid-cols-1 sm:grid-cols-2';
+    if (count === 3) return 'grid-cols-1 sm:grid-cols-3';
+    if (count === 4) return 'grid-cols-2 sm:grid-cols-4';
+    if (count === 5) return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5';
+    return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-6';
+  };
 
   return (
     <div className="mt-2 space-y-4">
@@ -163,10 +181,15 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
               {displayRecords.length} contribution cycles recorded
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-            <span className="text-on-surface-variant">Ordinary: <strong className="text-on-surface">₦{yearlyTotals.ord.toLocaleString()}</strong></span>
-            <span className="text-on-surface-variant">Special: <strong className="text-on-surface">₦{yearlyTotals.spec.toLocaleString()}</strong></span>
-            <span className="text-on-surface-variant">Total: <strong className="text-primary font-bold">₦{yearlyTotals.tot.toLocaleString()}</strong></span>
+          <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums text-xs">
+            {visibleAccounts.map(acc => (
+              <span key={acc.key} className="text-on-surface-variant">
+                {acc.code}: <strong className="text-on-surface">₦{periodTotals[acc.recordField].toLocaleString()}</strong>
+              </span>
+            ))}
+            <span className="text-on-surface-variant">
+              Total: <strong className="text-[#059669] font-bold">₦{periodTotals.total.toLocaleString()}</strong>
+            </span>
           </div>
         </div>
       )}
@@ -177,10 +200,15 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
             <thead>
               <tr className="border-b border-outline-variant/40">
                 <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider px-3">Month / Cycle</th>
-                <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-right px-3">Ordinary Savings</th>
-                <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-right px-3">Special Savings</th>
-                <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-right px-3">Investment / Other</th>
-                <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-right px-3">Total Deducted</th>
+                {visibleAccounts.map(acc => (
+                  <th
+                    key={acc.key}
+                    className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-right px-3 whitespace-nowrap"
+                  >
+                    {acc.label}
+                  </th>
+                ))}
+                <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-right px-3 whitespace-nowrap">Total Deducted</th>
                 <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-center px-3">Status</th>
                 <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-center px-3">Slip</th>
                 <th className="pb-3 font-bold text-on-surface-variant text-[10px] sm:text-xs uppercase tracking-wider text-center px-2">Details</th>
@@ -189,7 +217,6 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
             <tbody className="divide-y divide-outline-variant/20 text-xs sm:text-sm">
               {displayRecords.map((mRecord, mIdx) => {
                 const isExpanded = expandedMonthKey === mRecord.id;
-                const otherSavings = (mRecord.investment || 0) + (mRecord.commodityPurchase || 0) + (mRecord.muslimCommunity || 0) + (mRecord.loanReimbursement || 0);
 
                 return (
                   <React.Fragment key={mRecord.id || `month-${mIdx}`}>
@@ -202,11 +229,11 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
                       {/* Month Column with Ascending Step Number */}
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#059669] font-mono font-bold text-xs flex items-center justify-center shrink-0">
                             {mIdx + 1}
                           </div>
                           <div>
-                            <span className="font-bold text-on-surface block group-hover:text-primary transition-colors">
+                            <span className="font-bold text-on-surface block group-hover:text-[#059669] transition-colors">
                               {mRecord.month}
                             </span>
                             <span className="text-[10px] text-on-surface-variant">
@@ -216,30 +243,30 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
                         </div>
                       </td>
 
-                      {/* Ordinary Savings */}
-                      <td className="py-3.5 px-3 font-mono font-bold text-on-surface text-right whitespace-nowrap">
-                        ₦{Number(mRecord.ordinarySavings || 0).toLocaleString()}
-                      </td>
-
-                      {/* Special Savings */}
-                      <td className="py-3.5 px-3 font-mono text-on-surface-variant text-right whitespace-nowrap">
-                        ₦{Number(mRecord.specialSavings || 0).toLocaleString()}
-                      </td>
-
-                      {/* Investment & Other Accounts */}
-                      <td className="py-3.5 px-3 font-mono text-on-surface-variant text-right whitespace-nowrap">
-                        ₦{Number(otherSavings).toLocaleString()}
-                      </td>
+                      {/* Dynamic Active Account Columns */}
+                      {visibleAccounts.map((acc, accIdx) => {
+                        const val = Number(mRecord[acc.recordField] || 0);
+                        return (
+                          <td
+                            key={acc.key}
+                            className={`py-3.5 px-3 font-mono tabular-nums text-right whitespace-nowrap ${
+                              accIdx === 0 ? 'font-bold text-[#0F172A]' : 'text-on-surface-variant'
+                            }`}
+                          >
+                            ₦{val.toLocaleString()}
+                          </td>
+                        );
+                      })}
 
                       {/* Total Deducted in this Month */}
-                      <td className="py-3.5 px-3 font-mono font-extrabold text-primary text-right whitespace-nowrap">
+                      <td className="py-3.5 px-3 font-mono tabular-nums font-extrabold text-[#059669] text-right whitespace-nowrap">
                         ₦{Number(mRecord.total || 0).toLocaleString()}
                       </td>
 
                       {/* Clearance Status */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-container text-on-primary-container border border-primary/20">
-                          <CheckCircle2 size={11} className="text-primary" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5]">
+                          <CheckCircle2 size={11} className="text-[#059669]" />
                           <span>{mRecord.status || 'Verified'}</span>
                         </span>
                       </td>
@@ -249,7 +276,7 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
                         <button
                           type="button"
                           onClick={() => onViewSlip && onViewSlip(mRecord)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary border border-outline-variant/50 text-[11px] font-bold transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-[#059669] border border-[#E5E9E7] text-[11px] font-bold transition cursor-pointer"
                           title="View Official Monthly Deduction Advice Slip"
                         >
                           <FileText size={12} />
@@ -268,10 +295,10 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
                     {/* Expandable Itemized Ledger Breakdown */}
                     {isExpanded && (
                       <tr className="bg-surface-container-low/40">
-                        <td colSpan={8} className="p-4 sm:p-5">
+                        <td colSpan={visibleAccounts.length + 5} className="p-4 sm:p-5">
                           <div className="space-y-3">
                             <div className="flex items-center justify-between border-b border-outline-variant/30 pb-2">
-                              <span className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                              <span className="text-xs font-bold text-[#0F172A] uppercase tracking-wider">
                                 Itemized Deductions for {mRecord.month}
                               </span>
                               <div className="flex items-center gap-2">
@@ -281,7 +308,7 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
                                     e.stopPropagation();
                                     onViewSlip && onViewSlip(mRecord);
                                   }}
-                                  className="text-xs text-primary font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                  className="text-xs text-[#059669] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <Printer size={12} />
                                   <span>Print Month Slip</span>
@@ -289,40 +316,18 @@ export const MonthlySavingsPassbookTable: React.FC<MonthlySavingsPassbookTablePr
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 sm:gap-3">
-                              <div className="bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/40">
-                                <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Ordinary Savings</span>
-                                <span className="font-mono font-bold text-on-surface text-xs sm:text-sm">
-                                  ₦{Number(mRecord.ordinarySavings || 0).toLocaleString()}
-                                </span>
-                              </div>
-                              <div className="bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/40">
-                                <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Special Savings</span>
-                                <span className="font-mono font-bold text-on-surface text-xs sm:text-sm">
-                                  ₦{Number(mRecord.specialSavings || 0).toLocaleString()}
-                                </span>
-                              </div>
-                              <div className="bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/40">
-                                <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Investment Account</span>
-                                <span className="font-mono font-bold text-on-surface text-xs sm:text-sm">
-                                  ₦{Number(mRecord.investment || 0).toLocaleString()}
-                                </span>
-                              </div>
-                              <div className="bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/40">
-                                <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Commodity Account</span>
-                                <span className="font-mono font-bold text-on-surface text-xs sm:text-sm">
-                                  ₦{Number(mRecord.commodityPurchase || 0).toLocaleString()}
-                                </span>
-                              </div>
-                              <div className="bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/40">
-                                <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Muslim Community</span>
-                                <span className="font-mono font-bold text-on-surface text-xs sm:text-sm">
-                                  ₦{Number(mRecord.muslimCommunity || 0).toLocaleString()}
-                                </span>
-                              </div>
-                              <div className="bg-primary/10 p-3 rounded-xl border border-primary/20">
-                                <span className="text-[10px] font-bold text-primary uppercase block">Month Total</span>
-                                <span className="font-mono font-bold text-primary text-xs sm:text-sm">
+                            <div className={`grid gap-2 sm:gap-3 ${getBreakdownGridClass(visibleAccounts.length + 1)}`}>
+                              {visibleAccounts.map(acc => (
+                                <div key={acc.key} className="bg-white p-3 rounded-xl border border-[#E5E9E7]">
+                                  <span className="text-[10px] font-bold text-[#64748B] uppercase block">{acc.label}</span>
+                                  <span className="font-mono tabular-nums font-bold text-[#0F172A] text-xs sm:text-sm">
+                                    ₦{Number(mRecord[acc.recordField] || 0).toLocaleString()}
+                                  </span>
+                                </div>
+                              ))}
+                              <div className="bg-[#ECFDF5] p-3 rounded-xl border border-[#D1FAE5]">
+                                <span className="text-[10px] font-bold text-[#059669] uppercase block">Month Total</span>
+                                <span className="font-mono tabular-nums font-bold text-[#0F172A] text-xs sm:text-sm">
                                   ₦{Number(mRecord.total || 0).toLocaleString()}
                                 </span>
                               </div>
