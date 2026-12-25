@@ -17,18 +17,17 @@ import { apiClient } from '../../lib/apiClient';
 import MemberSearch, { MemberSearchItem } from './MemberSearch';
 
 interface EditDeductionsViewProps {
-  isLoading?: boolean;
   members: MemberSearchItem[];
   selectedMemberId: string | null;
   onSelectMember: (memberId: string) => void;
   onMemberUpdated?: (updatedMember: MemberSearchItem) => void;
+  isLoading?: boolean;
 }
 
 interface AccountValues {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   muslimCommunity: number;
 }
@@ -37,7 +36,6 @@ const ACCOUNT_LABELS: Record<keyof AccountValues, string> = {
   ordinarySavings: 'Ordinary Savings',
   specialSavings: 'Special Savings',
   investment: 'Investment',
-  commodityPurchase: 'Commodity Purchase',
   loanReimbursement: 'Loan Reimbursement',
   muslimCommunity: 'Muslim Community',
 };
@@ -51,6 +49,7 @@ export default function EditDeductionsView({
   selectedMemberId,
   onSelectMember,
   onMemberUpdated,
+  isLoading = false,
 }: EditDeductionsViewProps) {
   // Selected month state
   const [selectedMonth, setSelectedMonth] = useState<string>('');
@@ -60,7 +59,6 @@ export default function EditDeductionsView({
     ordinarySavings: 0,
     specialSavings: 0,
     investment: 0,
-    commodityPurchase: 0,
     loanReimbursement: 0,
     muslimCommunity: 0,
   });
@@ -70,7 +68,6 @@ export default function EditDeductionsView({
     ordinarySavings: 0,
     specialSavings: 0,
     investment: 0,
-    commodityPurchase: 0,
     loanReimbursement: 0,
     muslimCommunity: 0,
   });
@@ -105,7 +102,6 @@ export default function EditDeductionsView({
         ordinarySavings: bk.ordinarySavings || selectedMember.ordinarySavings || 0,
         specialSavings: bk.specialSavings || selectedMember.specialSavings || 0,
         investment: bk.investment || selectedMember.investment || 0,
-        commodityPurchase: bk.commodityPurchase || selectedMember.commodityPurchase || 0,
         loanReimbursement: bk.loanReimbursement || 0,
         muslimCommunity: bk.muslimCommunity || selectedMember.muslimCommunity || 0,
         total: bk.total || selectedMember.lastDeductionAmount || 0,
@@ -138,7 +134,6 @@ export default function EditDeductionsView({
         ordinarySavings: 0,
         specialSavings: 0,
         investment: 0,
-        commodityPurchase: 0,
         loanReimbursement: 0,
         muslimCommunity: 0,
       };
@@ -156,7 +151,6 @@ export default function EditDeductionsView({
         ordinarySavings: Number(currentRecord.ordinarySavings || 0),
         specialSavings: Number(currentRecord.specialSavings || 0),
         investment: Number(currentRecord.investment || 0),
-        commodityPurchase: Number(currentRecord.commodityPurchase || 0),
         loanReimbursement: Number(currentRecord.loanReimbursement || 0),
         muslimCommunity: Number(currentRecord.muslimCommunity || 0),
       };
@@ -185,7 +179,6 @@ export default function EditDeductionsView({
       (Number(amounts.ordinarySavings) || 0) +
       (Number(amounts.specialSavings) || 0) +
       (Number(amounts.investment) || 0) +
-      (Number(amounts.commodityPurchase) || 0) +
       (Number(amounts.loanReimbursement) || 0) +
       (Number(amounts.muslimCommunity) || 0)
     );
@@ -197,7 +190,6 @@ export default function EditDeductionsView({
       (Number(originalAmounts.ordinarySavings) || 0) +
       (Number(originalAmounts.specialSavings) || 0) +
       (Number(originalAmounts.investment) || 0) +
-      (Number(originalAmounts.commodityPurchase) || 0) +
       (Number(originalAmounts.loanReimbursement) || 0) +
       (Number(originalAmounts.muslimCommunity) || 0)
     );
@@ -271,7 +263,6 @@ export default function EditDeductionsView({
         ordinarySavings: amounts.ordinarySavings,
         specialSavings: amounts.specialSavings,
         investment: amounts.investment,
-        commodityPurchase: amounts.commodityPurchase,
         loanReimbursement: amounts.loanReimbursement,
         muslimCommunity: amounts.muslimCommunity,
         total: currentTotal,
@@ -290,73 +281,68 @@ export default function EditDeductionsView({
       const diffOrd = roundCurrency((amounts.ordinarySavings || 0) - (originalAmounts.ordinarySavings || 0));
       const diffSpec = roundCurrency((amounts.specialSavings || 0) - (originalAmounts.specialSavings || 0));
       const diffInv = roundCurrency((amounts.investment || 0) - (originalAmounts.investment || 0));
-      const diffComm = roundCurrency((amounts.commodityPurchase || 0) - (originalAmounts.commodityPurchase || 0));
       const diffMuslim = roundCurrency((amounts.muslimCommunity || 0) - (originalAmounts.muslimCommunity || 0));
       const diffLoan = roundCurrency((amounts.loanReimbursement || 0) - (originalAmounts.loanReimbursement || 0));
 
       const currentOrd = Number(selectedMember.ordinarySavings || 0);
       const currentSpec = Number(selectedMember.specialSavings || 0);
       const currentInv = Number(selectedMember.investment || selectedMember.investmentAmount || 0);
-      const currentComm = Number(selectedMember.commodityPurchase || selectedMember.commoditySavings || 0);
       const currentMuslim = Number(selectedMember.muslimCommunity || selectedMember.muslimCommunitySavings || 0);
       const currentOutstandingLoans = Number(selectedMember.outstandingLoans || selectedMember.loanBalance || 0);
 
       const newOrd = roundCurrency(Math.max(0, currentOrd + diffOrd));
       const newSpec = roundCurrency(Math.max(0, currentSpec + diffSpec));
       const newInv = roundCurrency(Math.max(0, currentInv + diffInv));
-      const newComm = roundCurrency(Math.max(0, currentComm + diffComm));
       const newMuslim = roundCurrency(Math.max(0, currentMuslim + diffMuslim));
       const newOutstandingLoans = roundCurrency(Math.max(0, currentOutstandingLoans - diffLoan));
 
-        // 1. Persist deduction edit directly to PostgreSQL (atomically updates DeductionRecord + SavingsBalance + AuditLog)
-        const targetRecord = recordIndex >= 0 ? existingList[recordIndex] : null;
-        const dbRecordId = targetRecord && !isNaN(Number(targetRecord.id)) ? Number(targetRecord.id) : null;
+      // 1. Append correction transaction & persist member balances via apiClient
+      const existingTransactions = Array.isArray((selectedMember as any).transactions)
+        ? [...(selectedMember as any).transactions]
+        : [];
+      const correctionTx = {
+        id: `TX-CORR-${Date.now()}`,
+        date: formattedDate,
+        description: `Correction for ${selectedMonth}: ${correctionReason.trim()}`,
+        amount: `₦${Math.abs(totalDifference).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        account: 'Bursary Correction',
+        type: totalDifference >= 0 ? 'credit' : 'debit',
+        category: 'adjustment',
+        staffName: staffName,
+        reason: correctionReason.trim(),
+        month: selectedMonth,
+        difference: totalDifference,
+        createdAt: nowIso,
+        timestamp: nowIso,
+      };
 
-        if (dbRecordId) {
-          await apiClient.bursary.editDeductionRecord(dbRecordId, {
-            ordinary_savings_allocated: Number(amounts.ordinarySavings || 0),
-            special_savings_allocated: Number(amounts.specialSavings || 0),
-            investment_allocated: Number(amounts.investment || 0),
-            commodity_purchase_deduction: Number(amounts.commodityPurchase || 0),
-            muslim_community_allocated: Number(amounts.muslimCommunity || 0),
-            loan_repayment_deduction: Number(amounts.loanReimbursement || 0),
-            edit_reason: correctionReason.trim(),
-          });
-        } else {
-          await apiClient.bursary.pushBulkDeductions(
-            [
-              {
-                id: targetDocId,
-                data: {
-                  ordinarySavings: Number(amounts.ordinarySavings || 0),
-                  specialSavings: Number(amounts.specialSavings || 0),
-                  investment: Number(amounts.investment || 0),
-                  commodityPurchase: Number(amounts.commodityPurchase || 0),
-                  muslimCommunity: Number(amounts.muslimCommunity || 0),
-                  loanReimbursement: Number(amounts.loanReimbursement || 0),
-                },
-              },
-            ],
-            selectedMonth
-          );
-        }
+      const memberUpdatePayload: any = {
+        monthlySavingsRecords: existingList,
+        ordinarySavings: newOrd,
+        specialSavings: newSpec,
+        investment: newInv,
+        investmentAmount: newInv,
+        muslimCommunity: newMuslim,
+        muslimCommunitySavings: newMuslim,
+        muslimSavings: newMuslim,
+        outstandingLoans: newOutstandingLoans,
+        transactions: [correctionTx, ...existingTransactions],
+        lastCorrectionDate: nowIso,
+        lastCorrectionReason: correctionReason.trim(),
+        lastCorrectionStaff: staffName,
+      };
 
-        const memberUpdatePayload: any = {
-          monthlySavingsRecords: existingList,
-          ordinarySavings: newOrd,
-          specialSavings: newSpec,
-          investment: newInv,
-          investmentAmount: newInv,
-          commodityPurchase: newComm,
-          commoditySavings: newComm,
-          muslimCommunity: newMuslim,
-          muslimCommunitySavings: newMuslim,
-          muslimSavings: newMuslim,
-          outstandingLoans: newOutstandingLoans,
-          lastCorrectionDate: nowIso,
-          lastCorrectionReason: correctionReason.trim(),
-          lastCorrectionStaff: staffName,
-        };
+      await apiClient.members.upsert(targetDocId, memberUpdatePayload);
+      await apiClient.audit.log({
+        action: 'Bursary Deduction Correction',
+        actor: staffName,
+        targetId: targetDocId,
+        month: selectedMonth,
+        reason: correctionReason.trim(),
+        difference: totalDifference,
+        timestamp: nowIso,
+      }).catch(() => {});
+
       // Update local state
       const updatedMemberRecord = {
         ...selectedMember,
@@ -384,14 +370,29 @@ export default function EditDeductionsView({
   // VIEW 1: HERO SEARCH EMPTY STATE (When no member is selected)
   // Matching Member Account Lookup Design Approach exactly
   // =========================================================================
+  if (isLoading && members.length === 0) {
+    return (
+      <div className="min-h-[360px] flex flex-col items-center justify-center py-6 px-4">
+        <div className="max-w-xl w-full bg-white border border-slate-200/90 rounded-2xl p-8 shadow-xs space-y-5 animate-pulse">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-200" />
+          <div className="space-y-2 text-center">
+            <div className="h-5 w-44 bg-slate-200 rounded mx-auto" />
+            <div className="h-3.5 w-64 bg-slate-100 rounded mx-auto" />
+          </div>
+          <div className="h-11 w-full bg-slate-100 rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
   if (!selectedMember) {
     return (
       <div className="min-h-[360px] flex flex-col items-center justify-center py-6 px-4">
         <div className="max-w-xl w-full text-center space-y-4">
           
           {/* Hero Icon Badge */}
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shadow-xs">
-            <FileEdit className="w-6 h-6 text-emerald-800" />
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-[#ECFDF5] border border-[#D1FAE5] flex items-center justify-center shadow-xs">
+            <FileEdit className="w-6 h-6 text-[#059669]" />
           </div>
 
           {/* Title & Subtitle */}
@@ -418,11 +419,11 @@ export default function EditDeductionsView({
           {/* Quick Info Badges */}
           <div className="pt-1 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-500">
             <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 flex items-center gap-1.5">
-              <Users size={13} className="text-emerald-700" />
-              <span><strong>{members.length}</strong> Members</span>
+              <Users size={13} className="text-[#15803D]" />
+              <span><strong className="font-mono tabular-nums">{members.length}</strong> Members</span>
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-900 flex items-center gap-1.5 font-medium">
-              <RotateCcw size={13} className="text-emerald-700" />
+            <span className="px-2.5 py-1 rounded-lg bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] flex items-center gap-1.5 font-medium">
+              <RotateCcw size={13} className="text-[#059669]" />
               <span>Bursary Payroll Correction</span>
             </span>
           </div>
@@ -472,7 +473,7 @@ export default function EditDeductionsView({
         {/* Member Profile Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#0d3b2c] text-white flex items-center justify-center font-serif text-xl font-bold border border-emerald-900 shrink-0 shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#062C22] text-white flex items-center justify-center font-serif text-xl font-bold border border-[#059669] shrink-0 shadow-xs">
               {(selectedMember.fullName || selectedMember.name || 'M')
                 .split(' ')
                 .map(n => n[0])
@@ -486,13 +487,13 @@ export default function EditDeductionsView({
                 <h2 className="font-serif text-2xl font-bold text-slate-900 tracking-tight">
                   {selectedMember.fullName || selectedMember.name}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono text-xs font-bold border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-md bg-[#ECFDF5] text-[#059669] font-mono text-xs font-bold border border-[#D1FAE5]">
                   {selectedMember.id}
                 </span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
                   memberStatus === 'inactive'
                     ? 'bg-slate-100 text-slate-600 border border-slate-200'
-                    : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    : 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]'
                 }`}>
                   {memberStatus === 'inactive' ? 'Inactive' : 'Active'}
                 </span>
@@ -511,15 +512,15 @@ export default function EditDeductionsView({
 
       {/* Save Success Message Alert */}
       {saveSuccessMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-5 py-4 rounded-2xl flex items-center justify-between gap-4 animate-in fade-in duration-200">
+        <div className="bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] px-5 py-4 rounded-2xl flex items-center justify-between gap-4 animate-in fade-in duration-200">
           <div className="flex items-center gap-3">
-            <CheckCircle2 size={20} className="text-emerald-700 shrink-0" />
+            <CheckCircle2 size={20} className="text-[#15803D] shrink-0" />
             <span className="text-sm font-semibold">{saveSuccessMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setSaveSuccessMessage(null)}
-            className="text-xs font-bold text-emerald-800 hover:text-emerald-950 px-2 py-1 rounded-lg cursor-pointer"
+            className="text-xs font-bold text-[#15803D] hover:text-[#059669] px-2 py-1 rounded-lg cursor-pointer"
           >
             Dismiss
           </button>
@@ -552,7 +553,7 @@ export default function EditDeductionsView({
                     onClick={() => setSelectedMonth(mName)}
                     className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
                       isSelected
-                        ? 'bg-emerald-700 text-white shadow-xs'
+                        ? 'bg-[#059669] text-white shadow-xs'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
@@ -587,7 +588,7 @@ export default function EditDeductionsView({
                           {ACCOUNT_LABELS[field]}
                         </label>
                         {isModified && (
-                          <span className="text-[11px] font-semibold text-emerald-700">
+                          <span className="text-[11px] font-semibold text-[#059669]">
                             Changed from ₦{origVal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                           </span>
                         )}
@@ -605,7 +606,7 @@ export default function EditDeductionsView({
                           onChange={(e) => handleAmountChange(field, e.target.value)}
                           className={`w-full h-10 pl-7 pr-3 text-xs sm:text-sm font-semibold rounded-lg border outline-none transition-all ${
                             isModified
-                              ? 'border-emerald-600 bg-emerald-50/20 text-emerald-950 focus:ring-2 focus:ring-emerald-600/10'
+                              ? 'border-[#059669] bg-[#ECFDF5] text-[#0F172A] focus:ring-2 focus:ring-[#059669]/20'
                               : 'border-slate-200 bg-white text-slate-900 focus:border-slate-400'
                           }`}
                         />
@@ -637,7 +638,7 @@ export default function EditDeductionsView({
                   onClick={() => setIsReviewing(true)}
                   className={`px-6 py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
                     hasChanges
-                      ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs cursor-pointer'
+                      ? 'bg-[#059669] hover:bg-[#047857] text-white shadow-xs cursor-pointer'
                       : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                   }`}
                 >
@@ -676,7 +677,7 @@ export default function EditDeductionsView({
                             ₦{ch.newVal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                           </td>
                           <td className={`px-4 py-3 text-right font-mono font-bold ${
-                            ch.diff >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                            ch.diff >= 0 ? 'text-[#059669]' : 'text-rose-700'
                           }`}>
                             {ch.diff >= 0 ? `+₦${ch.diff.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : `-₦${Math.abs(ch.diff).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                           </td>
@@ -691,7 +692,7 @@ export default function EditDeductionsView({
                           ₦{currentTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
                         <td className={`px-4 py-3 text-right font-mono ${
-                          totalDifference >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                          totalDifference >= 0 ? 'text-[#059669]' : 'text-rose-700'
                         }`}>
                           {totalDifference >= 0 ? `+₦${totalDifference.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : `-₦${Math.abs(totalDifference).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                         </td>
@@ -710,7 +711,7 @@ export default function EditDeductionsView({
                     value={correctionReason}
                     onChange={(e) => setCorrectionReason(e.target.value)}
                     placeholder="Enter reason for correction..."
-                    className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 outline-none focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/20"
                   />
                 </div>
               </div>
@@ -733,7 +734,7 @@ export default function EditDeductionsView({
                   className={`px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
                     isSaving || !correctionReason.trim()
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs cursor-pointer'
+                      : 'bg-[#059669] hover:bg-[#047857] text-white shadow-xs cursor-pointer'
                   }`}
                 >
                   {isSaving ? (

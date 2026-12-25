@@ -1,34 +1,33 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
-import {
-  FileSpreadsheet,
+import { 
+  FileSpreadsheet, 
   FileEdit,
-  Search,
-  X,
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  ArrowRight,
+  Search, 
+  X, 
+  AlertTriangle, 
+  CheckCircle2, 
+  Info, 
+  ArrowRight, 
   Database,
   AlertOctagon,
   Wand2,
   CheckCheck,
-  UserCircle,
+  UserCircle
 } from 'lucide-react';
 import StaffProfile from './StaffProfile';
 import { motion, AnimatePresence } from 'motion/react';
 import { apiClient } from '../../lib/apiClient';
-import {
-  parseSpreadsheetBuffer,
-  normalizeRawRows,
+import { 
+  parseSpreadsheetBuffer, 
   extractFirstName,
   matchMemberForImport,
   deriveDefaultPassword,
   roundCurrency,
-  ParsedRawSheet,
+  ParsedRawSheet, 
   NormalizedDeductionRecord,
-  DataQualityFlag,
+  DataQualityFlag
 } from '../../lib/deductionNormalizer';
 import { triggerDeductionNotification } from '../../lib/notificationService';
 import NewMembersCredentialModal, { NewMemberCredential } from '../../components/NewMembersCredentialModal';
@@ -47,7 +46,6 @@ interface DeductionRecord {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   muslimCommunity?: number;
   total: number;
@@ -58,7 +56,6 @@ interface DeductionRecord {
     ordinarySavings: number;
     specialSavings: number;
     investment: number;
-    commodityPurchase: number;
     loanReimbursement: number;
     muslimCommunity?: number;
   };
@@ -74,9 +71,7 @@ export default function BursaryDashboard() {
   const location = useLocation();
 
   // Custom sidebar active tab state (search-first dashboard, edit-deductions, and profile)
-  const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'edit-deductions' | 'import' | 'members' | 'settings' | 'profile'
-  >('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'edit-deductions' | 'import' | 'members' | 'settings' | 'profile'>('dashboard');
 
   useEffect(() => {
     const path = location.pathname.toLowerCase();
@@ -86,8 +81,6 @@ export default function BursaryDashboard() {
       setActiveTab('edit-deductions');
     } else if (path.includes('/members') || path.includes('/records')) {
       setActiveTab('members');
-    } else if (path.includes('/profile')) {
-      setActiveTab('profile');
     } else {
       setActiveTab('dashboard');
     }
@@ -98,82 +91,78 @@ export default function BursaryDashboard() {
       case 'import':
         return {
           title: 'Import',
-          subtitle: 'Upload, map, and process monthly society payroll deduction workbooks',
+          subtitle: 'Upload, map, and process monthly society payroll deduction workbooks'
         };
       case 'edit-deductions':
         return {
           title: 'Edit deductions',
-          subtitle: 'Review, modify, and balance itemized cooperator deductions',
+          subtitle: 'Review, modify, and balance itemized cooperator deductions'
         };
       case 'members':
         return {
           title: 'Member Records',
-          subtitle: 'Society cooperator roster, account totals, and itemized account ledgers',
+          subtitle: 'Society cooperator roster, account totals, and itemized account ledgers'
         };
       case 'profile':
         return {
           title: 'My Profile',
-          subtitle: 'Manage your staff identity, security credentials, and portal permissions',
+          subtitle: 'Manage your staff identity, security credentials, and portal permissions'
         };
       case 'dashboard':
       default:
         return {
           title: 'Member account lookup',
-          subtitle:
-            'Search cooperator ledgers, inspect monthly savings passbooks, commodity purchases, and loan balances',
+          subtitle: 'Search cooperator ledgers, inspect monthly savings passbooks, and loan balances'
         };
     }
   }, [activeTab]);
 
-  const customNavItems = useMemo(
-    () => [
-      {
-        label: 'Member account lookup',
-        icon: <Search className="w-5 h-5 shrink-0" />,
-        active: activeTab === 'dashboard',
-        onClick: () => {
-          setActiveTab('dashboard');
-          navigate('/admin/bursary');
-        },
-      },
-      {
-        label: 'Import',
-        icon: <FileSpreadsheet className="w-5 h-5 shrink-0" />,
-        active: activeTab === 'import',
-        onClick: () => {
-          setActiveTab('import');
-          navigate('/admin/bursary/import');
-        },
-      },
-      {
-        label: 'Edit deductions',
-        icon: <FileEdit className="w-5 h-5 shrink-0" />,
-        active: activeTab === 'edit-deductions',
-        onClick: () => {
-          setActiveTab('edit-deductions');
-          navigate('/admin/bursary/deductions');
-        },
-      },
-      {
-        label: 'Member Records',
-        icon: <Database className="w-5 h-5 shrink-0" />,
-        active: activeTab === 'members',
-        onClick: () => {
-          setActiveTab('members');
-          navigate('/admin/bursary/members');
-        },
-      },
-      {
-        label: 'My Profile',
-        icon: <UserCircle className="w-5 h-5 shrink-0" />,
-        active: activeTab === 'profile',
-        onClick: () => {
-          setActiveTab('profile');
-        },
-      },
-    ],
-    [activeTab, navigate]
-  );
+  const customNavItems = useMemo(() => [
+    {
+      label: 'Member account lookup',
+      icon: <Search className="w-5 h-5 shrink-0" />,
+      active: activeTab === 'dashboard',
+      onClick: () => {
+        setActiveTab('dashboard');
+        navigate('/admin/bursary');
+      }
+    },
+    {
+      label: 'Import',
+      icon: <FileSpreadsheet className="w-5 h-5 shrink-0" />,
+      active: activeTab === 'import',
+      onClick: () => {
+        setActiveTab('import');
+        navigate('/admin/bursary/import');
+      }
+    },
+    {
+      label: 'Edit deductions',
+      icon: <FileEdit className="w-5 h-5 shrink-0" />,
+      active: activeTab === 'edit-deductions',
+      onClick: () => {
+        setActiveTab('edit-deductions');
+        navigate('/admin/bursary/deductions');
+      }
+    },
+    {
+      label: 'Member Records',
+      icon: <Database className="w-5 h-5 shrink-0" />,
+      active: activeTab === 'members',
+      onClick: () => {
+        setActiveTab('members');
+        navigate('/admin/bursary/members');
+      }
+    },
+    {
+      label: 'My Profile',
+      icon: <UserCircle className="w-5 h-5 shrink-0" />,
+      active: activeTab === 'profile',
+      onClick: () => {
+        setActiveTab('profile');
+      }
+    }
+  ], [activeTab, navigate]);
 
   // Stepper state (1: Upload & Map, 2: Review & Verify, 3: Confirm & Push)
   const [payrollStep, setPayrollStep] = useState<1 | 2 | 3>(1);
@@ -192,18 +181,8 @@ export default function BursaryDashboard() {
   const [isMonthConfirmed, setIsMonthConfirmed] = useState<boolean>(false);
 
   const MONTHS = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
   ];
   const targetMonthName = `${MONTHS[importMonth - 1] || 'June'} ${importYear}`;
 
@@ -222,14 +201,8 @@ export default function BursaryDashboard() {
 
   // Push to members dashboards state
   const [pushStatus, setPushStatus] = useState<'idle' | 'pushing' | 'success' | 'error'>('idle');
-  const [filePushStatusMap, setFilePushStatusMap] = useState<
-    Record<string, 'idle' | 'pushing' | 'success' | 'error'>
-  >({});
   const [pushProgress, setPushProgress] = useState(0);
-  const [toastNotification, setToastNotification] = useState<{
-    message: string;
-    type: 'success' | 'warning' | 'error' | 'info';
-  } | null>(null);
+  const [toastNotification, setToastNotification] = useState<{message: string; type: 'success' | 'warning' | 'error' | 'info'} | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     title: string;
     message: string;
@@ -247,7 +220,7 @@ export default function BursaryDashboard() {
     }
   });
 
-  // Latest saved month derived directly from saved records
+  // Latest saved month derived directly from saved records (no cycle wording)
   const latestMonthSaved = useMemo(() => {
     if (importBatches && importBatches.length > 0) {
       const sortedBatches = [...importBatches].sort((a, b) => {
@@ -288,7 +261,7 @@ export default function BursaryDashboard() {
   const [showNewMembersModal, setShowNewMembersModal] = useState(false);
   const [showErrorResolutionModal, setShowErrorResolutionModal] = useState(false);
 
-  // Settings state (thresholds and alerts only)
+  // Settings state (thresholds and alerts only, no cycle lock)
   const [ordinarySavingsCeiling, setOrdinarySavingsCeiling] = useState(250000);
   const [specialSavingsCeiling, setSpecialSavingsCeiling] = useState(150000);
   const [autoReconciliationTolerance, setAutoReconciliationTolerance] = useState(0);
@@ -297,203 +270,142 @@ export default function BursaryDashboard() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load registered members and deduction history directly from PostgreSQL
-  const reloadBursaryData = async () => {
-    setIsLoadingMembers(true);
-    try {
-      const [apiMembers, apiDeductions] = await Promise.all([
-        apiClient.members.list(),
-        apiClient.deductions.list().catch(() => []),
-      ]);
+  // Load registered members from apiClient on mount & listen for cross-tab updates
+  useEffect(() => {
+    let isMounted = true;
 
-      const deductionsByMember = new Map<string, any[]>();
-      const batchesByCycle = new Map<string, ImportBatchRecord>();
+    const fetchMembers = async () => {
+      setIsLoadingMembers(true);
+      try {
+        const storedMembers = await apiClient.members.list();
+        const memberMap = new Map<string, any>();
+        const seenNames = new Map<string, string>();
+        const seenEmails = new Map<string, string>();
 
-      (Array.isArray(apiDeductions) ? apiDeductions : []).forEach((d: any) => {
-        const memId = String(d.member_id || '').trim().toUpperCase();
-        const cycle = d.cycle_period || 'Current Cycle';
-        const formattedRec = {
-          id: String(d.id),
-          month: cycle,
-          monthName: cycle,
-          cycle,
-          date: d.created_at
-            ? new Date(d.created_at).toLocaleDateString('en-US', {
-                month: 'short',
-                day: '2-digit',
-                year: 'numeric',
-              })
-            : cycle,
-          ordinarySavings: Number(d.ordinary_savings_allocated || 0),
-          specialSavings: Number(d.special_savings_allocated || 0),
-          investment: Number(d.investment_allocated || 0),
-          commodityPurchase: Number(d.commodity_purchase_deduction || 0),
-          muslimCommunity: Number(d.muslim_community_allocated || 0),
-          loanReimbursement: Number(d.loan_repayment_deduction || 0),
-          total: Number(d.calculated_total || 0),
-          status: d.is_posted ? 'verified' : d.reconciliation_status || 'staged',
-          createdAt: d.created_at,
-        };
+        (Array.isArray(storedMembers) ? storedMembers : []).forEach((data) => {
+          if (data.isAlias) return;
+          const docId = data.docId || data.id;
+          if (data.isStaff || (data.role && data.role !== 'member') || String(docId).startsWith('STF-') || String(data.id || '').startsWith('STF-')) {
+            return;
+          }
 
-        if (memId) {
-          const list = deductionsByMember.get(memId) || [];
-          list.push(formattedRec);
-          deductionsByMember.set(memId, list);
-        }
+          const rawId = data.id || data.memberId || docId;
+          const canonicalKey = String(rawId).trim().toUpperCase();
+          if (!canonicalKey) return;
 
-        const existingBatch = batchesByCycle.get(cycle);
-        if (!existingBatch) {
-          batchesByCycle.set(cycle, {
-            batchId: `BATCH-${cycle.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}`,
-            month: new Date(d.created_at || Date.now()).getMonth() + 1,
-            year: new Date(d.created_at || Date.now()).getFullYear(),
-            monthName: cycle,
-            cycleMonth: cycle,
-            dateImported: d.created_at || new Date().toISOString(),
-            dateFormatted: formattedRec.date,
-            fileName: `PostgreSQL_Ledger_${cycle.replace(/\s+/g, '_')}.xlsx`,
-            totalRecords: 1,
-            matchedCount: 1,
-            newProvisionedCount: 0,
-            unmatchedCount: 0,
-            totalDeductionsAmount: formattedRec.total,
-            ordinarySavingsTotal: formattedRec.ordinarySavings,
-            specialSavingsTotal: formattedRec.specialSavings,
-            investmentTotal: formattedRec.investment,
-            commodityTotal: formattedRec.commodityPurchase,
-            loanTotal: formattedRec.loanReimbursement,
-            muslimCommunityTotal: formattedRec.muslimCommunity,
-            members: [
-              {
-                sn: 1,
-                id: memId,
-                name: memId,
-                ordinarySavings: formattedRec.ordinarySavings,
-                specialSavings: formattedRec.specialSavings,
-                investment: formattedRec.investment,
-                commodityPurchase: formattedRec.commodityPurchase,
-                loanReimbursement: formattedRec.loanReimbursement,
-                muslimCommunity: formattedRec.muslimCommunity,
-                total: formattedRec.total,
-                status: 'valid',
-                remark: '',
-                reconciled: true,
-                isUnmatched: false,
-              },
-            ],
-            unmatchedMembers: [],
-            createdAt: d.created_at || new Date().toISOString(),
-          });
-        } else {
-          existingBatch.totalRecords += 1;
-          existingBatch.matchedCount += 1;
-          existingBatch.totalDeductionsAmount = roundCurrency(
-            existingBatch.totalDeductionsAmount + formattedRec.total
-          );
-          existingBatch.ordinarySavingsTotal = roundCurrency(
-            existingBatch.ordinarySavingsTotal + formattedRec.ordinarySavings
-          );
-          existingBatch.specialSavingsTotal = roundCurrency(
-            existingBatch.specialSavingsTotal + formattedRec.specialSavings
-          );
-          existingBatch.investmentTotal = roundCurrency(
-            existingBatch.investmentTotal + formattedRec.investment
-          );
-          existingBatch.commodityTotal = roundCurrency(
-            existingBatch.commodityTotal + formattedRec.commodityPurchase
-          );
-          existingBatch.loanTotal = roundCurrency(
-            existingBatch.loanTotal + formattedRec.loanReimbursement
-          );
-          existingBatch.muslimCommunityTotal = roundCurrency(
-            existingBatch.muslimCommunityTotal + formattedRec.muslimCommunity
-          );
-          existingBatch.members?.push({
-            sn: (existingBatch.members?.length || 0) + 1,
-            id: memId,
-            name: memId,
-            ordinarySavings: formattedRec.ordinarySavings,
-            specialSavings: formattedRec.specialSavings,
-            investment: formattedRec.investment,
-            commodityPurchase: formattedRec.commodityPurchase,
-            loanReimbursement: formattedRec.loanReimbursement,
-            muslimCommunity: formattedRec.muslimCommunity,
-            total: formattedRec.total,
-            status: 'valid',
-            remark: '',
-            reconciled: true,
-            isUnmatched: false,
-          });
-        }
-      });
+          const isDocIdPureAlpha = /^[A-Za-z]+$/.test(String(docId)) && !String(docId).startsWith('ZIM-') && !String(docId).startsWith('STF-');
+          const normName = (data.fullName || data.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const normEmail = (data.email || '').toLowerCase().trim();
 
-      const nameLookup = new Map<string, string>();
-      const normalizedMembers = (Array.isArray(apiMembers) ? apiMembers : [])
-        .filter((m: any) => !m.isStaff && (m.role || 'member').toLowerCase() === 'member')
-        .map((m: any) => {
-          const canonicalId = String(m.id || m.memberId || '').trim().toUpperCase();
-          nameLookup.set(canonicalId, m.fullName || m.name || canonicalId);
-          const memberHistory = (deductionsByMember.get(canonicalId) || []).reverse();
-          const latestRec = memberHistory[memberHistory.length - 1];
-          return {
-            ...m,
-            docId: canonicalId,
-            id: canonicalId,
-            uid: canonicalId,
-            memberId: canonicalId,
-            monthlySavingsRecords: memberHistory,
-            lastDeductionAmount: latestRec ? latestRec.total : 0,
-            lastDeductionDate: latestRec ? latestRec.createdAt : m.createdAt,
-            lastDeductionBreakdown: latestRec || undefined,
+          if (normName && seenNames.has(normName) && isDocIdPureAlpha) return;
+          if (normEmail && seenEmails.has(normEmail) && isDocIdPureAlpha) return;
+
+          const isExactDocMatch = String(docId).toUpperCase() === canonicalKey;
+          const memberRecord = {
+            ...data,
+            docId,
+            id: data.id || docId,
+            uid: data.uid || docId,
+            memberId: data.memberId || data.id || docId,
           };
+
+          if (!memberMap.has(canonicalKey)) {
+            memberMap.set(canonicalKey, memberRecord);
+            if (normName) seenNames.set(normName, canonicalKey);
+            if (normEmail) seenEmails.set(normEmail, canonicalKey);
+          } else if (isExactDocMatch || String(data.id || '').startsWith('ZIM-')) {
+            memberMap.set(canonicalKey, memberRecord);
+          }
         });
 
-      const parseMemberSeq = (idStr: string): number => {
-        const matches = String(idStr || '').match(/\d+/g);
-        return matches && matches.length > 0 ? parseInt(matches[matches.length - 1], 10) : 999999;
-      };
-      normalizedMembers.sort((a: any, b: any) => {
-        const numA = parseMemberSeq(a.id);
-        const numB = parseMemberSeq(b.id);
-        return numA !== numB ? numA - numB : (a.fullName || '').localeCompare(b.fullName || '');
-      });
+        const parseMemberSeq = (idStr: string): number => {
+          if (!idStr) return 999999;
+          const matches = String(idStr).match(/\d+/g);
+          if (matches && matches.length > 0) {
+            const num = parseInt(matches[matches.length - 1], 10);
+            if (!isNaN(num) && num > 0) return num;
+          }
+          return 999999;
+        };
 
-      setRegisteredMembers(normalizedMembers);
+        const sortedRegisteredMembers = Array.from(memberMap.values()).sort((a, b) => {
+          const numA = parseMemberSeq(a.staffId || a.id || a.memberId);
+          const numB = parseMemberSeq(b.staffId || b.id || b.memberId);
+          if (numA !== numB) return numA - numB;
+          return (a.fullName || a.name || '').localeCompare(b.fullName || b.name || '');
+        });
 
-      const loadedBatches = Array.from(batchesByCycle.values()).map((batch) => ({
-        ...batch,
-        members: batch.members?.map((row) => ({
-          ...row,
-          name: nameLookup.get(row.id) || row.name,
-        })),
-      }));
-      loadedBatches.sort(
-        (a, b) =>
-          new Date(b.dateImported || b.createdAt || 0).getTime() -
-          new Date(a.dateImported || a.createdAt || 0).getTime()
-      );
-      if (loadedBatches.length > 0) {
-        setImportBatches(loadedBatches);
+        if (isMounted) {
+          setRegisteredMembers(sortedRegisteredMembers);
+        }
+      } catch (err) {
+        console.warn('Notice loading members in Bursary Dashboard:', err);
+        if (isMounted) {
+          setRegisteredMembers([]);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingMembers(false);
+        }
       }
-    } catch (err) {
-      console.warn('Notice loading Bursary data from PostgreSQL:', err);
-    } finally {
-      setIsLoadingMembers(false);
-    }
-  };
+    };
 
-  useEffect(() => {
-    reloadBursaryData();
+    fetchMembers();
 
     const handleStoreUpdate = (e: Event) => {
       const ce = e as CustomEvent<{ collection?: string }>;
-      if (!ce.detail?.collection || ce.detail.collection === 'members' || ce.detail.collection === 'deductions') {
-        reloadBursaryData();
+      if (!ce.detail?.collection || ce.detail.collection === 'members') {
+        fetchMembers();
       }
     };
+    const handleStorageUpdate = (e: StorageEvent) => {
+      if (!e.key || e.key === 'zimco_store_members' || e.key === 'zimco_all_members_register') {
+        fetchMembers();
+      }
+    };
+
     window.addEventListener('zimco:store-updated', handleStoreUpdate);
+    window.addEventListener('storage', handleStorageUpdate);
     return () => {
+      isMounted = false;
       window.removeEventListener('zimco:store-updated', handleStoreUpdate);
+      window.removeEventListener('storage', handleStorageUpdate);
+    };
+  }, []);
+
+  // Load past import batches history from localStorage cache on mount
+  useEffect(() => {
+    const fetchBatches = () => {
+      try {
+        const primaryRaw = localStorage.getItem('zimco_store_importBatches');
+        const historyRaw = localStorage.getItem('zimco_import_batches_history');
+        const primaryBatches: ImportBatchRecord[] = primaryRaw ? JSON.parse(primaryRaw) : [];
+        const historyBatches: ImportBatchRecord[] = historyRaw ? JSON.parse(historyRaw) : [];
+        const mergedMap = new Map<string, ImportBatchRecord>();
+        [...primaryBatches, ...historyBatches].forEach((b) => {
+          if (b?.batchId) mergedMap.set(b.batchId, b);
+        });
+        const loadedBatches = Array.from(mergedMap.values());
+        if (loadedBatches.length > 0) {
+          loadedBatches.sort((a, b) => new Date(b.dateImported || b.createdAt || 0).getTime() - new Date(a.dateImported || a.createdAt || 0).getTime());
+          setImportBatches(loadedBatches);
+        }
+      } catch (err) {
+        console.warn('Could not load importBatches, using cached batches:', err);
+      }
+    };
+    fetchBatches();
+    const handleBatchEvent = (e: Event) => {
+      const ce = e as CustomEvent<{ collection?: string }>;
+      if (!ce.detail?.collection || ce.detail.collection === 'importBatches') {
+        fetchBatches();
+      }
+    };
+    window.addEventListener('zimco:store-updated', handleBatchEvent);
+    window.addEventListener('storage', fetchBatches);
+    return () => {
+      window.removeEventListener('zimco:store-updated', handleBatchEvent);
+      window.removeEventListener('storage', fetchBatches);
     };
   }, []);
 
@@ -504,38 +416,28 @@ export default function BursaryDashboard() {
     }, 4000);
   };
 
-  // Drag and drop / file import trigger
+  // Drag and drop / file import simulation
   const handleImportClick = () => {
     fileInputRef.current?.click();
   };
 
+
+
   // Helper to detect month and year from filename or sheet name
   const detectMonthAndYearFromText = (text: string): { month: number; year: number } | null => {
     const MONTH_MAP: Record<string, number> = {
-      jan: 1,
-      january: 1,
-      feb: 2,
-      february: 2,
-      mar: 3,
-      march: 3,
-      apr: 4,
-      april: 4,
-      may: 5,
-      jun: 6,
-      june: 6,
-      jul: 7,
-      july: 7,
-      aug: 8,
-      august: 8,
-      sep: 9,
-      september: 9,
-      sept: 9,
-      oct: 10,
-      october: 10,
-      nov: 11,
-      november: 11,
-      dec: 12,
-      december: 12,
+      'jan': 1, 'january': 1,
+      'feb': 2, 'february': 2,
+      'mar': 3, 'march': 3,
+      'apr': 4, 'april': 4,
+      'may': 5,
+      'jun': 6, 'june': 6,
+      'jul': 7, 'july': 7,
+      'aug': 8, 'august': 8,
+      'sep': 9, 'september': 9, 'sept': 9,
+      'oct': 10, 'october': 10,
+      'nov': 11, 'november': 11,
+      'dec': 12, 'december': 12
     };
 
     const yearMatch = text.match(/\b(20\d\d)\b/);
@@ -561,12 +463,14 @@ export default function BursaryDashboard() {
     setIsParsing(true);
     setPushStatus('idle');
     setPushProgress(0);
+    // Reset per-file deduction records so each new sheet starts with a clean slate
     setImportedRecords([]);
     setIsImported(false);
     setModifiedRecords([]);
     setEditingRow(null);
     showToast(`Processing "${file.name}"...`, 'info');
 
+    // Attempt auto-detection of month from filename
     const detected = detectMonthAndYearFromText(file.name);
     if (detected) {
       setImportMonth(detected.month);
@@ -585,6 +489,7 @@ export default function BursaryDashboard() {
         const parsed = parseSpreadsheetBuffer(buffer, file.name);
         setParsedRawSheet(parsed);
 
+        // Pre-fill from sheet name if detected
         if (parsed.sheetName) {
           const sheetDetected = detectMonthAndYearFromText(parsed.sheetName);
           if (sheetDetected) {
@@ -593,15 +498,10 @@ export default function BursaryDashboard() {
           }
         }
 
-        const autoNormalized = normalizeRawRows(parsed.rawRows, parsed.columnMappings, {
-          ordinarySavingsCeiling,
-          specialSavingsCeiling,
-        });
-        handleNormalizationComplete(autoNormalized);
-        setImportWorkflowStage('review');
+        setImportWorkflowStage('normalization');
         setPayrollStep(1);
         setIsParsing(false);
-        showToast(`Loaded ${autoNormalized.length} member rows from ${parsed.fileName}.`, 'success');
+        showToast(`Extracted ${parsed.rawHeaders.length} columns from ${parsed.fileName}.`, 'success');
       } catch (error: any) {
         console.error('Error parsing spreadsheet file:', error);
         setIsParsing(false);
@@ -649,18 +549,14 @@ export default function BursaryDashboard() {
         setImportYear(detected.year);
       }
       setIsMonthConfirmed(false);
-      const autoNormalized = normalizeRawRows(parsed.rawRows, parsed.columnMappings, {
-        ordinarySavingsCeiling,
-        specialSavingsCeiling,
-      });
-      handleNormalizationComplete(autoNormalized);
-      setImportWorkflowStage('review');
+      setImportWorkflowStage('normalization');
       setPayrollStep(1);
+      setImportedRecords([]);
       setIsImported(false);
       setModifiedRecords([]);
       setEditingRow(null);
       setIsParsing(false);
-      showToast(`Loaded ${autoNormalized.length} member rows from sheet "${targetSheetName}".`, 'success');
+      showToast(`Switched to sheet "${targetSheetName}" with ${parsed.rawHeaders.length} columns.`, 'success');
     } catch (error: any) {
       setIsParsing(false);
       showToast(`Error switching sheet: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
@@ -671,6 +567,7 @@ export default function BursaryDashboard() {
   const extractSurname = (fullName: string): string => {
     if (!fullName) return 'member';
     const cleaned = fullName.trim();
+    // Support "ABAS, Sharafat T." format
     if (cleaned.includes(',')) {
       const partBeforeComma = cleaned.split(',')[0].trim();
       const cleanSurname = partBeforeComma.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
@@ -691,12 +588,11 @@ export default function BursaryDashboard() {
       if (matchResult.matchType === 'unmatched') {
         const surname = extractSurname(record.name);
         const firstName = extractFirstName(record.name);
-        const assignedId =
-          record.id && record.id.startsWith('ZIM-')
-            ? record.id
-            : `ZIM-2026-${String(existingMembersList.length + newItems.length + 1).padStart(3, '0')}`;
+        const assignedId = record.id && record.id.startsWith('ZIM-') 
+          ? record.id 
+          : `ZIM-2026-${String(existingMembersList.length + newItems.length + 1).padStart(3, '0')}`;
         const defaultPassword = deriveDefaultPassword(assignedId);
-
+        
         newItems.push({
           id: assignedId,
           name: record.name,
@@ -708,11 +604,10 @@ export default function BursaryDashboard() {
           ordinarySavings: record.ordinarySavings || 0,
           specialSavings: record.specialSavings || 0,
           investment: record.investment || 0,
-          commodityPurchase: record.commodityPurchase || 0,
           loanReimbursement: record.loanReimbursement || 0,
           muslimCommunity: record.muslimCommunity || 0,
           dateImported: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
-          status: 'Ready',
+          status: 'Ready'
         });
       }
     });
@@ -732,18 +627,18 @@ export default function BursaryDashboard() {
 
     const monthNameToUse = specifiedMonth || targetMonthName;
 
-    const auditedRecords: DeductionRecord[] = normalizedList.map((item) => {
+    const auditedRecords: DeductionRecord[] = normalizedList.map(item => {
       const matchResult = matchMemberForImport(item.id, item.name, registeredMembers);
       const isUnmatched = !matchResult.member;
 
-      const flags = item.dataQualityFlags ? [...item.dataQualityFlags] : [];
+      let flags = item.dataQualityFlags ? [...item.dataQualityFlags] : [];
       if (isUnmatched) {
         flags.push({
           type: 'unmatched_member',
           severity: 'warning',
           message: 'Unmatched — needs manual review',
           field: 'Member ID / Name',
-          rawValue: `${item.id || ''} - ${item.name || ''}`,
+          rawValue: `${item.id || ''} - ${item.name || ''}`
         });
       }
 
@@ -754,11 +649,10 @@ export default function BursaryDashboard() {
         ordinarySavings: item.ordinarySavings,
         specialSavings: item.specialSavings,
         investment: item.investment,
-        commodityPurchase: item.commodityPurchase,
         loanReimbursement: item.loanReimbursement,
         muslimCommunity: item.muslimCommunity,
         total: item.total,
-        dataQualityFlags: flags,
+        dataQualityFlags: flags
       };
       return reAuditRecord(baseRecord);
     });
@@ -770,23 +664,18 @@ export default function BursaryDashboard() {
     setPushStatus('idle');
     setPushProgress(0);
 
+    // Detect new members that are not in the current Database register
     const newMembersFound = identifyNewMembers(auditedRecords, registeredMembers);
     setNewlyProvisionedMembers(newMembersFound);
 
-    const errCount = auditedRecords.filter((r) => r.status === 'error').length;
-    const warnCount = auditedRecords.filter((r) => r.status === 'warning').length;
+    const errCount = auditedRecords.filter(r => r.status === 'error').length;
+    const warnCount = auditedRecords.filter(r => r.status === 'warning').length;
 
     if (errCount > 0 || warnCount > 0) {
-      showToast(
-        `Ingested ${auditedRecords.length} records (${newMembersFound.length} new members identified). ${errCount} mathematical errors flagged.`,
-        'warning'
-      );
+      showToast(`Ingested ${auditedRecords.length} records (${newMembersFound.length} new members identified). ${errCount} mathematical errors flagged.`, 'warning');
     } else {
       if (newMembersFound.length > 0) {
-        showToast(
-          `Normalized ${auditedRecords.length} records. Found ${newMembersFound.length} new members ready to be provisioned!`,
-          'success'
-        );
+        showToast(`Normalized ${auditedRecords.length} records. Found ${newMembersFound.length} new members ready to be provisioned!`, 'success');
       } else {
         showToast(`Successfully normalized and verified ${auditedRecords.length} society records!`, 'success');
       }
@@ -795,72 +684,67 @@ export default function BursaryDashboard() {
 
   // Diagnostic rule evaluation code
   const reAuditRecord = (row: DeductionRecord): DeductionRecord => {
-    const sum =
-      Number(row.ordinarySavings || 0) +
-      Number(row.specialSavings || 0) +
-      Number(row.investment || 0) +
-      Number(row.commodityPurchase || 0) +
-      Number(row.loanReimbursement || 0) +
-      Number(row.muslimCommunity || 0);
+    const sum = Number(row.ordinarySavings || 0) + Number(row.specialSavings || 0) + Number(row.investment || 0) + Number(row.loanReimbursement || 0) + Number(row.muslimCommunity || 0);
     const declaredTotal = Number(row.total !== undefined && row.total !== null ? row.total : sum);
-
+    
+    // Check total match with tolerance for floating point rounding
     if (declaredTotal > 0 && Math.abs(sum - declaredTotal) > 1) {
       return {
         ...row,
         total: declaredTotal,
         status: 'error',
-        message: `MATH MISMATCH: Row itemized allocations sum is ₦${sum.toLocaleString()} but spreadsheet total column says ₦${declaredTotal.toLocaleString()}.`,
+        message: `MATH MISMATCH: Row itemized allocations sum is ₦${sum.toLocaleString()} but spreadsheet total column says ₦${declaredTotal.toLocaleString()}.`
       };
     }
 
+    // Check ordinary savings ceiling limit (Advisory warning, not blocking error)
     if (Number(row.ordinarySavings || 0) > ordinarySavingsCeiling) {
       return {
         ...row,
         total: declaredTotal > 0 ? declaredTotal : sum,
         status: 'warning',
-        message: `THRESHOLD NOTICE: Ordinary Savings ₦${Number(
-          row.ordinarySavings
-        ).toLocaleString()} exceeds standard ceiling (₦${ordinarySavingsCeiling.toLocaleString()}).`,
+        message: `THRESHOLD NOTICE: Ordinary Savings ₦${Number(row.ordinarySavings).toLocaleString()} exceeds standard ceiling (₦${ordinarySavingsCeiling.toLocaleString()}).`
       };
     }
 
+    // Check special savings ceiling limit (Advisory warning, not blocking error)
     if (Number(row.specialSavings || 0) > specialSavingsCeiling) {
       return {
         ...row,
         total: declaredTotal > 0 ? declaredTotal : sum,
         status: 'warning',
-        message: `THRESHOLD NOTICE: Special Savings ₦${Number(
-          row.specialSavings
-        ).toLocaleString()} exceeds standard ceiling (₦${specialSavingsCeiling.toLocaleString()}).`,
+        message: `THRESHOLD NOTICE: Special Savings ₦${Number(row.specialSavings).toLocaleString()} exceeds standard ceiling (₦${specialSavingsCeiling.toLocaleString()}).`
       };
     }
 
+    // High total caution warning
     if (sum > 250000) {
       return {
         ...row,
         total: declaredTotal > 0 ? declaredTotal : sum,
         status: 'warning',
-        message: 'AUDIT NOTICE: High-value deduction requires standard bursary reconciliation review.',
+        message: 'AUDIT NOTICE: High-value deduction requires standard bursary reconciliation review.'
       };
     }
 
+    // Check data-quality flags
     if (row.dataQualityFlags && row.dataQualityFlags.length > 0) {
-      const errorFlag = row.dataQualityFlags.find((f) => f.severity === 'error');
+      const errorFlag = row.dataQualityFlags.find(f => f.severity === 'error');
       if (errorFlag) {
         return {
           ...row,
           total: declaredTotal > 0 ? declaredTotal : sum,
           status: 'error',
-          message: errorFlag.message,
+          message: errorFlag.message
         };
       }
-      const warnFlag = row.dataQualityFlags.find((f) => f.severity === 'warning');
+      const warnFlag = row.dataQualityFlags.find(f => f.severity === 'warning');
       if (warnFlag) {
         return {
           ...row,
           total: declaredTotal > 0 ? declaredTotal : sum,
           status: 'warning',
-          message: warnFlag.message,
+          message: warnFlag.message
         };
       }
     }
@@ -869,7 +753,7 @@ export default function BursaryDashboard() {
       ...row,
       total: declaredTotal > 0 ? declaredTotal : sum,
       status: 'valid',
-      message: 'All fields cleared and matched against register.',
+      message: 'All fields cleared and matched against register.'
     };
   };
 
@@ -878,50 +762,48 @@ export default function BursaryDashboard() {
     e.preventDefault();
     if (!editingRow) return;
 
+    // Evaluate edits
     const audited = reAuditRecord(editingRow);
-    const original = importedRecords.find((r) => r.id === editingRow.id);
-    const isModified = original
-      ? original.ordinarySavings !== audited.ordinarySavings ||
-        original.specialSavings !== audited.specialSavings ||
-        original.investment !== audited.investment ||
-        original.commodityPurchase !== audited.commodityPurchase ||
-        original.loanReimbursement !== audited.loanReimbursement ||
-        (original.muslimCommunity || 0) !== (audited.muslimCommunity || 0)
-      : false;
+    
+    // Track previous value for modification history
+    const original = importedRecords.find(r => r.id === editingRow.id);
+    const isModified = original ? (
+      original.ordinarySavings !== audited.ordinarySavings ||
+      original.specialSavings !== audited.specialSavings ||
+      original.investment !== audited.investment ||
+      original.loanReimbursement !== audited.loanReimbursement ||
+      (original.muslimCommunity || 0) !== (audited.muslimCommunity || 0)
+    ) : false;
 
     const finalRecord = {
       ...audited,
       isModified,
-      originalValues:
-        original && !original.isModified
-          ? {
-              ordinarySavings: original.ordinarySavings,
-              specialSavings: original.specialSavings,
-              investment: original.investment,
-              commodityPurchase: original.commodityPurchase,
-              loanReimbursement: original.loanReimbursement,
-              muslimCommunity: original.muslimCommunity,
-            }
-          : original?.originalValues || {
-              ordinarySavings: audited.ordinarySavings,
-              specialSavings: audited.specialSavings,
-              investment: audited.investment,
-              commodityPurchase: audited.commodityPurchase,
-              loanReimbursement: audited.loanReimbursement,
-              muslimCommunity: audited.muslimCommunity,
-            },
+      originalValues: original && !original.isModified ? {
+        ordinarySavings: original.ordinarySavings,
+        specialSavings: original.specialSavings,
+        investment: original.investment,
+        loanReimbursement: original.loanReimbursement,
+        muslimCommunity: original.muslimCommunity
+      } : original?.originalValues || {
+        ordinarySavings: audited.ordinarySavings,
+        specialSavings: audited.specialSavings,
+        investment: audited.investment,
+        loanReimbursement: audited.loanReimbursement,
+        muslimCommunity: audited.muslimCommunity
+      }
     };
 
-    const updated = importedRecords.map((r) => (r.id === editingRow.id ? finalRecord : r));
+    const updated = importedRecords.map(r => r.id === editingRow.id ? finalRecord : r);
     setImportedRecords(updated);
 
+    // Track in modified list
     if (isModified) {
-      setModifiedRecords((prev) => {
-        const filtered = prev.filter((p) => p.id !== finalRecord.id);
+      setModifiedRecords(prev => {
+        const filtered = prev.filter(p => p.id !== finalRecord.id);
         return [...filtered, finalRecord];
       });
     } else {
-      setModifiedRecords((prev) => prev.filter((p) => p.id !== finalRecord.id));
+      setModifiedRecords(prev => prev.filter(p => p.id !== finalRecord.id));
     }
 
     setEditingRow(null);
@@ -930,12 +812,12 @@ export default function BursaryDashboard() {
 
   // Reconcile alert bypasses
   const handleBypassWarning = (id: string) => {
-    const updated = importedRecords.map((r) => {
+    const updated = importedRecords.map(r => {
       if (r.id === id) {
         return {
           ...r,
           status: 'valid' as const,
-          message: 'Bypassed Audit warning flags manually.',
+          message: 'Bypassed Audit warning flags manually.'
         };
       }
       return r;
@@ -951,10 +833,10 @@ export default function BursaryDashboard() {
       message: `Are you sure you want to remove the deduction entry for ${name} from this active workbook?`,
       confirmLabel: 'Remove Row',
       onConfirm: () => {
-        setImportedRecords((prev) => prev.filter((r) => r.id !== id));
-        setModifiedRecords((prev) => prev.filter((r) => r.id !== id));
+        setImportedRecords(prev => prev.filter(r => r.id !== id));
+        setModifiedRecords(prev => prev.filter(r => r.id !== id));
         showToast(`Removed row for ${name} from active workbook.`, 'warning');
-      },
+      }
     });
   };
 
@@ -965,23 +847,17 @@ export default function BursaryDashboard() {
       return;
     }
 
-    const balanced = importedRecords.map((r) => {
-      const sum =
-        Number(r.ordinarySavings || 0) +
-        Number(r.specialSavings || 0) +
-        Number(r.investment || 0) +
-        Number(r.commodityPurchase || 0) +
-        Number(r.loanReimbursement || 0) +
-        Number(r.muslimCommunity || 0);
+    const balanced = importedRecords.map(r => {
+      const sum = Number(r.ordinarySavings || 0) + Number(r.specialSavings || 0) + Number(r.investment || 0) + Number(r.loanReimbursement || 0) + Number(r.muslimCommunity || 0);
       return reAuditRecord({
         ...r,
         total: sum,
-        isModified: true,
+        isModified: true
       });
     });
 
     setImportedRecords(balanced);
-    setModifiedRecords(balanced.filter((r) => r.isModified));
+    setModifiedRecords(balanced.filter(r => r.isModified));
     setShowErrorResolutionModal(false);
     showToast(`Successfully auto-balanced ${balanced.length} deduction records to match exact itemized splits!`, 'success');
   };
@@ -1000,12 +876,11 @@ export default function BursaryDashboard() {
       ordinarySavings: m.ordinarySavings || 0,
       specialSavings: m.specialSavings || 0,
       investment: m.investment || 0,
-      commodityPurchase: m.commodityPurchase || 0,
       loanReimbursement: m.loanReimbursement || 0,
       muslimCommunity: m.muslimCommunity || 0,
       total: m.total || 0,
       status: (m.status as any) || 'valid',
-      message: m.isUnmatched ? 'Historical batch: unmatched cooperator row' : undefined,
+      message: m.isUnmatched ? 'Historical batch: unmatched cooperator row' : undefined
     }));
 
     setImportedRecords(deductionRows);
@@ -1013,13 +888,10 @@ export default function BursaryDashboard() {
     if (batch.month) setImportMonth(batch.month);
     if (batch.year) setImportYear(batch.year);
     setIsMonthConfirmed(true);
-    setPayrollStep(2);
+    setPayrollStep(2); // Jump straight to Review & Verify step
     setActiveTab('import');
-    setPushStatus('success');
-    showToast(
-      `Loaded ${deductionRows.length} cooperator records from ${batch.monthName || batch.cycleMonth} into review.`,
-      'success'
-    );
+    setPushStatus('success'); // Marked as already successfully pushed
+    showToast(`Loaded ${deductionRows.length} cooperator records from ${batch.monthName || batch.cycleMonth} into review.`, 'success');
   };
 
   // Delete a historical import batch (in-UI confirmation modal)
@@ -1030,7 +902,7 @@ export default function BursaryDashboard() {
       confirmLabel: 'Delete Archive',
       onConfirm: () => {
         try {
-          const updated = importBatches.filter((b) => b.batchId !== batchId);
+          const updated = importBatches.filter(b => b.batchId !== batchId);
           setImportBatches(updated);
           localStorage.setItem('zimco_import_batches_history', JSON.stringify(updated));
           localStorage.setItem('zimco_store_importBatches', JSON.stringify(updated));
@@ -1039,16 +911,12 @@ export default function BursaryDashboard() {
         } catch (err: any) {
           showToast(`Error deleting batch: ${err.message}`, 'error');
         }
-      },
+      }
     });
   };
 
-  // Push finalized balances to PostgreSQL & Member Dashboards
-  const handlePushToMembers = async (
-    forceAutoFix: boolean = false,
-    validOnly: boolean = false,
-    allowDuplicateCycle?: string
-  ) => {
+  // Push finalized balances to Member Dashboards
+  const handlePushToMembers = async (forceAutoFix: boolean = false, validOnly: boolean = false, allowDuplicateCycle?: string) => {
     if (pushStatus === 'pushing') return;
 
     if (importedRecords.length === 0) {
@@ -1059,8 +927,9 @@ export default function BursaryDashboard() {
     }
 
     let recordsToProcess = [...importedRecords];
-    const errors = recordsToProcess.filter((r) => r.status === 'error');
+    const errors = recordsToProcess.filter(r => r.status === 'error');
 
+    // If unresolved errors exist and neither auto-fix nor valid-only was chosen, prompt resolution modal
     if (errors.length > 0 && !forceAutoFix && !validOnly) {
       setShowErrorResolutionModal(true);
       return;
@@ -1068,45 +937,38 @@ export default function BursaryDashboard() {
 
     setShowErrorResolutionModal(false);
 
-    // Guard against pushing the same month twice
-    const existingBatch = importBatches.find(
-      (b) =>
-        (b.month === importMonth && b.year === importYear) ||
-        (b.cycleMonth && b.cycleMonth.trim().toLowerCase() === targetMonthName.trim().toLowerCase()) ||
-        (b.monthName && b.monthName.trim().toLowerCase() === targetMonthName.trim().toLowerCase())
+    // 1b: Guard against pushing the same month twice
+    const existingBatch = importBatches.find(b => 
+      (b.month === importMonth && b.year === importYear) ||
+      (b.cycleMonth && b.cycleMonth.trim().toLowerCase() === targetMonthName.trim().toLowerCase()) ||
+      (b.monthName && b.monthName.trim().toLowerCase() === targetMonthName.trim().toLowerCase())
     );
     if (existingBatch && allowDuplicateCycle?.trim().toLowerCase() !== targetMonthName.trim().toLowerCase()) {
       setDoublePushTarget({
         month: targetMonthName,
         previousBatch: existingBatch,
         forceAutoFix,
-        validOnly,
+        validOnly
       });
       setShowDoublePushModal(true);
       return;
     }
 
     if (forceAutoFix) {
-      recordsToProcess = recordsToProcess.map((r) => {
-        const sum =
-          Number(r.ordinarySavings || 0) +
-          Number(r.specialSavings || 0) +
-          Number(r.investment || 0) +
-          Number(r.commodityPurchase || 0) +
-          Number(r.loanReimbursement || 0) +
-          Number(r.muslimCommunity || 0);
+      recordsToProcess = recordsToProcess.map(r => {
+        const sum = Number(r.ordinarySavings || 0) + Number(r.specialSavings || 0) + Number(r.investment || 0) + Number(r.loanReimbursement || 0) + Number(r.muslimCommunity || 0);
         return {
           ...r,
           total: sum,
           status: 'valid' as const,
-          message: 'Auto-balanced declared total with itemized splits.',
+          message: 'Auto-balanced declared total with itemized splits.'
         };
       });
       setImportedRecords(recordsToProcess);
-      setModifiedRecords(recordsToProcess.filter((r) => r.isModified));
+      setModifiedRecords(recordsToProcess.filter(r => r.isModified));
       showToast(`Auto-balanced ${errors.length} deduction total records to match itemized splits!`, 'success');
     } else if (validOnly) {
-      recordsToProcess = recordsToProcess.filter((r) => r.status !== 'error');
+      recordsToProcess = recordsToProcess.filter(r => r.status !== 'error');
       if (recordsToProcess.length === 0) {
         showToast('No valid records available to push. Please auto-balance or correct rows first.', 'error');
         return;
@@ -1118,7 +980,7 @@ export default function BursaryDashboard() {
 
     try {
       const updateInterval = setInterval(() => {
-        setPushProgress((prev) => {
+        setPushProgress(prev => {
           if (prev >= 90) {
             clearInterval(updateInterval);
             return 90;
@@ -1136,29 +998,24 @@ export default function BursaryDashboard() {
       const updatedRegisteredMembers = [...registeredMembers];
       const pushedRegistry: any[] = [];
 
-      const currentDateStr = new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric',
-      });
-      const currentIsoStr = new Date().toISOString();
-
       for (let i = 0; i < recordsToProcess.length; i++) {
         const record = recordsToProcess[i];
         const matchResult = matchMemberForImport(record.id, record.name, registeredMembers);
         const dbUser = matchResult.member;
+
+        const currentDateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+        const currentIsoStr = new Date().toISOString();
 
         const deductionBreakdown = {
           ordinarySavings: record.ordinarySavings || 0,
           specialSavings: record.specialSavings || 0,
           investment: record.investment || 0,
           loanReimbursement: record.loanReimbursement || 0,
-          commodityPurchase: record.commodityPurchase || 0,
           muslimCommunity: record.muslimCommunity || 0,
           total: record.total || 0,
           cycle: targetMonthName,
           injectedAt: currentIsoStr,
-          status: 'Disbursed / Pushed Directly',
+          status: 'Disbursed / Pushed Directly'
         };
 
         if (dbUser) {
@@ -1168,24 +1025,17 @@ export default function BursaryDashboard() {
           const currentOrdinarySavings = Number(dbUser.ordinarySavings) || 0;
           const currentSpecialSavings = Number(dbUser.specialSavings) || 0;
           const currentInvestment = Number(dbUser.investment ?? dbUser.investmentAmount) || 0;
-          const currentCommodity = Number(dbUser.commodityPurchase ?? dbUser.commoditySavings) || 0;
-          const currentMuslimCommunity =
-            Number(dbUser.muslimCommunity ?? dbUser.muslimCommunitySavings ?? dbUser.muslimSavings) || 0;
+          const currentMuslimCommunity = Number(dbUser.muslimCommunity ?? dbUser.muslimCommunitySavings ?? dbUser.muslimSavings) || 0;
           const currentLoans = Number(dbUser.outstandingLoans) || 0;
 
           const newOrdinary = roundCurrency(currentOrdinarySavings + (Number(record.ordinarySavings) || 0));
           const newSpecial = roundCurrency(currentSpecialSavings + (Number(record.specialSavings) || 0));
           const newInvestment = roundCurrency(currentInvestment + (Number(record.investment) || 0));
-          const newCommodity = roundCurrency(currentCommodity + (Number(record.commodityPurchase) || 0));
           const newMuslimCommunity = roundCurrency(currentMuslimCommunity + (Number(record.muslimCommunity) || 0));
           const newLoans = roundCurrency(Math.max(0, currentLoans - (Number(record.loanReimbursement) || 0)));
 
-          const existingMonthlyRecords = Array.isArray(dbUser.monthlySavingsRecords)
-            ? [...dbUser.monthlySavingsRecords]
-            : [];
-          const monthIdx = existingMonthlyRecords.findIndex(
-            (mItem: any) => mItem.month === targetMonthName || mItem.cycle === targetMonthName
-          );
+          const existingMonthlyRecords = Array.isArray(dbUser.monthlySavingsRecords) ? [...dbUser.monthlySavingsRecords] : [];
+          const monthIdx = existingMonthlyRecords.findIndex((mItem: any) => mItem.month === targetMonthName || mItem.cycle === targetMonthName);
           const monthlyPassbookEntry = {
             month: targetMonthName,
             cycle: targetMonthName,
@@ -1193,12 +1043,11 @@ export default function BursaryDashboard() {
             ordinarySavings: roundCurrency(Number(record.ordinarySavings) || 0),
             specialSavings: roundCurrency(Number(record.specialSavings) || 0),
             investment: roundCurrency(Number(record.investment) || 0),
-            commodityPurchase: roundCurrency(Number(record.commodityPurchase) || 0),
             muslimCommunity: roundCurrency(Number(record.muslimCommunity) || 0),
             loanReimbursement: roundCurrency(Number(record.loanReimbursement) || 0),
             total: roundCurrency(Number(record.total) || 0),
             status: 'verified',
-            createdAt: currentIsoStr,
+            createdAt: currentIsoStr
           };
 
           if (monthIdx >= 0) {
@@ -1208,18 +1057,8 @@ export default function BursaryDashboard() {
           }
 
           const MONTH_ORDER: Record<string, number> = {
-            january: 1,
-            february: 2,
-            march: 3,
-            april: 4,
-            may: 5,
-            june: 6,
-            july: 7,
-            august: 8,
-            september: 9,
-            october: 10,
-            november: 11,
-            december: 12,
+            'january': 1, 'february': 2, 'march': 3, 'april': 4, 'may': 5, 'june': 6,
+            'july': 7, 'august': 8, 'september': 9, 'october': 10, 'november': 11, 'december': 12
           };
           existingMonthlyRecords.sort((a: any, b: any) => {
             const getMonthScore = (val: string) => {
@@ -1243,8 +1082,6 @@ export default function BursaryDashboard() {
             specialSavings: newSpecial,
             investment: newInvestment,
             investmentAmount: newInvestment,
-            commodityPurchase: newCommodity,
-            commoditySavings: newCommodity,
             muslimCommunity: newMuslimCommunity,
             muslimCommunitySavings: newMuslimCommunity,
             muslimSavings: newMuslimCommunity,
@@ -1252,32 +1089,119 @@ export default function BursaryDashboard() {
             lastDeductionAmount: roundCurrency(Number(record.total) || 0),
             lastDeductionDate: currentIsoStr,
             lastDeductionBreakdown: deductionBreakdown,
-            monthlySavingsRecords: existingMonthlyRecords,
+            monthlySavingsRecords: existingMonthlyRecords
+          };
+
+          const memberNewTransactions: any[] = [
+            {
+              id: `TX-${targetDocId}-${Date.now()}-${i}-TOTAL`,
+              date: currentDateStr,
+              description: `Monthly Payroll Deduction - ${targetMonthName}`,
+              amount: Number(record.total),
+              account: 'Payroll Allocation',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            }
+          ];
+
+          if (record.ordinarySavings > 0) {
+            memberNewTransactions.push({
+              id: `TX-${targetDocId}-${Date.now()}-${i}-ORD`,
+              date: currentDateStr,
+              description: `Ordinary Savings Allocation (${targetMonthName})`,
+              amount: Number(record.ordinarySavings),
+              account: 'Ordinary Savings',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          if (record.specialSavings > 0) {
+            memberNewTransactions.push({
+              id: `TX-${targetDocId}-${Date.now()}-${i}-SPEC`,
+              date: currentDateStr,
+              description: `Special Savings Allocation (${targetMonthName})`,
+              amount: Number(record.specialSavings),
+              account: 'Special Savings',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          if (record.investment > 0) {
+            memberNewTransactions.push({
+              id: `TX-${targetDocId}-${Date.now()}-${i}-INV`,
+              date: currentDateStr,
+              description: `Investment Capital Allocation (${targetMonthName})`,
+              amount: Number(record.investment),
+              account: 'Investment Account',
+              type: 'credit',
+              category: 'investment',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          if (record.loanReimbursement > 0) {
+            memberNewTransactions.push({
+              id: `TX-${targetDocId}-${Date.now()}-${i}-LOAN`,
+              date: currentDateStr,
+              description: `Loan Repayment Recovery (${targetMonthName})`,
+              amount: Number(record.loanReimbursement),
+              account: 'Loan Disbursement',
+              type: 'debit',
+              category: 'loans',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          if (record.muslimCommunity && record.muslimCommunity > 0) {
+            memberNewTransactions.push({
+              id: `TX-${targetDocId}-${Date.now()}-${i}-MCA`,
+              date: currentDateStr,
+              description: `Muslim Community Allocation (${targetMonthName})`,
+              amount: Number(record.muslimCommunity),
+              account: 'Muslim Community Account',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          const existingMemberTransactions = Array.isArray(dbUser.transactions) ? dbUser.transactions : [];
+          const fullUserPayload = {
+            ...userBalancePayload,
+            transactions: [...memberNewTransactions, ...existingMemberTransactions]
           };
 
           try {
             triggerDeductionNotification({
               memberId: targetDocId,
               memberName: dbUser.fullName || dbUser.name || record.name,
-              memberEmail:
-                dbUser.email ||
-                `member_${(dbUser.id || targetDocId).replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}@zimco.org`,
+              memberEmail: dbUser.email || `member_${(dbUser.id || targetDocId).replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}@zimco.org`,
               month: targetMonthName,
               totalDeduction: roundCurrency(Number(record.total) || 0),
               breakdown: {
                 ordinarySavings: roundCurrency(Number(record.ordinarySavings) || 0),
                 specialSavings: roundCurrency(Number(record.specialSavings) || 0),
                 investment: roundCurrency(Number(record.investment) || 0),
-                commodityPurchase: roundCurrency(Number(record.commodityPurchase) || 0),
                 loanReimbursement: roundCurrency(Number(record.loanReimbursement) || 0),
-                muslimCommunity: roundCurrency(Number(record.muslimCommunity) || 0),
-              },
+                muslimCommunity: roundCurrency(Number(record.muslimCommunity) || 0)
+              }
             }).catch(() => {});
           } catch {
             // ignore notification warning
           }
 
-          bulkMembersToSave.push({ id: targetDocId, data: userBalancePayload });
+          bulkMembersToSave.push({ id: targetDocId, data: fullUserPayload });
 
           const existingSurname = extractSurname(dbUser.fullName || dbUser.name || record.name);
 
@@ -1289,31 +1213,28 @@ export default function BursaryDashboard() {
             name: dbUser.fullName || dbUser.name || record.name,
             surname: existingSurname,
             email: dbUser.email,
-            ...userBalancePayload,
+            ...fullUserPayload
           });
 
           if (loggedInMemberId === dbUser.id || loggedInMemberId === dbUser.uid || loggedInMemberId === targetDocId) {
-            localStorage.setItem('zimco_last_deduction_sync', JSON.stringify(userBalancePayload));
+            localStorage.setItem('zimco_last_deduction_sync', JSON.stringify(fullUserPayload));
           }
 
-          const foundIdx = updatedRegisteredMembers.findIndex(
-            (u) => (u.docId && u.docId === targetDocId) || u.id === dbUser.id || u.uid === dbUser.uid
-          );
+          const foundIdx = updatedRegisteredMembers.findIndex(u => (u.docId && u.docId === targetDocId) || u.id === dbUser.id || u.uid === dbUser.uid);
           if (foundIdx !== -1) {
             updatedRegisteredMembers[foundIdx] = {
               ...updatedRegisteredMembers[foundIdx],
-              ...userBalancePayload,
+              ...fullUserPayload
             };
           }
         } else {
-          // PROVISION NEW MEMBER RECORD IN POSTGRESQL
+          // PROVISION NEW MEMBER RECORD VIA APICLIENT
           newMembersCreatedCount++;
           const surname = extractSurname(record.name);
           const firstName = extractFirstName(record.name);
-          const assignedId =
-            record.id && String(record.id).startsWith('ZIM-')
-              ? String(record.id)
-              : `ZIM-2026-${String(registeredMembers.length + newMembersCreatedCount).padStart(3, '0')}`;
+          const assignedId = record.id && String(record.id).startsWith('ZIM-')
+            ? String(record.id)
+            : `ZIM-2026-${String(registeredMembers.length + newMembersCreatedCount).padStart(3, '0')}`;
           const defaultPassword = deriveDefaultPassword(assignedId);
 
           const rawIdClean = assignedId.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
@@ -1327,13 +1248,82 @@ export default function BursaryDashboard() {
             ordinarySavings: roundCurrency(Number(record.ordinarySavings) || 0),
             specialSavings: roundCurrency(Number(record.specialSavings) || 0),
             investment: roundCurrency(Number(record.investment) || 0),
-            commodityPurchase: roundCurrency(Number(record.commodityPurchase) || 0),
             muslimCommunity: roundCurrency(Number(record.muslimCommunity) || 0),
             loanReimbursement: roundCurrency(Number(record.loanReimbursement) || 0),
             total: roundCurrency(Number(record.total) || 0),
             status: 'verified',
-            createdAt: currentIsoStr,
+            createdAt: currentIsoStr
           };
+
+          const newMemberTransactions: any[] = [
+            {
+              id: `TX-${newUid}-${Date.now()}-${i}-INIT`,
+              date: currentDateStr,
+              description: `Initial Payroll Deduction Enrollment - ${targetMonthName}`,
+              amount: Number(record.total),
+              account: 'Payroll Allocation',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            }
+          ];
+
+          if (record.ordinarySavings > 0) {
+            newMemberTransactions.push({
+              id: `TX-${newUid}-${Date.now()}-${i}-ORD`,
+              date: currentDateStr,
+              description: `Ordinary Savings Initial Allocation (${targetMonthName})`,
+              amount: Number(record.ordinarySavings),
+              account: 'Ordinary Savings',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          if (record.specialSavings > 0) {
+            newMemberTransactions.push({
+              id: `TX-${newUid}-${Date.now()}-${i}-SPEC`,
+              date: currentDateStr,
+              description: `Special Savings Initial Allocation (${targetMonthName})`,
+              amount: Number(record.specialSavings),
+              account: 'Special Savings',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          if (record.investment > 0) {
+            newMemberTransactions.push({
+              id: `TX-${newUid}-${Date.now()}-${i}-INV`,
+              date: currentDateStr,
+              description: `Investment Capital Initial Allocation (${targetMonthName})`,
+              amount: Number(record.investment),
+              account: 'Investment Account',
+              type: 'credit',
+              category: 'investment',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
+
+          if (record.muslimCommunity && record.muslimCommunity > 0) {
+            newMemberTransactions.push({
+              id: `TX-${newUid}-${Date.now()}-${i}-MCA`,
+              date: currentDateStr,
+              description: `Muslim Community Allocation (${targetMonthName})`,
+              amount: Number(record.muslimCommunity),
+              account: 'Muslim Community Account',
+              type: 'credit',
+              category: 'savings',
+              createdAt: currentIsoStr,
+              timestamp: currentIsoStr,
+            });
+          }
 
           const newMemberData = {
             id: assignedId,
@@ -1352,8 +1342,6 @@ export default function BursaryDashboard() {
             specialSavings: roundCurrency(Number(record.specialSavings) || 0),
             investment: roundCurrency(Number(record.investment) || 0),
             investmentAmount: roundCurrency(Number(record.investment) || 0),
-            commodityPurchase: roundCurrency(Number(record.commodityPurchase) || 0),
-            commoditySavings: roundCurrency(Number(record.commodityPurchase) || 0),
             muslimCommunity: roundCurrency(Number(record.muslimCommunity) || 0),
             muslimCommunitySavings: roundCurrency(Number(record.muslimCommunity) || 0),
             muslimSavings: roundCurrency(Number(record.muslimCommunity) || 0),
@@ -1362,8 +1350,9 @@ export default function BursaryDashboard() {
             lastDeductionDate: currentIsoStr,
             lastDeductionBreakdown: deductionBreakdown,
             monthlySavingsRecords: [initialMonthlyPassbookEntry],
+            transactions: newMemberTransactions,
             createdAt: currentIsoStr,
-            mustChangePassword: true,
+            mustChangePassword: true
           };
 
           try {
@@ -1377,10 +1366,9 @@ export default function BursaryDashboard() {
                 ordinarySavings: roundCurrency(Number(record.ordinarySavings) || 0),
                 specialSavings: roundCurrency(Number(record.specialSavings) || 0),
                 investment: roundCurrency(Number(record.investment) || 0),
-                commodityPurchase: roundCurrency(Number(record.commodityPurchase) || 0),
                 loanReimbursement: roundCurrency(Number(record.loanReimbursement) || 0),
-                muslimCommunity: roundCurrency(Number(record.muslimCommunity) || 0),
-              },
+                muslimCommunity: roundCurrency(Number(record.muslimCommunity) || 0)
+              }
             }).catch(() => {});
           } catch {
             // ignore notification warning
@@ -1399,11 +1387,10 @@ export default function BursaryDashboard() {
             ordinarySavings: record.ordinarySavings || 0,
             specialSavings: record.specialSavings || 0,
             investment: record.investment || 0,
-            commodityPurchase: record.commodityPurchase || 0,
             loanReimbursement: record.loanReimbursement || 0,
             muslimCommunity: record.muslimCommunity || 0,
             dateImported: currentDateStr,
-            status: 'Provisioned',
+            status: 'Provisioned'
           });
 
           unmatchedList.push({
@@ -1413,10 +1400,9 @@ export default function BursaryDashboard() {
             ordinarySavings: record.ordinarySavings || 0,
             specialSavings: record.specialSavings || 0,
             investment: record.investment || 0,
-            commodityPurchase: record.commodityPurchase || 0,
             loanReimbursement: record.loanReimbursement || 0,
             muslimCommunity: record.muslimCommunity || 0,
-            reason: matchResult.reason || 'No existing registered member found matching ID or Full Name',
+            reason: matchResult.reason || 'No existing registered member found matching ID or Full Name'
           });
 
           pushedRegistry.push(newMemberData);
@@ -1424,40 +1410,12 @@ export default function BursaryDashboard() {
         }
       }
 
-      // 1. Provision any newly enrolled members on PostgreSQL first
-      if (newlyCreatedList.length > 0) {
-        await Promise.all(
-          newlyCreatedList.map((newMem) =>
-            apiClient.members
-              .create({
-                id: newMem.id,
-                full_name: newMem.name,
-                email: newMem.email,
-                password: newMem.defaultPassword || 'Zimco@2026',
-                role: 'Member',
-              })
-              .catch((createErr) => {
-                console.warn(`Member ${newMem.id} provisioning notice:`, createErr);
-              })
-          )
-        );
-        setNewlyProvisionedMembers(newlyCreatedList);
-      }
-
-      // 2. Commit the entire batch atomically to PostgreSQL BEFORE updating local caches
-      if (bulkMembersToSave.length > 0) {
-        await apiClient.bursary.pushBulkDeductions(bulkMembersToSave, targetMonthName);
-        await reloadBursaryData();
-      }
-
-      // 3. Sync confirmed balances into localStorage caches for cross-tab responsiveness
+      // Store in localStorage registry for instant access across tabs
       try {
         const existingRegistry = JSON.parse(localStorage.getItem('zimco_pushed_deductions_registry') || '[]');
         const mergedRegistry = [...existingRegistry];
-        pushedRegistry.forEach((newItem) => {
-          const idx = mergedRegistry.findIndex(
-            (e: any) => e.id === newItem.id || e.fullName === newItem.fullName || e.email === newItem.email
-          );
+        pushedRegistry.forEach(newItem => {
+          const idx = mergedRegistry.findIndex((e: any) => e.id === newItem.id || e.fullName === newItem.fullName || e.email === newItem.email);
           if (idx !== -1) {
             mergedRegistry[idx] = { ...mergedRegistry[idx], ...newItem };
           } else {
@@ -1472,18 +1430,28 @@ export default function BursaryDashboard() {
         console.warn('LocalStorage push registry error:', cacheErr);
       }
 
-      await apiClient.audit
-        .log({
-          action: 'Bursary Monthly Deductions Commit',
-          actor: localStorage.getItem('zimco_name') || 'Bursary Officer',
-          month: targetMonthName,
-          totalRecords: recordsToProcess.length,
-          matchedCount,
-          newProvisionedCount: newMembersCreatedCount,
-          timestamp: new Date().toISOString(),
-        })
-        .catch(() => {});
+      if (bulkMembersToSave.length > 0) {
+        await apiClient.bursary.pushBulkDeductions(bulkMembersToSave);
+        setRegisteredMembers(updatedRegisteredMembers);
+      }
 
+      await apiClient.audit.log({
+        action: 'Bursary Monthly Deductions Commit',
+        actor: localStorage.getItem('zimco_name') || 'Bursary Officer',
+        month: targetMonthName,
+        totalRecords: recordsToProcess.length,
+        matchedCount,
+        newProvisionedCount: newMembersCreatedCount,
+        timestamp: new Date().toISOString(),
+      }).catch(() => {});
+
+      if (newlyCreatedList.length > 0) {
+        setNewlyProvisionedMembers(newlyCreatedList);
+      }
+
+      // Persist import batch to local history archive
+      const currentDateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      const currentIsoStr = new Date().toISOString();
       const batchId = `BATCH-${targetMonthName.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}-${Date.now()}`;
       const batchDocData: ImportBatchRecord = {
         batchId,
@@ -1499,20 +1467,11 @@ export default function BursaryDashboard() {
         newProvisionedCount: newMembersCreatedCount,
         unmatchedCount: unmatchedList.length,
         totalDeductionsAmount: roundCurrency(recordsToProcess.reduce((sum, r) => sum + (Number(r.total) || 0), 0)),
-        ordinarySavingsTotal: roundCurrency(
-          recordsToProcess.reduce((sum, r) => sum + (Number(r.ordinarySavings) || 0), 0)
-        ),
-        specialSavingsTotal: roundCurrency(
-          recordsToProcess.reduce((sum, r) => sum + (Number(r.specialSavings) || 0), 0)
-        ),
+        ordinarySavingsTotal: roundCurrency(recordsToProcess.reduce((sum, r) => sum + (Number(r.ordinarySavings) || 0), 0)),
+        specialSavingsTotal: roundCurrency(recordsToProcess.reduce((sum, r) => sum + (Number(r.specialSavings) || 0), 0)),
         investmentTotal: roundCurrency(recordsToProcess.reduce((sum, r) => sum + (Number(r.investment) || 0), 0)),
-        commodityTotal: roundCurrency(
-          recordsToProcess.reduce((sum, r) => sum + (Number(r.commodityPurchase) || 0), 0)
-        ),
         loanTotal: roundCurrency(recordsToProcess.reduce((sum, r) => sum + (Number(r.loanReimbursement) || 0), 0)),
-        muslimCommunityTotal: roundCurrency(
-          recordsToProcess.reduce((sum, r) => sum + (Number(r.muslimCommunity) || 0), 0)
-        ),
+        muslimCommunityTotal: roundCurrency(recordsToProcess.reduce((sum, r) => sum + (Number(r.muslimCommunity) || 0), 0)),
         members: recordsToProcess.map((r, idx) => ({
           sn: idx + 1,
           id: r.id,
@@ -1520,20 +1479,19 @@ export default function BursaryDashboard() {
           ordinarySavings: roundCurrency(Number(r.ordinarySavings) || 0),
           specialSavings: roundCurrency(Number(r.specialSavings) || 0),
           investment: roundCurrency(Number(r.investment) || 0),
-          commodityPurchase: roundCurrency(Number(r.commodityPurchase) || 0),
           loanReimbursement: roundCurrency(Number(r.loanReimbursement) || 0),
           muslimCommunity: roundCurrency(Number(r.muslimCommunity) || 0),
           total: roundCurrency(Number(r.total) || 0),
           status: r.status || 'valid',
           remark: r.remark || r.auditRemark || '',
           reconciled: Boolean(r.reconciled || r.isReconciled),
-          isUnmatched: !matchMemberForImport(r.id, r.name, registeredMembers).member,
+          isUnmatched: !matchMemberForImport(r.id, r.name, registeredMembers).member
         })),
         unmatchedMembers: unmatchedList,
-        createdAt: currentIsoStr,
+        createdAt: currentIsoStr
       };
 
-      const updatedBatches = [batchDocData, ...importBatches.filter((b) => b.batchId !== batchId)];
+      const updatedBatches = [batchDocData, ...importBatches.filter(b => b.batchId !== batchId)];
       setImportBatches(updatedBatches);
       try {
         localStorage.setItem('zimco_import_batches_history', JSON.stringify(updatedBatches));
@@ -1552,31 +1510,17 @@ export default function BursaryDashboard() {
         year: importYear,
         monthName: targetMonthName,
         cycleMonth: targetMonthName,
-        unmatchedRecords: unmatchedList,
+        unmatchedRecords: unmatchedList
       });
       setShowPushSummaryModal(true);
 
       setPushProgress(100);
-      const currentFileKey = parsedRawSheet?.fileName
-        ? `${parsedRawSheet.fileName}_${parsedRawSheet.sheetName || 'default'}`
-        : `sheet_${targetMonthName}`;
-      setFilePushStatusMap((prev) => ({
-        ...prev,
-        [currentFileKey]: 'success',
-        ...(parsedRawSheet?.fileName ? { [parsedRawSheet.fileName]: 'success' } : {}),
-      }));
       setTimeout(() => {
         setPushStatus('success');
         if (unmatchedList.length > 0) {
-          showToast(
-            `Pushed to ${matchedCount} of ${recordsToProcess.length} members — ${unmatchedList.length} need attention`,
-            'warning'
-          );
+          showToast(`Pushed to ${matchedCount} of ${recordsToProcess.length} members — ${unmatchedList.length} need attention`, 'warning');
         } else {
-          showToast(
-            `Pushed to ${matchedCount} of ${recordsToProcess.length} members (All matched successfully)`,
-            'success'
-          );
+          showToast(`Pushed to ${matchedCount} of ${recordsToProcess.length} members (All matched successfully)`, 'success');
         }
         setParsedRawSheet(null);
         setImportedRecords([]);
@@ -1587,8 +1531,9 @@ export default function BursaryDashboard() {
           fileInputRef.current.value = '';
         }
       }, 400);
+
     } catch (err) {
-      console.error('Error writing deduction batch:', err);
+      console.error("Error writing deduction batch:", err);
       setPushStatus('error');
       showToast('Push encountered an issue. Local state remains preserved.', 'error');
     }
@@ -1612,43 +1557,37 @@ export default function BursaryDashboard() {
   };
 
   // Aggregates for active view
-  const errorCount = importedRecords.filter((r) => r.status === 'error').length;
-  const warnCount = importedRecords.filter((r) => r.status === 'warning').length;
-  const validCount = importedRecords.filter((r) => r.status === 'valid').length;
+  const errorCount = importedRecords.filter(r => r.status === 'error').length;
+  const warnCount = importedRecords.filter(r => r.status === 'warning').length;
+  const validCount = importedRecords.filter(r => r.status === 'valid').length;
 
-  const totalPoolSum = importedRecords.reduce(
-    (sum, r) =>
-      sum +
-      (r.ordinarySavings +
-        r.specialSavings +
-        r.investment +
-        r.commodityPurchase +
-        r.loanReimbursement +
-        (r.muslimCommunity || 0)),
-    0
-  );
+  const totalPoolSum = importedRecords.reduce((sum, r) => sum + (r.ordinarySavings + r.specialSavings + r.investment + r.loanReimbursement + (r.muslimCommunity || 0)), 0);
   const ordSavingsSum = importedRecords.reduce((sum, r) => sum + r.ordinarySavings, 0);
   const specSavingsSum = importedRecords.reduce((sum, r) => sum + r.specialSavings, 0);
   const investSum = importedRecords.reduce((sum, r) => sum + r.investment, 0);
-  const commoditySum = importedRecords.reduce((sum, r) => sum + r.commodityPurchase, 0);
   const loanRepaySum = importedRecords.reduce((sum, r) => sum + r.loanReimbursement, 0);
   const mcaSum = importedRecords.reduce((sum, r) => sum + (r.muslimCommunity || 0), 0);
 
   return (
-    <AdminLayout portalName="Bursary" title={title} subtitle={subtitle} customNavItems={customNavItems}>
+    <AdminLayout
+      portalName="Bursary"
+      title={title}
+      subtitle={subtitle}
+      customNavItems={customNavItems}
+    >
       {/* Broadcast Toast Notification system */}
       <AnimatePresence>
         {toastNotification && (
-          <motion.div
+          <motion.div 
             initial={{ opacity: 0, y: -40, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -40, scale: 0.95 }}
             className={`fixed top-6 right-6 z-[200] max-w-sm rounded-2xl p-4 shadow-xl border flex items-start gap-3 ${
-              toastNotification.type === 'error'
+              toastNotification.type === 'error' 
                 ? 'bg-rose-900 text-white border-rose-700'
                 : toastNotification.type === 'warning'
                 ? 'bg-amber-900 text-white border-amber-700'
-                : 'bg-[#164e38] text-white border-[#164e38]'
+                : 'bg-[#059669] text-white border-[#059669]'
             }`}
           >
             {toastNotification.type === 'error' ? (
@@ -1656,7 +1595,7 @@ export default function BursaryDashboard() {
             ) : toastNotification.type === 'warning' ? (
               <Info className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-green-200 shrink-0 mt-0.5" />
             )}
             <div>
               <p className="font-bold text-xs uppercase tracking-wider">Bursary Control Alert</p>
@@ -1669,257 +1608,238 @@ export default function BursaryDashboard() {
       {/* Dynamic Inner Tab View Router */}
       <div className="space-y-6">
         <AnimatePresence mode="wait">
-          {/* 1. SEARCH-FIRST DASHBOARD VIEW */}
-          {activeTab === 'dashboard' && (
-            <motion.div
-              key="dashboard"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-            >
-              <MemberDashboardView
-                members={registeredMembers}
-                selectedMemberId={selectedMemberId}
-                onSelectMember={setSelectedMemberId}
-                latestMonthSaved={latestMonthSaved}
-                isLoading={isLoadingMembers}
-              />
-            </motion.div>
-          )}
+            
+            {/* 1. SEARCH-FIRST DASHBOARD VIEW */}
+            {activeTab === 'dashboard' && (
+              <motion.div 
+                key="dashboard"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+              >
+                <MemberDashboardView
+                  members={registeredMembers}
+                  selectedMemberId={selectedMemberId}
+                  onSelectMember={setSelectedMemberId}
+                  latestMonthSaved={latestMonthSaved}
+                  isLoading={isLoadingMembers}
+                />
+              </motion.div>
+            )}
 
-          {/* 2. SEARCH-FIRST EDIT DEDUCTIONS VIEW */}
-          {activeTab === 'edit-deductions' && (
-            <motion.div
-              key="edit-deductions"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-            >
-              <EditDeductionsView
-                members={registeredMembers}
-                selectedMemberId={selectedMemberId}
-                onSelectMember={setSelectedMemberId}
-                isLoading={isLoadingMembers}
-                onMemberUpdated={(updated) => {
-                  setRegisteredMembers((prev) =>
-                    prev.map((m) => (m.id === updated.id || m.docId === updated.id ? updated : m))
-                  );
-                }}
-              />
-            </motion.div>
-          )}
+            {/* 2. SEARCH-FIRST EDIT DEDUCTIONS VIEW */}
+            {activeTab === 'edit-deductions' && (
+              <motion.div 
+                key="edit-deductions"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+              >
+                <EditDeductionsView
+                  members={registeredMembers}
+                  selectedMemberId={selectedMemberId}
+                  onSelectMember={setSelectedMemberId}
+                  isLoading={isLoadingMembers}
+                  onMemberUpdated={(updated) => {
+                    setRegisteredMembers(prev => prev.map(m => (m.id === updated.id || m.docId === updated.id ? updated : m)));
+                  }}
+                />
+              </motion.div>
+            )}
 
-          {/* 3. IMPORT DEDUCTION FILE VIEW (3-Step Guided Stepper Workflow) */}
-          {activeTab === 'import' && (
-            <div className="space-y-8">
-              <PayrollImportStepper
-                currentStep={payrollStep}
-                setCurrentStep={setPayrollStep}
-                parsedRawSheet={parsedRawSheet}
-                importWorkflowStage={importWorkflowStage}
-                setImportWorkflowStage={setImportWorkflowStage}
-                handleImportClick={handleImportClick}
-                handleFileChange={handleFileChange}
-                onFileDrop={parseFile}
-                fileInputRef={fileInputRef}
-                isParsing={isParsing}
-                handleNormalizationComplete={handleNormalizationComplete}
-                ceilings={{ ordinarySavingsCeiling, specialSavingsCeiling }}
-                showToast={showToast}
-                importedRecords={importedRecords}
-                modifiedRecords={modifiedRecords}
-                errorCount={errorCount}
-                warnCount={warnCount}
-                validCount={validCount}
-                totalPoolSum={totalPoolSum}
-                ordSavingsSum={ordSavingsSum}
-                specSavingsSum={specSavingsSum}
-                investSum={investSum}
-                commoditySum={commoditySum}
-                loanRepaySum={loanRepaySum}
-                mcaSum={mcaSum}
-                searchQuery={searchQuery}
-                setSearchQuery={setSearchQuery}
-                diagnosticFilter={diagnosticFilter}
-                setDiagnosticFilter={setDiagnosticFilter}
-                isDeductionsTableExpanded={isDeductionsTableExpanded}
-                setIsDeductionsTableExpanded={setIsDeductionsTableExpanded}
-                editingRow={editingRow}
-                setEditingRow={setEditingRow}
-                handleSaveEdit={handleSaveEdit}
-                handleBypassWarning={handleBypassWarning}
-                handleDeleteRow={handleDeleteRow}
-                handleAutoBalanceAllMismatches={handleAutoBalanceAllMismatches}
-                newlyProvisionedMembers={newlyProvisionedMembers}
-                setShowNewMembersModal={setShowNewMembersModal}
-                pushStatus={pushStatus}
-                pushProgress={pushProgress}
-                handlePushToMembers={handlePushToMembers}
-                importMonth={importMonth}
-                setImportMonth={setImportMonth}
-                importYear={importYear}
-                setImportYear={setImportYear}
-                isMonthConfirmed={isMonthConfirmed}
-                setIsMonthConfirmed={setIsMonthConfirmed}
-                onSwitchSheet={handleSwitchSheet}
-                onResetImportFile={handleResetImportFile}
-                importBatches={importBatches}
-                onLoadBatchIntoReview={handleLoadBatchIntoReview}
-                onDeleteBatch={handleDeleteBatch}
-              />
-            </div>
-          )}
-
-          {/* 4. SETTINGS VIEW */}
-          {activeTab === 'settings' && (
-            <motion.div
-              key="settings"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-8"
-            >
-              <div>
-                <h1 className="text-3xl font-black text-slate-900 tracking-tight font-headline">
-                  Bursary Configuration Settings
-                </h1>
-                <p className="text-sm text-slate-500 mt-1">
-                  Configure monthly deduction thresholds, automatic alerting preference loops, and cycle scheduling
-                  lockdates.
-                </p>
+            {/* 2. IMPORT DEDUCTION FILE VIEW (3-Step Guided Stepper Workflow) */}
+            {activeTab === 'import' && (
+              <div className="space-y-8">
+                <PayrollImportStepper
+                  currentStep={payrollStep}
+                  setCurrentStep={setPayrollStep}
+                  parsedRawSheet={parsedRawSheet}
+                  importWorkflowStage={importWorkflowStage}
+                  setImportWorkflowStage={setImportWorkflowStage}
+                  handleImportClick={handleImportClick}
+                  handleFileChange={handleFileChange}
+                  onFileDrop={parseFile}
+                  fileInputRef={fileInputRef}
+                  isParsing={isParsing}
+                  handleNormalizationComplete={handleNormalizationComplete}
+                  ceilings={{ ordinarySavingsCeiling, specialSavingsCeiling }}
+                  showToast={showToast}
+                  importedRecords={importedRecords}
+                  modifiedRecords={modifiedRecords}
+                  errorCount={errorCount}
+                  warnCount={warnCount}
+                  validCount={validCount}
+                  totalPoolSum={totalPoolSum}
+                  ordSavingsSum={ordSavingsSum}
+                  specSavingsSum={specSavingsSum}
+                  investSum={investSum}
+                  loanRepaySum={loanRepaySum}
+                  mcaSum={mcaSum}
+                  searchQuery={searchQuery}
+                  setSearchQuery={setSearchQuery}
+                  diagnosticFilter={diagnosticFilter}
+                  setDiagnosticFilter={setDiagnosticFilter}
+                  isDeductionsTableExpanded={isDeductionsTableExpanded}
+                  setIsDeductionsTableExpanded={setIsDeductionsTableExpanded}
+                  editingRow={editingRow}
+                  setEditingRow={setEditingRow}
+                  handleSaveEdit={handleSaveEdit}
+                  handleBypassWarning={handleBypassWarning}
+                  handleDeleteRow={handleDeleteRow}
+                  handleAutoBalanceAllMismatches={handleAutoBalanceAllMismatches}
+                  newlyProvisionedMembers={newlyProvisionedMembers}
+                  setShowNewMembersModal={setShowNewMembersModal}
+                  pushStatus={pushStatus}
+                  pushProgress={pushProgress}
+                  handlePushToMembers={handlePushToMembers}
+                  importMonth={importMonth}
+                  setImportMonth={setImportMonth}
+                  importYear={importYear}
+                  setImportYear={setImportYear}
+                  isMonthConfirmed={isMonthConfirmed}
+                  setIsMonthConfirmed={setIsMonthConfirmed}
+                  onSwitchSheet={handleSwitchSheet}
+                  onResetImportFile={handleResetImportFile}
+                  importBatches={importBatches}
+                  onLoadBatchIntoReview={handleLoadBatchIntoReview}
+                  onDeleteBatch={handleDeleteBatch}
+                />
               </div>
+            )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* General limits configuration card */}
-                <div className="bg-white border border-slate-100 rounded-[2rem] p-8 shadow-sm space-y-6">
-                  <h3 className="font-extrabold text-slate-900 text-sm tracking-wider uppercase">
-                    Deduction Threshold Ceilings
-                  </h3>
-
-                  <div className="space-y-4">
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-slate-700">
-                        Ordinary Savings (OS) Limit / Month
-                      </label>
-                      <input
-                        type="number"
-                        value={ordinarySavingsCeiling}
-                        onChange={(e) => setOrdinarySavingsCeiling(Number(e.target.value))}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs outline-none focus:ring-1 focus:ring-emerald-600 font-mono text-slate-800"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-slate-700">
-                        Special Savings (SS) Limit / Month
-                      </label>
-                      <input
-                        type="number"
-                        value={specialSavingsCeiling}
-                        onChange={(e) => setSpecialSavingsCeiling(Number(e.target.value))}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs outline-none focus:ring-1 focus:ring-emerald-600 font-mono text-slate-800"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-slate-700">
-                        Auto Reconciliation Margin Tolerance (₦)
-                      </label>
-                      <input
-                        type="number"
-                        value={autoReconciliationTolerance}
-                        onChange={(e) => setAutoReconciliationTolerance(Number(e.target.value))}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs outline-none focus:ring-1 focus:ring-emerald-600 font-mono text-slate-800"
-                      />
-                    </div>
-                  </div>
+            {/* 5. SETTINGS VIEW */}
+            {activeTab === 'settings' && (
+              <motion.div 
+                key="settings"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-8"
+              >
+                <div>
+                  <h1 className="text-3xl font-black text-slate-900 tracking-tight font-headline">Bursary Configuration Settings</h1>
+                  <p className="text-sm text-slate-500 mt-1">Configure monthly deduction thresholds, automatic alerting preference loops, and cycle scheduling lockdates.</p>
                 </div>
 
-                {/* System behavior settings card */}
-                <div className="bg-white border border-slate-100 rounded-[2rem] p-8 shadow-sm space-y-6">
-                  <h3 className="font-extrabold text-slate-900 text-sm tracking-wider uppercase">
-                    Notification & Alerting Rules
-                  </h3>
-
-                  <div className="space-y-4">
-                    <div className="pt-2 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-slate-700">
-                          Send SMS Notification to Members on Sync
-                        </label>
-                        <input
-                          type="checkbox"
-                          checked={notificationSms}
-                          onChange={(e) => setNotificationSms(e.target.checked)}
-                          className="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 accent-emerald-600"
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* General limits configuration card */}
+                  <div className="bg-white border border-slate-100 rounded-[2rem] p-8 shadow-sm space-y-6">
+                    <h3 className="font-extrabold text-slate-900 text-sm tracking-wider uppercase">Deduction Threshold Ceilings</h3>
+                    
+                    <div className="space-y-4">
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-slate-700">Ordinary Savings (OS) Limit / Month</label>
+                        <input 
+                          type="number" 
+                          value={ordinarySavingsCeiling}
+                          onChange={(e) => setOrdinarySavingsCeiling(Number(e.target.value))}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs outline-none focus:ring-1 focus:ring-[#059669]/20 font-mono text-slate-800"
                         />
                       </div>
 
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-slate-700">
-                          Send Email Notification to Members on Sync
-                        </label>
-                        <input
-                          type="checkbox"
-                          checked={notificationEmail}
-                          onChange={(e) => setNotificationEmail(e.target.checked)}
-                          className="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 accent-emerald-600"
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-slate-700">Special Savings (SS) Limit / Month</label>
+                        <input 
+                          type="number" 
+                          value={specialSavingsCeiling}
+                          onChange={(e) => setSpecialSavingsCeiling(Number(e.target.value))}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs outline-none focus:ring-1 focus:ring-[#059669]/20 font-mono text-slate-800"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-slate-700">Auto Reconciliation Margin Tolerance (₦)</label>
+                        <input 
+                          type="number" 
+                          value={autoReconciliationTolerance}
+                          onChange={(e) => setAutoReconciliationTolerance(Number(e.target.value))}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs outline-none focus:ring-1 focus:ring-[#059669]/20 font-mono text-slate-800"
                         />
                       </div>
                     </div>
                   </div>
+
+                  {/* System behavior settings card */}
+                  <div className="bg-white border border-slate-100 rounded-[2rem] p-8 shadow-sm space-y-6">
+                    <h3 className="font-extrabold text-slate-900 text-sm tracking-wider uppercase">Notification & Alerting Rules</h3>
+                    
+                    <div className="space-y-4">
+                      {/* SMS & Email alert checkboxes */}
+                      <div className="pt-2 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-bold text-slate-700">Send SMS Notification to Members on Sync</label>
+                          <input 
+                            type="checkbox" 
+                            checked={notificationSms}
+                            onChange={(e) => setNotificationSms(e.target.checked)}
+                            className="w-4 h-4 text-[#059669] border-slate-300 rounded focus:ring-[#059669]/20 accent-[#059669]"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-bold text-slate-700">Send Email Notification to Members on Sync</label>
+                          <input 
+                            type="checkbox" 
+                            checked={notificationEmail}
+                            onChange={(e) => setNotificationEmail(e.target.checked)}
+                            className="w-4 h-4 text-[#059669] border-slate-300 rounded focus:ring-[#059669]/20 accent-[#059669]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              {/* Save parameters action bar */}
-              <div className="bg-white border border-slate-100 rounded-[1.5rem] p-6 shadow-sm flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500 leading-normal">
-                  Modifying settings changes active compliance bounds for spreadsheet parsing algorithms in real-time.
-                </span>
-                <button
-                  onClick={() => showToast('Bursary threshold settings saved successfully.', 'success')}
-                  className="px-6 py-2.5 bg-primary hover:bg-emerald-800 text-on-primary rounded-xl text-xs font-black uppercase tracking-widest shadow transition-all"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </motion.div>
-          )}
+                {/* Save parameters action bar */}
+                <div className="bg-white border border-slate-100 rounded-[1.5rem] p-6 shadow-sm flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500 leading-normal">
+                    * Modifying settings changes active compliance bounds for spreadsheet parsing algorithms in real-time.
+                  </span>
+                  <button 
+                    onClick={() => showToast('Bursary threshold settings saved successfully.', 'success')}
+                    className="px-6 py-2.5 bg-primary hover:bg-[#047857] text-on-primary rounded-xl text-xs font-black uppercase tracking-widest shadow transition-all"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </motion.div>
+            )}
 
-          {/* 5. MEMBER RECORDS TAB */}
-          {activeTab === 'members' && (
-            <motion.div
-              key="members"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-            >
-              <BursaryMemberRecordsView
-                members={registeredMembers}
-                isLoading={isLoadingMembers}
-                showToast={showToast}
-              />
-            </motion.div>
-          )}
+            {/* 6. MEMBER RECORDS TAB */}
+            {activeTab === 'members' && (
+              <motion.div 
+                key="members"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+              >
+                <BursaryMemberRecordsView
+                  members={registeredMembers}
+                  isLoading={isLoadingMembers}
+                  showToast={showToast}
+                />
+              </motion.div>
+            )}
 
-          {/* 6. MY PROFILE TAB */}
-          {activeTab === 'profile' && (
-            <motion.div
-              key="profile"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-            >
-              <StaffProfile />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+            {/* 7. MY PROFILE TAB */}
+            {activeTab === 'profile' && (
+              <motion.div
+                key="profile"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.25 }}
+              >
+                <StaffProfile />
+              </motion.div>
+            )}
+
+          </AnimatePresence>
+        </div>
 
       {/* Follow-up Interface: Downloadable Credentials List for Newly Ingested Members */}
       <NewMembersCredentialModal
@@ -1996,22 +1916,13 @@ export default function BursaryDashboard() {
             <div className="p-6 overflow-y-auto space-y-4 max-h-[45vh] bg-slate-50/50">
               <div className="space-y-2">
                 {importedRecords
-                  .filter((r) => r.status === 'error')
+                  .filter(r => r.status === 'error')
                   .slice(0, 10)
                   .map((row, idx) => {
-                    const sum =
-                      Number(row.ordinarySavings || 0) +
-                      Number(row.specialSavings || 0) +
-                      Number(row.investment || 0) +
-                      Number(row.commodityPurchase || 0) +
-                      Number(row.loanReimbursement || 0) +
-                      Number(row.muslimCommunity || 0);
+                    const sum = Number(row.ordinarySavings || 0) + Number(row.specialSavings || 0) + Number(row.investment || 0) + Number(row.loanReimbursement || 0) + Number(row.muslimCommunity || 0);
                     const diff = Math.abs(sum - Number(row.total || 0));
                     return (
-                      <div
-                        key={`${row.id || 'err'}-${idx}`}
-                        className="p-3 bg-white rounded-xl border border-rose-100 flex items-center justify-between gap-4 text-xs shadow-2xs"
-                      >
+                      <div key={`${row.id || 'err'}-${idx}`} className="p-3 bg-white rounded-xl border border-rose-100 flex items-center justify-between gap-4 text-xs shadow-2xs">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold text-slate-500 text-[10px]">{row.id}</span>
@@ -2024,7 +1935,7 @@ export default function BursaryDashboard() {
                             <span className="text-slate-400">Total: </span>
                             <span className="font-bold text-slate-800">₦{Number(row.total).toLocaleString()}</span>
                             <span className="text-slate-400"> | Sum: </span>
-                            <span className="font-bold text-emerald-700">₦{sum.toLocaleString()}</span>
+                            <span className="font-bold text-[#059669]">₦{sum.toLocaleString()}</span>
                           </div>
                           <span className="text-[10px] text-amber-600 font-semibold">Diff: ₦{diff.toLocaleString()}</span>
                         </div>
@@ -2046,7 +1957,7 @@ export default function BursaryDashboard() {
                 <button
                   id="btn-modal-autobalance-push"
                   onClick={() => handlePushToMembers(true)}
-                  className="p-3 bg-primary hover:bg-emerald-800 text-on-primary rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
+                  className="p-3 bg-primary hover:bg-[#047857] text-on-primary rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
                 >
                   <Wand2 size={16} />
                   <span>Auto-Balance & Push All ({importedRecords.length})</span>
@@ -2090,8 +2001,7 @@ export default function BursaryDashboard() {
           </motion.div>
         </div>
       )}
-
-      {/* In-UI Confirmation Modal */}
+      {/* In-UI Confirmation Modal (replaces native window.confirm) */}
       {confirmDialog && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[120] flex items-center justify-center p-4">
           <motion.div

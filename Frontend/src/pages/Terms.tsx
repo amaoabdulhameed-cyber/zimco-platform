@@ -8,7 +8,7 @@ export default function Terms() {
     <main className="pt-28 pb-24 px-6 md:px-12 max-w-5xl mx-auto space-y-12">
       {/* Decorative Title Block */}
       <section className="text-center space-y-4 max-w-3xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-500/10 rounded-full text-xs font-bold uppercase tracking-wider">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] rounded-full text-xs font-bold uppercase tracking-wider">
           <Scale size={14} />
           <span>Legal & Compliance Documentation</span>
         </div>
@@ -30,11 +30,11 @@ export default function Terms() {
               Document Index
             </h4>
             <nav className="space-y-3 text-xs font-semibold text-slate-500 font-mono">
-              <a href="#section-1" className="block hover:text-emerald-700 transition-colors">1. Ethical Zero-Interest Charter</a>
-              <a href="#section-2" className="block hover:text-emerald-700 transition-colors">2. Member Capital Pool Management</a>
-              <a href="#section-3" className="block hover:text-emerald-700 transition-colors">3. Transaction PIN Security Mandate</a>
-              <a href="#section-4" className="block hover:text-emerald-700 transition-colors">4. Default Protocols & Joint Liability</a>
-              <a href="#section-5" className="block hover:text-emerald-700 transition-colors">5. Governance & State Cooperatives Act</a>
+              <a href="#section-1" className="block hover:text-[#059669] transition-colors">1. Ethical Zero-Interest Charter</a>
+              <a href="#section-2" className="block hover:text-[#059669] transition-colors">2. Member Capital Pool Management</a>
+              <a href="#section-3" className="block hover:text-[#059669] transition-colors">3. Transaction PIN Security Mandate</a>
+              <a href="#section-4" className="block hover:text-[#059669] transition-colors">4. Default Protocols & Joint Liability</a>
+              <a href="#section-5" className="block hover:text-[#059669] transition-colors">5. Governance & State Cooperatives Act</a>
             </nav>
 
             <div className="pt-6 border-t border-slate-200 space-y-4">
@@ -46,7 +46,7 @@ export default function Terms() {
               </div>
               <Link 
                 to="/privacy" 
-                className="inline-flex items-center gap-1.5 text-xs text-emerald-800 hover:text-emerald-700 font-bold hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs text-[#059669] hover:text-[#059669] font-bold hover:underline"
               >
                 <span>Read Privacy Policy</span>
                 <ArrowRight size={12} />
@@ -59,7 +59,7 @@ export default function Terms() {
         <div className="lg:col-span-3 bg-white rounded-[2.5rem] p-8 md:p-12 border border-slate-100 shadow-sm space-y-10 leading-relaxed text-sm text-slate-600 font-body">
           
           <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200/50 flex gap-4 items-start">
-            <FileText className="w-5 h-5 text-emerald-700 shrink-0 mt-1" />
+            <FileText className="w-5 h-5 text-[#059669] shrink-0 mt-1" />
             <div className="space-y-1.5">
               <h4 className="font-bold text-slate-900 text-sm">Binding State Regulatory Framework</h4>
               <p className="text-xs text-slate-500 font-medium">
@@ -81,10 +81,10 @@ export default function Terms() {
                 <strong>No Compounding Interest:</strong> No administrative charge, credit balance, or default parameter shall accumulate compounding interest under any circumstances.
               </li>
               <li>
-                <strong>Profit-and-Loss Sharing:</strong> Dividend distributions from Investment Accounts are derived purely from real business assets, commodity purchase contracts, or physical properties, not speculative financial derivations.
+                <strong>Profit-and-Loss Sharing:</strong> Dividend distributions from Investment Accounts are derived purely from real business assets and audited cooperative ventures, not speculative financial derivations.
               </li>
               <li>
-                <strong>Tangible Assets Only:</strong> Cooperative marketplace purchases (Murabaha) rely on actual ownership transfers of wholesale physical stock, ensuring capital integrity.
+                <strong>Tangible Assets Only:</strong> Cooperative investment pools rely on verified, asset-backed commercial activities that safeguard member capital integrity.
               </li>
             </ul>
           </section>
@@ -156,12 +156,12 @@ export default function Terms() {
 
           <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold font-mono">
-              <CheckCircle size={14} className="text-emerald-600" />
+              <CheckCircle size={14} className="text-[#15803D]" />
               <span>Checked and active for regulatory year 2026</span>
             </div>
             <Link 
               to="/portal" 
-              className="px-6 py-3 bg-emerald-900 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-colors shadow-md flex items-center gap-1.5"
+              className="px-6 py-3 bg-[#062C22] hover:bg-[#047857] text-white font-bold rounded-xl text-xs transition-colors shadow-md flex items-center gap-1.5"
             >
               <span>Accept and Enter Portal</span>
               <ArrowRight size={14} />

@@ -1,6 +1,5 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import zimcoLogoUrl from '@/assets/images/zimco_logo_1780347665840.png';
 
 export interface MemberPDFData {
   id: string;
@@ -11,8 +10,6 @@ export interface MemberPDFData {
   specialSavings?: number;
   investment?: number;
   investmentAmount?: number;
-  commodityPurchase?: number;
-  commoditySavings?: number;
   muslimCommunity?: number;
   muslimCommunitySavings?: number;
   muslimSavings?: number;
@@ -35,79 +32,171 @@ export interface GeneratePDFOptions {
   subtitle?: string;
   accountFilter?: string;
   dateRange?: string;
+  generatedBy?: string;
 }
 
-let cachedLogoDataUrl: string | null | undefined = undefined;
+// Formal Modern Fintech Emerald palette (RGB tuples for jsPDF)
+const COLOR_OBSIDIAN: [number, number, number] = [6, 44, 34]; // #062C22
+const COLOR_EMERALD: [number, number, number] = [5, 150, 105]; // #059669
+const COLOR_BORDER: [number, number, number] = [229, 233, 231]; // #E5E9E7
+const COLOR_SURFACE: [number, number, number] = [244, 246, 245]; // #F4F6F5
+const COLOR_ALT_ROW: [number, number, number] = [250, 250, 250]; // #FAFAFA
+const COLOR_TEXT: [number, number, number] = [15, 23, 42]; // #0F172A
+const COLOR_MUTED: [number, number, number] = [100, 116, 139]; // #64748B
+const COLOR_DEBIT: [number, number, number] = [185, 28, 28]; // #B91C1C
 
-function loadZimcoLogoDataUrl(): Promise<string | null> {
-  if (cachedLogoDataUrl !== undefined) {
-    return Promise.resolve(cachedLogoDataUrl);
-  }
-  return new Promise((resolve) => {
-    if (typeof window === 'undefined' || typeof Image === 'undefined') {
-      cachedLogoDataUrl = null;
-      resolve(null);
-      return;
-    }
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || 160;
-        canvas.height = img.naturalHeight || 160;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          cachedLogoDataUrl = null;
-          resolve(null);
-          return;
-        }
-        ctx.drawImage(img, 0, 0);
-        cachedLogoDataUrl = canvas.toDataURL('image/png');
-        resolve(cachedLogoDataUrl);
-      } catch {
-        cachedLogoDataUrl = null;
-        resolve(null);
-      }
-    };
-    img.onerror = () => {
-      cachedLogoDataUrl = null;
-      resolve(null);
-    };
-    img.src = zimcoLogoUrl;
-  });
+const FOOTER_TEXT = 'System-generated cooperative record \u2022 Verify via ZIMCO Portal';
+
+function formatNGN(val: number): string {
+  const num = Number(val || 0);
+  return `NGN ${Math.abs(num).toLocaleString('en-NG', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
-function drawHeaderLogo(
-  doc: jsPDF,
-  logoDataUrl: string | null,
-  x: number,
-  y: number,
-  size: number
-): void {
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(x, y, size, size, 2, 2, 'F');
-  if (logoDataUrl) {
-    try {
-      doc.addImage(logoDataUrl, 'PNG', x + 1, y + 1, size - 2, size - 2);
-      return;
-    } catch {
-      // Fallback monogram if image insertion fails
-    }
-  }
+interface DrawHeaderOptions {
+  documentTitle: string;
+  period?: string;
+  primaryLabel: string;
+  primaryValue: string;
+  dateGenerated: string;
+  generatedBy: string;
+  referenceId: string;
+  margin?: number;
+}
+
+/**
+ * Draws the shared white-background minimal ZIMCO header, 2px Emerald rule,
+ * and compact 2-row #F4F6F5 metadata strip. Returns the Y offset below the strip.
+ */
+function drawMinimalHeader(doc: jsPDF, opts: DrawHeaderOptions): number {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = opts.margin ?? 14;
+  const contentWidth = pageWidth - margin * 2;
+
+  let y = 16;
+
+  // Left: exact ZimcoWordmark light variant (#062C22 bold text + #059669 accent dot) + subtle subtitle
+  doc.setTextColor(...COLOR_OBSIDIAN);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(6, 78, 59);
-  doc.text('Z', x + size / 2, y + size / 2 + 3.5, { align: 'center' });
+  doc.setFontSize(18);
+  const wordmarkText = 'ZIMCO';
+  doc.text(wordmarkText, margin, y);
+  const wordmarkWidth = doc.getTextWidth(wordmarkText);
+  doc.setFillColor(...COLOR_EMERALD);
+  doc.circle(margin + wordmarkWidth + 2.1, y - 0.9, 1.0, 'F');
+
+  doc.setTextColor(...COLOR_MUTED);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.text('ZIMCO Co-operative Society', margin, y + 4.5);
+
+  // Right: document title + reporting period
+  doc.setTextColor(...COLOR_OBSIDIAN);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text(opts.documentTitle, pageWidth - margin, y - 0.5, { align: 'right' });
+
+  if (opts.period) {
+    doc.setTextColor(...COLOR_MUTED);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text(`Period: ${opts.period}`, pageWidth - margin, y + 4.5, { align: 'right' });
+  }
+
+  // Thin Emerald bottom border (~2px = 0.7mm)
+  y += 8;
+  doc.setDrawColor(...COLOR_EMERALD);
+  doc.setLineWidth(0.7);
+  doc.line(margin, y, pageWidth - margin, y);
+
+  // Compact 2-row metadata strip (#F4F6F5)
+  y += 4;
+  const stripHeight = 20;
+  doc.setFillColor(...COLOR_SURFACE);
+  doc.setDrawColor(...COLOR_BORDER);
+  doc.setLineWidth(0.25);
+  doc.rect(margin, y, contentWidth, stripHeight, 'FD');
+
+  const leftX = margin + 4;
+  const rightX = pageWidth - margin - 4;
+  const row1LabelY = y + 4.5;
+  const row1ValY = y + 8.5;
+  const row2LabelY = y + 13;
+  const row2ValY = y + 17;
+
+  // Row 1 Left: Primary (Member Name / ID or Report Scope)
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text(opts.primaryLabel.toUpperCase(), leftX, row1LabelY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(...COLOR_TEXT);
+  doc.text(opts.primaryValue, leftX, row1ValY);
+
+  // Row 1 Right: Date Generated
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text('DATE GENERATED', rightX, row1LabelY, { align: 'right' });
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(...COLOR_TEXT);
+  doc.text(opts.dateGenerated, rightX, row1ValY, { align: 'right' });
+
+  // Row 2 Left: Generated By
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text('GENERATED BY', leftX, row2LabelY);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLOR_TEXT);
+  doc.text(opts.generatedBy, leftX, row2ValY);
+
+  // Row 2 Right: Reference ID
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text('REFERENCE ID', rightX, row2LabelY, { align: 'right' });
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLOR_OBSIDIAN);
+  doc.text(opts.referenceId, rightX, row2ValY, { align: 'right' });
+
+  return y + stripHeight;
 }
 
-export async function generateMemberTransactionsPDF(
+/**
+ * Adds a subtle top rule + consistent cooperative footer + Page X of Y to every page.
+ */
+function drawFootersOnAllPages(doc: jsPDF, margin = 14): void {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const totalPages = (doc.internal as any).getNumberOfPages();
+
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    const ruleY = pageHeight - 12;
+    doc.setDrawColor(...COLOR_BORDER);
+    doc.setLineWidth(0.25);
+    doc.line(margin, ruleY, pageWidth - margin, ruleY);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...COLOR_MUTED);
+    doc.text(FOOTER_TEXT, margin, pageHeight - 7.5);
+    doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, pageHeight - 7.5, { align: 'right' });
+  }
+}
+
+export function generateMemberTransactionsPDF(
   member: MemberPDFData,
   transactions: TransactionPDFItem[],
   options?: GeneratePDFOptions
-): Promise<void> {
-  const logoDataUrl = await loadZimcoLogoDataUrl();
-
+): void {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -125,197 +214,123 @@ export async function generateMemberTransactionsPDF(
     month: 'short',
     year: 'numeric',
   });
-  const timeFormatted = now.toLocaleTimeString('en-US', {
+  const timeFormatted = now.toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: true,
   });
 
   const referenceCode = `ZMC-STMT-${Math.floor(100000 + Math.random() * 900000)}`;
+  const periodLabel = options?.dateRange || options?.accountFilter || 'All Recorded Periods';
 
-  // 1. Clean Brand Header with ZIMCO Logo
-  doc.setFillColor(6, 78, 59); // Deep Emerald
-  doc.rect(0, 0, pageWidth, 26, 'F');
+  let currentY = drawMinimalHeader(doc, {
+    documentTitle: options?.title || 'Account Statement',
+    period: periodLabel,
+    primaryLabel: 'Member Name / ID',
+    primaryValue: `${member.fullName || 'Cooperative Member'} (${member.id || 'ZIM-000'})`,
+    dateGenerated: `${dateFormatted}, ${timeFormatted}`,
+    generatedBy: options?.generatedBy || 'ZIMCO Member Portal',
+    referenceId: referenceCode,
+    margin,
+  });
 
-  doc.setFillColor(16, 185, 129); // Accent Emerald Strip
-  doc.rect(0, 26, pageWidth, 1.5, 'F');
-
-  const logoSize = 16;
-  drawHeaderLogo(doc, logoDataUrl, margin, 5, logoSize);
-
-  const textStartX = margin + logoSize + 4.5;
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13.5);
-  doc.text('ZIMCO COOPERATIVE SOCIETY', textStartX, 12);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(209, 250, 229);
-  doc.text('Official Member Statement of Account', textStartX, 18);
-
-  // Right-aligned Statement Metadata
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(255, 255, 255);
-  doc.text('STATEMENT OF ACCOUNT', pageWidth - margin, 11.5, { align: 'right' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(209, 250, 229);
-  doc.text(`Ref: ${referenceCode}`, pageWidth - margin, 16.5, { align: 'right' });
-  doc.text(`Issued: ${dateFormatted}, ${timeFormatted}`, pageWidth - margin, 21, { align: 'right' });
-
-  // 2. Scope Title (only when scoped or customized)
-  let currentY = 34;
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11.5);
-  const reportTitle =
-    options?.title ||
-    (options?.accountFilter
-      ? `Statement of Account — ${options.accountFilter}`
-      : 'Member Account & Ledger Statement');
-  doc.text(reportTitle.toUpperCase(), margin, currentY);
-
-  if (options?.dateRange) {
+  // Optional brief scope subtitle
+  if (options?.subtitle || member.department) {
+    currentY += 5.5;
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(`Period: ${options.dateRange}`, pageWidth - margin, currentY, { align: 'right' });
+    doc.setFontSize(7.8);
+    doc.setTextColor(...COLOR_MUTED);
+    const metaNote = [
+      member.department ? `Department: ${member.department}` : '',
+      options?.subtitle || '',
+    ]
+      .filter(Boolean)
+      .join('  |  ');
+    doc.text(metaNote, margin, currentY);
   }
 
-  // 3. Essential Member Particulars Card
-  currentY += 4.5;
-  const profileCardHeight = 24;
-
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(margin, currentY, contentWidth, profileCardHeight, 2, 2, 'FD');
-
-  const col1X = margin + 4;
-  const col2X = margin + contentWidth / 2 + 4;
-  const row1Y = currentY + 5.5;
-  const row2Y = currentY + 15.5;
-
-  // Left Column: Member Name & Member ID
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text('MEMBER NAME', col1X, row1Y);
-  doc.setFontSize(9.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text(member.fullName || 'Cooperative Member', col1X, row1Y + 4.5);
-
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text('MEMBER ID', col1X, row2Y);
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(4, 120, 87);
-  doc.text(member.id || 'ZIM-2026-000', col1X, row2Y + 4.5);
-
-  // Right Column: Department & Email
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text('DEPARTMENT / UNIT', col2X, row1Y);
-  doc.setFontSize(9);
-  doc.setTextColor(15, 23, 42);
-  doc.text(member.department || 'Member Services', col2X, row1Y + 4.5);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text('EMAIL ADDRESS', col2X, row2Y);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(51, 65, 85);
-  doc.text(member.email || '—', col2X, row2Y + 4.5);
-
-  currentY += profileCardHeight + 5;
-
-  // 4. Account Balances Snapshot
+  // Canonical 5 Accounts Summary Table (no vertical grid lines, right-aligned numbers)
+  currentY += 6;
   const os = Number(member.ordinarySavings || 0);
   const ss = Number(member.specialSavings || 0);
   const ia = Number(member.investment || member.investmentAmount || 0);
-  const cp = Number(member.commodityPurchase || member.commoditySavings || 0);
-  const mca = Number(
-    member.muslimCommunity || member.muslimCommunitySavings || member.muslimSavings || 0
-  );
+  const mca = Number(member.muslimCommunity || member.muslimCommunitySavings || member.muslimSavings || 0);
   const loans = Number(member.outstandingLoans || 0);
-  const netBalance = os + ss + ia + cp + mca - loans;
+  const netPosition = os + ss + ia + mca - loans;
 
-  const fmtNaira = (val: number) =>
-    `N${val.toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLOR_OBSIDIAN);
+  doc.text('ACCOUNT BALANCES SUMMARY', margin, currentY);
 
   autoTable(doc, {
-    startY: currentY,
-    margin: { left: margin, right: margin },
-    head: [[
-      'Ordinary (OS)',
-      'Special (SS)',
-      'Investment (IA)',
-      'Commodity (CP)',
-      'Muslim Comm.',
-      'Active Loan',
-      'Net Balance',
-    ]],
-    body: [[
-      fmtNaira(os),
-      fmtNaira(ss),
-      fmtNaira(ia),
-      fmtNaira(cp),
-      fmtNaira(mca),
-      loans > 0 ? fmtNaira(loans) : 'N0.00',
-      fmtNaira(netBalance),
-    ]],
+    startY: currentY + 2.5,
+    margin: { left: margin, right: margin, bottom: 18 },
+    head: [['Account', 'Balance (NGN)']],
+    body: [
+      ['Ordinary Savings', formatNGN(os)],
+      ['Special Savings', formatNGN(ss)],
+      ['Investment Account', formatNGN(ia)],
+      ['Muslim Community', formatNGN(mca)],
+      ['Loan Disbursement', loans > 0 ? `-${formatNGN(loans)}` : 'NGN 0.00'],
+    ],
+    foot: [['Net Portfolio Position', `${netPosition < 0 ? '-' : ''}${formatNGN(netPosition)}`]],
     theme: 'plain',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.2,
+      textColor: COLOR_TEXT,
+      cellPadding: { top: 2.6, bottom: 2.6, left: 3, right: 3 },
+      lineWidth: 0,
+    },
     headStyles: {
-      fillColor: [241, 245, 249],
-      textColor: [71, 85, 105],
-      fontSize: 7,
+      fillColor: COLOR_SURFACE,
+      textColor: COLOR_OBSIDIAN,
+      fontSize: 7.5,
       fontStyle: 'bold',
-      halign: 'center',
-      cellPadding: 2,
+      lineColor: COLOR_EMERALD,
+      lineWidth: { bottom: 0.5 },
+    },
+    alternateRowStyles: {
+      fillColor: COLOR_ALT_ROW,
     },
     bodyStyles: {
-      fillColor: [255, 255, 255],
-      textColor: [15, 23, 42],
-      fontSize: 7.8,
-      fontStyle: 'bold',
-      halign: 'center',
-      cellPadding: 2.5,
+      lineColor: COLOR_BORDER,
+      lineWidth: { bottom: 0.25 },
     },
-    styles: {
-      lineColor: [226, 232, 240],
-      lineWidth: 0.2,
-      font: 'helvetica',
+    footStyles: {
+      fillColor: COLOR_SURFACE,
+      textColor: COLOR_OBSIDIAN,
+      fontStyle: 'bold',
+      fontSize: 8.5,
+      lineColor: COLOR_EMERALD,
+      lineWidth: { top: 0.5, bottom: 0.25 },
     },
     columnStyles: {
-      5: { textColor: loans > 0 ? [225, 29, 72] : [71, 85, 105] },
-      6: { textColor: [4, 120, 87], fontStyle: 'bold' },
+      0: { cellWidth: 'auto', fontStyle: 'normal' },
+      1: { cellWidth: 52, halign: 'right', font: 'courier', fontStyle: 'bold' },
+    },
+    didParseCell: (data) => {
+      if (data.column.index === 1 && (data.section === 'head' || data.section === 'foot')) {
+        data.cell.styles.halign = 'right';
+      }
+      if (data.section === 'body' && data.row.index === 4 && loans > 0 && data.column.index === 1) {
+        data.cell.styles.textColor = COLOR_DEBIT;
+      }
     },
   });
 
-  currentY = (doc as any).lastAutoTable.finalY + 7;
+  currentY = (doc as any).lastAutoTable.finalY + 8;
 
-  // 5. Streamlined Ledger Transactions Table
-  doc.setTextColor(15, 23, 42);
+  // Transactions Ledger
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLOR_OBSIDIAN);
   doc.text('TRANSACTION LEDGER', margin, currentY);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`${transactions.length} entry(ies)`, pageWidth - margin, currentY, { align: 'right' });
-
-  currentY += 2;
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text(`${transactions.length} recorded entry/entries`, pageWidth - margin, currentY, { align: 'right' });
 
   let totalCredit = 0;
   let totalDebit = 0;
@@ -329,135 +344,119 @@ export async function generateMemberTransactionsPDF(
       rawAmount = parseFloat(cleanNum) || 0;
     }
 
-    const isDebit =
-      tx.type === 'debit' || (typeof tx.amount === 'string' && tx.amount.includes('-'));
+    const isDebit = tx.type === 'debit' || (typeof tx.amount === 'string' && tx.amount.includes('-'));
     if (isDebit) {
       totalDebit += Math.abs(rawAmount);
     } else {
       totalCredit += Math.abs(rawAmount);
     }
 
-    const amountStr = `${isDebit ? '-' : '+'}N${Math.abs(rawAmount).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-
     return [
-      tx.date || '—',
-      tx.account || 'Cooperative Ledger',
-      tx.description || 'Ledger Entry',
-      amountStr,
+      tx.date || '-',
+      tx.account || 'Ordinary Savings',
+      tx.description || 'Cooperative Transaction',
+      isDebit ? 'Debit' : 'Credit',
+      `${isDebit ? '-' : '+'}${formatNGN(rawAmount)}`,
     ];
   });
 
   if (tableBody.length === 0) {
-    tableBody.push([dateFormatted, 'All Accounts', 'No transactions recorded for this period', 'N0.00']);
+    tableBody.push([dateFormatted, '-', 'No transactions recorded in this period', '-', 'NGN 0.00']);
   }
 
   autoTable(doc, {
-    startY: currentY + 1,
-    margin: { left: margin, right: margin },
-    head: [['Date', 'Account', 'Description', 'Amount (NGN)']],
+    startY: currentY + 2.5,
+    margin: { left: margin, right: margin, bottom: 18 },
+    head: [['Date', 'Account', 'Description', 'Type', 'Amount (NGN)']],
     body: tableBody,
-    theme: 'striped',
+    theme: 'plain',
+    styles: {
+      font: 'helvetica',
+      fontSize: 7.8,
+      textColor: COLOR_TEXT,
+      cellPadding: { top: 2.5, bottom: 2.5, left: 2.5, right: 2.5 },
+      lineWidth: 0,
+    },
     headStyles: {
-      fillColor: [6, 78, 59],
-      textColor: [255, 255, 255],
-      fontSize: 7.5,
+      fillColor: COLOR_SURFACE,
+      textColor: COLOR_OBSIDIAN,
+      fontSize: 7.2,
       fontStyle: 'bold',
-      cellPadding: 2.8,
+      lineColor: COLOR_EMERALD,
+      lineWidth: { bottom: 0.5 },
     },
     bodyStyles: {
-      fontSize: 7.8,
-      textColor: [30, 41, 59],
-      cellPadding: 2.5,
-      font: 'helvetica',
+      lineColor: COLOR_BORDER,
+      lineWidth: { bottom: 0.25 },
     },
     alternateRowStyles: {
-      fillColor: [248, 250, 252],
+      fillColor: COLOR_ALT_ROW,
     },
     columnStyles: {
-      0: { cellWidth: 26, font: 'courier' },
-      1: { cellWidth: 40, fontStyle: 'bold' },
+      0: { cellWidth: 23, font: 'courier', fontSize: 7.2 },
+      1: { cellWidth: 34 },
       2: { cellWidth: 'auto' },
-      3: { cellWidth: 34, halign: 'right', font: 'courier', fontStyle: 'bold' },
+      3: { cellWidth: 16 },
+      4: { cellWidth: 34, halign: 'right', font: 'courier', fontStyle: 'bold' },
     },
     didParseCell: (data) => {
-      if (data.section === 'body' && data.column.index === 3) {
-        const val = String(data.cell.raw);
+      if (data.section === 'head' && data.column.index === 4) {
+        data.cell.styles.halign = 'right';
+      }
+      if (data.section === 'body' && data.column.index === 4) {
+        const val = String(data.cell.raw || '');
         if (val.startsWith('+')) {
-          data.cell.styles.textColor = [4, 120, 87];
+          data.cell.styles.textColor = COLOR_EMERALD;
         } else if (val.startsWith('-')) {
-          data.cell.styles.textColor = [225, 29, 72];
+          data.cell.styles.textColor = COLOR_DEBIT;
         }
       }
     },
   });
 
-  // 6. Period Totals Summary Strip
-  let summaryY = (doc as any).lastAutoTable.finalY + 5;
+  // Period Movement Summary Strip
+  let summaryY = (doc as any).lastAutoTable.finalY + 6;
   if (summaryY > pageHeight - 36) {
     doc.addPage();
     summaryY = 20;
   }
 
-  doc.setFillColor(241, 245, 249);
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, summaryY, contentWidth, 16, 2, 2, 'FD');
+  const netMovement = totalCredit - totalDebit;
+  doc.setFillColor(...COLOR_SURFACE);
+  doc.setDrawColor(...COLOR_BORDER);
+  doc.setLineWidth(0.25);
+  doc.rect(margin, summaryY, contentWidth, 16, 'FD');
 
   const third = contentWidth / 3;
-  const netMovement = totalCredit - totalDebit;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_MUTED);
   doc.text('TOTAL CREDITS', margin + 4, summaryY + 5);
   doc.setFont('courier', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(4, 120, 87);
-  doc.text(`+${fmtNaira(totalCredit)}`, margin + 4, summaryY + 11.5);
+  doc.setFontSize(8.8);
+  doc.setTextColor(...COLOR_EMERALD);
+  doc.text(`+${formatNGN(totalCredit)}`, margin + 4, summaryY + 11.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_MUTED);
   doc.text('TOTAL DEBITS', margin + third + 4, summaryY + 5);
   doc.setFont('courier', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(225, 29, 72);
-  doc.text(`-${fmtNaira(totalDebit)}`, margin + third + 4, summaryY + 11.5);
+  doc.setFontSize(8.8);
+  doc.setTextColor(...COLOR_DEBIT);
+  doc.text(`-${formatNGN(totalDebit)}`, margin + third + 4, summaryY + 11.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text('NET MOVEMENT', margin + third * 2 + 4, summaryY + 5);
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text('NET MOVEMENT', pageWidth - margin - 4, summaryY + 5, { align: 'right' });
   doc.setFont('courier', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(netMovement >= 0 ? 4 : 225, netMovement >= 0 ? 120 : 29, netMovement >= 0 ? 87 : 72);
-  doc.text(`${netMovement >= 0 ? '+' : '-'}${fmtNaira(Math.abs(netMovement))}`, margin + third * 2 + 4, summaryY + 11.5);
+  doc.setFontSize(8.8);
+  doc.setTextColor(...(netMovement >= 0 ? COLOR_OBSIDIAN : COLOR_DEBIT));
+  doc.text(`${netMovement >= 0 ? '+' : '-'}${formatNGN(netMovement)}`, pageWidth - margin - 4, summaryY + 11.5, { align: 'right' });
 
-  // 7. Clean Official Footer
-  const totalPages = (doc.internal as any).getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.25);
-    doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
-    doc.text(
-      `ZIMCO Cooperative Society • Official Statement (${referenceCode})`,
-      margin,
-      pageHeight - 7
-    );
-    doc.text(
-      `Page ${i} of ${totalPages}`,
-      pageWidth - margin,
-      pageHeight - 7,
-      { align: 'right' }
-    );
-  }
+  drawFootersOnAllPages(doc, margin);
 
   const cleanMemberName = (member.fullName || 'Member').replace(/\s+/g, '_');
   doc.save(`Zimco_Statement_${cleanMemberName}_${referenceCode}.pdf`);
@@ -480,100 +479,99 @@ export interface PaymentReceiptPDFData {
   newBalance?: number;
 }
 
-export async function generatePaymentReceiptPDF(data: PaymentReceiptPDFData): Promise<void> {
-  const logoDataUrl = await loadZimcoLogoDataUrl();
-
+export function generatePaymentReceiptPDF(data: PaymentReceiptPDFData): void {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a5',
   });
 
-  const resolvedPaymentMethod = data.paymentMethod || data.channel || 'Paystack / Online Card';
+  const margin = 12;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const contentWidth = pageWidth - margin * 2;
+  const resolvedPaymentMethod = data.paymentMethod || data.channel || 'Online Payment Channel';
   const resolvedDate =
     data.dateFormatted ||
     (data.timestamp ? new Date(data.timestamp).toLocaleString('en-GB') : new Date().toLocaleString('en-GB'));
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 12;
-  const contentWidth = pageWidth - margin * 2;
+  let currentY = drawMinimalHeader(doc, {
+    documentTitle: 'Payment Receipt',
+    period: resolvedDate,
+    primaryLabel: 'Member Name / ID',
+    primaryValue: `${data.memberName} (${data.memberId})`,
+    dateGenerated: resolvedDate,
+    generatedBy: 'ZIMCO Electronic Payment Ledger',
+    referenceId: data.reference,
+    margin,
+  });
 
-  doc.setFillColor(6, 78, 59);
-  doc.rect(0, 0, pageWidth, 24, 'F');
-  doc.setFillColor(16, 185, 129);
-  doc.rect(0, 24, pageWidth, 1.5, 'F');
+  // Clean Amount Box (light surface, thin emerald left rule)
+  currentY += 6;
+  doc.setFillColor(...COLOR_SURFACE);
+  doc.setDrawColor(...COLOR_BORDER);
+  doc.setLineWidth(0.25);
+  doc.rect(margin, currentY, contentWidth, 20, 'FD');
 
-  drawHeaderLogo(doc, logoDataUrl, margin, 4.5, 14);
-  const textX = margin + 17.5;
+  doc.setFillColor(...COLOR_EMERALD);
+  doc.rect(margin, currentY, 1.2, 20, 'F');
 
-  doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11.5);
-  doc.text('ZIMCO COOPERATIVE SOCIETY', textX, 11);
+  doc.setFontSize(7);
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text('AMOUNT RECEIVED', margin + 5, currentY + 6.5);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(209, 250, 229);
-  doc.text('Official Payment Receipt', textX, 16.5);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(52, 211, 153);
-  doc.text('PAID', pageWidth - margin, 11, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.8);
-  doc.setTextColor(255, 255, 255);
-  doc.text(`Ref: ${data.reference}`, pageWidth - margin, 15.5, { align: 'right' });
-  doc.text(resolvedDate, pageWidth - margin, 19.5, { align: 'right' });
-
-  let currentY = 31;
-  doc.setFillColor(240, 253, 244);
-  doc.setDrawColor(187, 247, 208);
-  doc.roundedRect(margin, currentY, contentWidth, 20, 2.5, 2.5, 'FD');
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(...COLOR_OBSIDIAN);
+  doc.text(formatNGN(data.amount), margin + 5, currentY + 14.5);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
-  doc.setTextColor(4, 120, 87);
-  doc.text('AMOUNT RECEIVED', margin + 4, currentY + 6.5);
+  doc.setTextColor(...COLOR_EMERALD);
+  doc.text((data.status || 'SUCCESSFUL').toUpperCase(), pageWidth - margin - 4, currentY + 11, { align: 'right' });
 
-  doc.setFontSize(15);
-  doc.setTextColor(6, 78, 59);
-  doc.text(
-    `NGN ${data.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    margin + 4,
-    currentY + 15
-  );
-
-  currentY += 25;
+  // Horizontal-only hairline receipt breakdown
+  currentY += 26;
   autoTable(doc, {
     startY: currentY,
-    margin: { left: margin, right: margin },
+    margin: { left: margin, right: margin, bottom: 18 },
     theme: 'plain',
     styles: {
+      font: 'helvetica',
       fontSize: 8,
-      cellPadding: 2.4,
-      textColor: [15, 23, 42],
+      cellPadding: { top: 2.8, bottom: 2.8, left: 2, right: 2 },
+      textColor: COLOR_TEXT,
+      lineColor: COLOR_BORDER,
+      lineWidth: { bottom: 0.25 },
     },
     columnStyles: {
-      0: { fontStyle: 'bold', textColor: [100, 116, 139], cellWidth: 44 },
-      1: { fontStyle: 'bold', textColor: [15, 23, 42], halign: 'right' },
+      0: { fontStyle: 'bold', textColor: COLOR_MUTED, cellWidth: 46 },
+      1: { fontStyle: 'normal', textColor: COLOR_TEXT, halign: 'right' },
     },
     body: [
       ['Member Name', data.memberName],
       ['Member ID', data.memberId],
-      ['Account Credited', data.accountName],
-      ['Payment Method', resolvedPaymentMethod],
-      ['Reference', data.reference],
+      ['Destination Account', data.accountName],
+      ['Payment Channel', resolvedPaymentMethod],
+      ['Transaction Reference', data.reference],
       ['Date & Time', resolvedDate],
-      ['Status', data.status || 'Successful'],
+      ['Status', data.status || 'Approved'],
       ...(data.newBalance !== undefined
-        ? [[
-            'Updated Balance',
-            `NGN ${data.newBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          ]]
+        ? [['Updated Ledger Balance', formatNGN(data.newBalance)]]
         : []),
     ],
+    didParseCell: (cellData) => {
+      if (cellData.column.index === 1) {
+        const label = String((cellData.row.raw as string[])?.[0] || '');
+        if (label.includes('Balance') || label.includes('Reference') || label.includes('ID')) {
+          cellData.cell.styles.font = 'courier';
+          cellData.cell.styles.fontStyle = 'bold';
+        }
+      }
+    },
   });
+
+  drawFootersOnAllPages(doc, margin);
 
   const cleanName = data.memberName.replace(/\s+/g, '_');
   doc.save(`Zimco_Receipt_${cleanName}_${data.reference}.pdf`);
@@ -592,18 +590,14 @@ export interface MembershipCertificateData {
   ordinarySavings: number;
   specialSavings: number;
   investmentAmount: number;
-  commoditySavings: number;
   muslimCommunitySavings: number;
+  outstandingLoans?: number;
   shareCapitalStatus: string;
   standingStatus: string;
   agmEligibility: string;
 }
 
-export async function generateMembershipCertificatePDF(
-  data: MembershipCertificateData
-): Promise<void> {
-  const logoDataUrl = await loadZimcoLogoDataUrl();
-
+export function generateMembershipCertificatePDF(data: MembershipCertificateData): void {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -615,122 +609,154 @@ export async function generateMembershipCertificatePDF(
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
 
-  const dateFormatted = new Date().toLocaleDateString('en-GB', {
+  const now = new Date();
+  const dateFormatted = now.toLocaleDateString('en-GB', {
     day: '2-digit',
-    month: 'long',
+    month: 'short',
     year: 'numeric',
   });
 
-  doc.setDrawColor(4, 120, 87);
-  doc.setLineWidth(1);
-  doc.rect(8, 8, pageWidth - 16, pageHeight - 16);
+  const referenceId = `ZMC-CERT-${data.memberId}`;
 
-  doc.setFillColor(6, 78, 59);
-  doc.rect(10, 10, pageWidth - 20, 28, 'F');
-
-  drawHeaderLogo(doc, logoDataUrl, 15, 15, 18);
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.text('ZIMCO COOPERATIVE SOCIETY', pageWidth / 2 + 6, 22, { align: 'center' });
-
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(209, 250, 229);
-  doc.text('Official Certificate of Membership & Financial Standing', pageWidth / 2 + 6, 29, {
-    align: 'center',
+  let currentY = drawMinimalHeader(doc, {
+    documentTitle: 'Certificate of Good Standing',
+    period: `As of ${dateFormatted}`,
+    primaryLabel: 'Member Name / ID',
+    primaryValue: `${data.fullName} (${data.memberId})`,
+    dateGenerated: dateFormatted,
+    generatedBy: 'ZIMCO Cooperative Secretariat',
+    referenceId,
+    margin,
   });
 
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13.5);
-  doc.text('CERTIFICATE OF MEMBERSHIP & GOOD STANDING', pageWidth / 2, 50, { align: 'center' });
+  currentY += 8;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...COLOR_TEXT);
+  doc.text(
+    'This certifies that the individual named above is a registered member of ZIMCO Co-operative Society with verified ledger positions summarized below.',
+    margin,
+    currentY,
+    { maxWidth: contentWidth }
+  );
 
-  let currentY = 60;
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(margin, currentY, contentWidth, 30, 2.5, 2.5, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.setTextColor(6, 78, 59);
-  doc.text(data.fullName.toUpperCase(), margin + 6, currentY + 9);
-
-  doc.setFontSize(8.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('MEMBER ID:', margin + 6, currentY + 17);
-  doc.setTextColor(15, 23, 42);
-  doc.text(data.memberId, margin + 32, currentY + 17);
-
-  doc.setTextColor(100, 116, 139);
-  doc.text('DEPARTMENT:', margin + 6, currentY + 24);
-  doc.setTextColor(15, 23, 42);
-  doc.text(data.department || 'Member Services', margin + 36, currentY + 24);
-
-  doc.setTextColor(100, 116, 139);
-  doc.text('STANDING:', pageWidth / 2 + 8, currentY + 17);
-  doc.setTextColor(4, 120, 87);
-  doc.text(data.standingStatus || 'ACTIVE • IN GOOD STANDING', pageWidth / 2 + 32, currentY + 17);
-
-  doc.setTextColor(100, 116, 139);
-  doc.text('DATE ISSUED:', pageWidth / 2 + 8, currentY + 24);
-  doc.setTextColor(15, 23, 42);
-  doc.text(dateFormatted, pageWidth / 2 + 36, currentY + 24);
-
-  currentY += 38;
+  // Particulars Table (hairline horizontal borders only)
+  currentY += 10;
   autoTable(doc, {
     startY: currentY,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    head: [['Cooperative Account', 'Current Verified Balance']],
-    body: [
-      ['Ordinary Savings (OS)', `NGN ${data.ordinarySavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-      ['Special Savings (SS)', `NGN ${data.specialSavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-      ['Investment Capital (IA)', `NGN ${data.investmentAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-      ['Commodity Purchase (CP)', `NGN ${data.commoditySavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-      ['Muslim Community Account (MCA)', `NGN ${data.muslimCommunitySavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-      ['TOTAL CUMULATIVE EQUITY', `NGN ${data.totalPortfolio.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-    ],
-    headStyles: {
-      fillColor: [6, 78, 59],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 8.5,
-    },
-    bodyStyles: {
-      fontSize: 8.5,
-      textColor: [30, 41, 59],
+    margin: { left: margin, right: margin, bottom: 18 },
+    theme: 'plain',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.2,
+      cellPadding: { top: 2.5, bottom: 2.5, left: 2.5, right: 2.5 },
+      textColor: COLOR_TEXT,
+      lineColor: COLOR_BORDER,
+      lineWidth: { bottom: 0.25 },
     },
     columnStyles: {
-      0: { fontStyle: 'bold' },
-      1: { fontStyle: 'bold', halign: 'right' },
+      0: { fontStyle: 'bold', textColor: COLOR_MUTED, cellWidth: 55 },
+      1: { fontStyle: 'normal', textColor: COLOR_TEXT },
+    },
+    body: [
+      ['Member Full Name', data.fullName],
+      ['Member ID', data.memberId],
+      ['Department / Unit', data.department || 'General Staff Member'],
+      ['Date Enrolled', data.joinDate || '-'],
+      ['Membership Class', data.membershipClass || 'Full Member'],
+      ['Standing Status', data.standingStatus || 'Active - In Good Standing'],
+      ['AGM Eligibility', data.agmEligibility || 'Eligible'],
+      ['Share Capital Status', data.shareCapitalStatus || 'Active'],
+    ],
+  });
+
+  currentY = (doc as any).lastAutoTable.finalY + 9;
+
+  // Canonical 5 Accounts Table
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLOR_OBSIDIAN);
+  doc.text('ACCOUNT POSITION SUMMARY', margin, currentY);
+
+  const loans = Number(data.outstandingLoans || 0);
+
+  autoTable(doc, {
+    startY: currentY + 2.5,
+    margin: { left: margin, right: margin, bottom: 18 },
+    theme: 'plain',
+    head: [['Account', 'Description', 'Balance (NGN)']],
+    body: [
+      ['Ordinary Savings', 'Primary member thrift account', formatNGN(data.ordinarySavings)],
+      ['Special Savings', 'Voluntary target savings pool', formatNGN(data.specialSavings)],
+      ['Investment Account', 'Long-term cooperative equity', formatNGN(data.investmentAmount)],
+      ['Muslim Community', 'Non-interest ethical pool', formatNGN(data.muslimCommunitySavings)],
+      ['Loan Disbursement', 'Active cooperative loan balance', loans > 0 ? formatNGN(loans) : 'NGN 0.00'],
+    ],
+    foot: [['Total Verified Portfolio', 'Combined member savings position', formatNGN(data.totalPortfolio)]],
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.2,
+      cellPadding: { top: 2.8, bottom: 2.8, left: 3, right: 3 },
+      textColor: COLOR_TEXT,
+      lineWidth: 0,
+    },
+    headStyles: {
+      fillColor: COLOR_SURFACE,
+      textColor: COLOR_OBSIDIAN,
+      fontSize: 7.4,
+      fontStyle: 'bold',
+      lineColor: COLOR_EMERALD,
+      lineWidth: { bottom: 0.5 },
+    },
+    bodyStyles: {
+      lineColor: COLOR_BORDER,
+      lineWidth: { bottom: 0.25 },
+    },
+    alternateRowStyles: {
+      fillColor: COLOR_ALT_ROW,
+    },
+    footStyles: {
+      fillColor: COLOR_SURFACE,
+      textColor: COLOR_OBSIDIAN,
+      fontStyle: 'bold',
+      fontSize: 8.5,
+      lineColor: COLOR_EMERALD,
+      lineWidth: { top: 0.5, bottom: 0.25 },
+    },
+    columnStyles: {
+      0: { fontStyle: 'bold', cellWidth: 48 },
+      1: { cellWidth: 'auto', textColor: COLOR_MUTED },
+      2: { font: 'courier', fontStyle: 'bold', halign: 'right', cellWidth: 44 },
+    },
+    didParseCell: (cellData) => {
+      if (cellData.column.index === 2 && (cellData.section === 'head' || cellData.section === 'foot')) {
+        cellData.cell.styles.halign = 'right';
+      }
     },
   });
 
-  const finalTableY = (doc as any).lastAutoTable.finalY || currentY + 55;
-  const sigY = Math.min(finalTableY + 22, pageHeight - 40);
+  // Minimalist Signature Lines
+  const finalTableY = (doc as any).lastAutoTable.finalY || currentY + 50;
+  const sigY = Math.min(finalTableY + 26, pageHeight - 38);
 
-  doc.setDrawColor(203, 213, 225);
+  doc.setDrawColor(...COLOR_BORDER);
   doc.setLineWidth(0.4);
-  doc.line(margin + 10, sigY + 14, margin + 65, sigY + 14);
-  doc.line(pageWidth - margin - 65, sigY + 14, pageWidth - margin - 10, sigY + 14);
+  doc.line(margin, sigY, margin + 62, sigY);
+  doc.line(pageWidth - margin - 62, sigY, pageWidth - margin, sigY);
 
-  doc.setFontSize(8);
+  doc.setFontSize(7.8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('General Secretary', margin + 37.5, sigY + 19, { align: 'center' });
-  doc.text('Treasury / Audit Seal', pageWidth - margin - 37.5, sigY + 19, { align: 'center' });
+  doc.setTextColor(...COLOR_OBSIDIAN);
+  doc.text('President / Board Chairman', margin, sigY + 4.5);
+  doc.text('General Secretary / Internal Auditor', pageWidth - margin, sigY + 4.5, { align: 'right' });
 
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    `Issued ${dateFormatted} • ZIMCO Cooperative Society`,
-    pageWidth / 2,
-    pageHeight - 14,
-    { align: 'center' }
-  );
+  doc.setTextColor(...COLOR_MUTED);
+  doc.text('ZIMCO Co-operative Society', margin, sigY + 8.5);
+  doc.text('ZIMCO Co-operative Society', pageWidth - margin, sigY + 8.5, { align: 'right' });
+
+  drawFootersOnAllPages(doc, margin);
 
   const cleanName = data.fullName.replace(/\s+/g, '_');
   doc.save(`Zimco_Certificate_${cleanName}_${data.memberId}.pdf`);

@@ -1,17 +1,12 @@
 import React from 'react';
-import { 
-  X, 
-  Printer, 
-  Download, 
-  ShieldCheck, 
-  Calendar, 
-  Building2, 
-  CheckCircle2, 
-  FileText,
-  User,
-  ArrowDownLeft
-} from 'lucide-react';
+import { X, Printer, FileText } from 'lucide-react';
 import { MonthlySavingsRecordItem } from '../MonthlySavingsPassbookTable';
+import { getVisibleMemberAccounts, ZimcoRecordFieldKey } from '../../lib/memberAccounts';
+import {
+  PrintDocumentHeader,
+  PrintDocumentFooter,
+  formatPrintRef,
+} from '../shared/PrintDocumentLayout';
 
 interface MonthlyDeductionSlipModalProps {
   record: MonthlySavingsRecordItem | null;
@@ -22,12 +17,15 @@ interface MonthlyDeductionSlipModalProps {
 export const MonthlyDeductionSlipModal: React.FC<MonthlyDeductionSlipModalProps> = ({
   record,
   memberData,
-  onClose
+  onClose,
 }) => {
   if (!record) return null;
 
   const formatCurrency = (val?: number) => {
-    return `₦${Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `₦${Number(val || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
   };
 
   const handlePrint = () => {
@@ -37,26 +35,76 @@ export const MonthlyDeductionSlipModal: React.FC<MonthlyDeductionSlipModalProps>
   const os = Number(record.ordinarySavings || 0);
   const ss = Number(record.specialSavings || 0);
   const ia = Number(record.investment || 0);
-  const cp = Number(record.commodityPurchase || 0);
   const mc = Number(record.muslimCommunity || 0);
   const lr = Number(record.loanReimbursement || 0);
-  const total = Number(record.total || (os + ss + ia + cp + mc + lr));
+  const total = Number(record.total || os + ss + ia + mc + lr);
+
+  const cycleAmounts: Record<ZimcoRecordFieldKey, number> = {
+    ordinarySavings: os,
+    specialSavings: ss,
+    investment: ia,
+    muslimCommunity: mc,
+    loanReimbursement: lr,
+  };
+
+  const visibleAccounts = getVisibleMemberAccounts(memberData, cycleAmounts);
+  const memberName = memberData?.fullName || memberData?.name || 'Cooperative Member';
+  const memberId = memberData?.id || 'ZIM-001';
+  const dateGenerated = new Date().toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const referenceId = formatPrintRef('SLIP', `${memberId}-${record.month || record.cycle || ''}`);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-      <div 
+    <div
+      id="zimco-deduction-slip-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
+    >
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden !important;
+          }
+          #zimco-deduction-slip-backdrop {
+            position: static !important;
+            background: #ffffff !important;
+            padding: 0 !important;
+          }
+          #zimco-deduction-slip-card,
+          #zimco-deduction-slip-card * {
+            visibility: visible !important;
+          }
+          #zimco-deduction-slip-card {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+          }
+        }
+      `}</style>
+      <div
+        id="zimco-deduction-slip-card"
         className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 relative my-8"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Action Bar */}
-        <div className="flex items-center justify-between border-b border-outline-variant/40 pb-4">
+        {/* Screen-Only Action Bar */}
+        <div className="print:hidden flex items-center justify-between border-b border-outline-variant/40 pb-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-lg bg-[#ECFDF5] text-[#059669] flex items-center justify-center font-bold">
               <FileText size={18} />
             </div>
             <div>
               <h3 className="font-headline font-bold text-base text-on-surface">
-                Official Monthly Deduction Advice
+                Monthly Deduction Slip
               </h3>
               <p className="text-xs text-on-surface-variant font-mono">
                 Cycle: {record.month}
@@ -68,7 +116,7 @@ export const MonthlyDeductionSlipModal: React.FC<MonthlyDeductionSlipModalProps>
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/60 text-xs font-bold transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition cursor-pointer"
             >
               <Printer size={14} />
               <span>Print Slip</span>
@@ -84,139 +132,77 @@ export const MonthlyDeductionSlipModal: React.FC<MonthlyDeductionSlipModalProps>
           </div>
         </div>
 
-        {/* Printable Slip Content */}
-        <div className="space-y-6 bg-white p-6 rounded-xl border border-slate-200 text-slate-900 shadow-2xs print:border-none print:p-0">
-          {/* Organization Letterhead */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-emerald-700 pb-4 gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-black text-sm">
-                  Z
-                </div>
-                <div>
-                  <h2 className="font-headline font-black text-lg text-emerald-900 tracking-tight leading-tight">
-                    ZIMCO CO-OPERATIVE SOCIETY
-                  </h2>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                    Staff Multi-Purpose Cooperative Society Limited • Treasury & Bursary Ledger
-                  </p>
-                </div>
-              </div>
-            </div>
+        {/* Clean Formal Printable Slip */}
+        <div className="zimco-print-sheet space-y-5 bg-white p-6 rounded-lg border border-[#E5E9E7] text-[#0F172A] print:border-none print:p-0">
+          <PrintDocumentHeader
+            documentTitle="Monthly Deduction Slip"
+            period={record.month || record.cycle || 'Payroll Cycle'}
+            primaryLabel="Member Name / ID"
+            primaryValue={`${memberName} (${memberId})`}
+            primarySubValue={memberData?.department || undefined}
+            dateGenerated={dateGenerated}
+            generatedBy="ZIMCO Member Portal"
+            referenceId={referenceId}
+          />
 
-            <div className="text-right sm:text-right">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider border border-emerald-200">
-                <CheckCircle2 size={12} />
-                <span>Bursary Verified</span>
-              </span>
-              <p className="text-[11px] text-slate-500 font-mono mt-1">
-                Ref: {record.id || `PAY-${record.month.replace(/\s+/g, '-').toUpperCase()}`}
-              </p>
-            </div>
-          </div>
-
-          {/* Cooperator Details Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl text-xs border border-slate-100">
-            <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase block">Cooperator Name</span>
-              <span className="font-bold text-slate-800 line-clamp-1">{memberData?.fullName || memberData?.name || 'Member'}</span>
-            </div>
-            <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase block">Staff / Member ID</span>
-              <span className="font-mono font-bold text-slate-800">{memberData?.id || 'ZMC-001'}</span>
-            </div>
-            <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase block">Payroll Cycle</span>
-              <span className="font-bold text-emerald-800">{record.month}</span>
-            </div>
-            <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase block">Processing Date</span>
-              <span className="text-slate-700">{record.date || 'Standard Payroll Schedule'}</span>
-            </div>
-          </div>
-
-          {/* Deductions Itemized Table */}
-          <div>
-            <h4 className="font-headline font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">
+          <div className="space-y-2">
+            <h4 className="font-headline font-bold text-[11px] uppercase tracking-wider text-[#062C22]">
               Itemized Monthly Account Allocations
             </h4>
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
+            <table className="zimco-print-table text-xs">
+              <thead>
+                <tr>
+                  <th className="text-left">Account</th>
+                  <th className="text-left">Ledger Code</th>
+                  <th className="zimco-print-num">Deduction (₦)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleAccounts.length === 0 ? (
                   <tr>
-                    <th className="py-2.5 px-4">Account Category</th>
-                    <th className="py-2.5 px-4 text-center">Ledger Code</th>
-                    <th className="py-2.5 px-4 text-right">Deduction (₦)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-slate-800">Ordinary Savings (OS)</td>
-                    <td className="py-2.5 px-4 text-center text-slate-500 font-mono text-[11px]">GL-101</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">{formatCurrency(os)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-slate-800">Special Savings (SS)</td>
-                    <td className="py-2.5 px-4 text-center text-slate-500 font-mono text-[11px]">GL-102</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">{formatCurrency(ss)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-slate-800">Investment Account (IA)</td>
-                    <td className="py-2.5 px-4 text-center text-slate-500 font-mono text-[11px]">GL-201</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">{formatCurrency(ia)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-slate-800">Commodity Purchase (CP)</td>
-                    <td className="py-2.5 px-4 text-center text-slate-500 font-mono text-[11px]">GL-301</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">{formatCurrency(cp)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-4 font-bold text-slate-800">Muslim Community Account (MCA)</td>
-                    <td className="py-2.5 px-4 text-center text-slate-500 font-mono text-[11px]">GL-401</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">{formatCurrency(mc)}</td>
-                  </tr>
-                  {lr > 0 && (
-                    <tr className="bg-amber-50/50">
-                      <td className="py-2.5 px-4 font-bold text-amber-900">Loan Repayment Recovery (LR)</td>
-                      <td className="py-2.5 px-4 text-center text-amber-700 font-mono text-[11px]">GL-501</td>
-                      <td className="py-2.5 px-4 text-right font-mono font-bold text-amber-900">{formatCurrency(lr)}</td>
-                    </tr>
-                  )}
-                </tbody>
-                <tfoot className="bg-emerald-50/80 border-t-2 border-emerald-600 font-bold">
-                  <tr>
-                    <td colSpan={2} className="py-3 px-4 text-emerald-950 uppercase text-[11px]">
-                      Total Net Monthly Deductions Credited
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-sm text-emerald-950">
-                      {formatCurrency(total)}
+                    <td colSpan={3} className="py-6 text-center text-[#64748B] text-xs">
+                      No account allocations recorded for this cycle.
                     </td>
                   </tr>
-                </tfoot>
-              </table>
-            </div>
+                ) : (
+                  visibleAccounts.map((acc) => {
+                    const amount = cycleAmounts[acc.recordField];
+                    return (
+                      <tr key={acc.key}>
+                        <td className="font-semibold text-[#0F172A]">{acc.label}</td>
+                        <td className="font-mono text-[11px] text-[#64748B]">{acc.glCode}</td>
+                        <td className="zimco-print-num font-mono font-semibold text-[#0F172A]">
+                          {formatCurrency(amount)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={2} className="uppercase text-[11px] font-bold tracking-wider text-[#062C22]">
+                    Total Monthly Deductions
+                  </td>
+                  <td className="zimco-print-num font-mono font-bold text-sm text-[#062C22]">
+                    {formatCurrency(total)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
 
-          {/* Bursary Endorsement & Verification Footer */}
-          <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={16} className="text-emerald-600 shrink-0" />
-              <span>Electronically certified and verified via ZIMCO Central Bursary Ingestion Engine.</span>
-            </div>
-            <div className="font-mono text-[10px] text-slate-400">
-              Generated {new Date().toLocaleDateString()}
-            </div>
-          </div>
+          <PrintDocumentFooter referenceId={referenceId} />
         </div>
 
-        {/* Footer Button */}
-        <div className="flex justify-end pt-2">
+        {/* Screen-Only Footer Button */}
+        <div className="print:hidden flex justify-end pt-1">
           <button
             type="button"
             onClick={onClose}
             className="px-5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold transition cursor-pointer"
           >
-            Close Advice Slip
+            Close Slip
           </button>
         </div>
       </div>

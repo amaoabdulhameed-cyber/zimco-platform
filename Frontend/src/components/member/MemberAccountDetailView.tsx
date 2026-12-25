@@ -1,7 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   ArrowLeft, 
-  ArrowDownToLine, 
   ArrowUpRight, 
   FileDown, 
   Search, 
@@ -19,14 +18,14 @@ import {
 import { MemberViewType } from './MemberSidebar';
 import { MonthlySavingsRecordItem } from '../MonthlySavingsPassbookTable';
 import { MonthlyDeductionSlipModal } from './MonthlyDeductionSlipModal';
+import { getActiveMemberSavingsAccounts, isAccountViewActive } from '../../lib/memberAccounts';
 
 interface MemberAccountDetailViewProps {
-  viewKey: 'os' | 'ss' | 'ia' | 'cp' | 'mca';
+  viewKey: 'os' | 'ss' | 'ia' | 'mca';
   memberData: any;
   transactions: any[];
   monthlySavingsRecords?: MonthlySavingsRecordItem[];
   onBackToOverview: () => void;
-  onOpenTopUp: (accountKey: string) => void;
   onNavigateView: (view: MemberViewType) => void;
   onDownloadPDF: (scopeAccount?: string) => void;
   isDownloadingPDF: boolean;
@@ -38,7 +37,6 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
   transactions,
   monthlySavingsRecords = [],
   onBackToOverview,
-  onOpenTopUp,
   onNavigateView,
   onDownloadPDF,
   isDownloadingPDF,
@@ -47,6 +45,22 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
   const [activeLedgerTab, setActiveLedgerTab] = useState<'monthly' | 'transactions'>('monthly');
   const [selectedMonthFilter, setSelectedMonthFilter] = useState<string>('all');
   const [activeSlipRecord, setActiveSlipRecord] = useState<MonthlySavingsRecordItem | null>(null);
+
+  const activeSavingsAccounts = useMemo(
+    () => getActiveMemberSavingsAccounts(memberData),
+    [memberData]
+  );
+  const isCurrentViewActive = isAccountViewActive(viewKey, memberData);
+
+  useEffect(() => {
+    if (!isCurrentViewActive) {
+      if (activeSavingsAccounts.length > 0) {
+        onNavigateView(activeSavingsAccounts[0].viewKey as MemberViewType);
+      } else {
+        onBackToOverview();
+      }
+    }
+  }, [isCurrentViewActive, activeSavingsAccounts, onNavigateView, onBackToOverview]);
 
   const accountConfig = {
     os: {
@@ -61,7 +75,7 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
       emptyMessage: "Ordinary Savings balance is ₦0.00 • Mandatory core cooperative account (Cannot be omitted)",
       balance: Number(memberData?.ordinarySavings || 0),
       description: 'The cornerstone cooperative account. Mandatory monthly payroll contribution that establishes loan borrowing eligibility and annual dividend shares.',
-      badgeColor: 'bg-emerald-50 text-emerald-800',
+      badgeColor: 'bg-[#ECFDF5] text-[#059669]',
     },
     ss: {
       key: 'specialSavings',
@@ -75,7 +89,7 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
       emptyMessage: "No record of special savings this year (Voluntary liquidity pool)",
       balance: Number(memberData?.specialSavings || 0),
       description: 'High-yield voluntary savings pool designed for personal targets, projects, and instant emergency liquidity with unrestricted withdrawal capability.',
-      badgeColor: 'bg-emerald-50 text-emerald-800',
+      badgeColor: 'bg-[#ECFDF5] text-[#059669]',
     },
     ia: {
       key: 'investment',
@@ -89,20 +103,6 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
       emptyMessage: "No investment share contributions recorded for this period (Optional capital growth)",
       balance: Number(memberData?.investment || memberData?.investmentAmount || 0),
       description: 'Long-term wealth accumulation vehicle participating directly in cooperative commercial projects, real estate assets, and fixed-income ventures.',
-      badgeColor: 'bg-blue-50 text-blue-800',
-    },
-    cp: {
-      key: 'commodity',
-      fieldKey: 'commodityPurchase' as const,
-      title: 'Commodity Purchase (CP)',
-      shortTitle: 'Commodity Account',
-      rate: '6.0% p.a.',
-      rateNumeric: 0.06,
-      isMandatory: false,
-      mandatoryNotice: null,
-      emptyMessage: "No commodity purchases recorded for this period (Optional consumer goods facility)",
-      balance: Number(memberData?.commodityPurchase || memberData?.commoditySavings || 0),
-      description: 'Dedicated fund for purchasing household goods, electronics, and foodstuff in bulk at wholesale cooperative rates with flexible repayment terms.',
       badgeColor: 'bg-emerald-50 text-emerald-800',
     },
     mca: {
@@ -125,78 +125,20 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
     return `₦${Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  // Filter general transactions for this specific account
-  const accountTransactions = transactions.filter(t => {
-    const acc = (t.account || '').toLowerCase();
-    const target = accountConfig.shortTitle.toLowerCase();
-    return acc.includes(target) || (viewKey === 'os' && acc.includes('payroll'));
-  });
-
-  // Extract month-by-month deduction & credit history for this specific account
+  // Extract month-by-month deduction history for this specific account
   const accountMonthlyRecords = useMemo(() => {
     let runningBalance = 0;
-    const fromDeductions = monthlySavingsRecords
-      .map(r => {
-        const monthAlloc = Number(r[accountConfig.fieldKey] || 0);
-        runningBalance += monthAlloc;
-        return {
-          ...r,
-          monthAllocation: monthAlloc,
-          runningBalance
-        };
-      })
-      .filter(r => r.monthAllocation > 0);
-
-    if (fromDeductions.length > 0) {
-      return fromDeductions;
-    }
-
-    // Fallback: group account receipts/transactions by Month & Year so Month / Cycle always reflects deposits & top-ups
-    if (accountTransactions.length > 0) {
-      const byMonth = new Map<string, { month: string; date: string; monthAllocation: number }>();
-      [...accountTransactions].reverse().forEach(tx => {
-        const parsedDate = tx.createdAt || tx.timestamp || tx.date;
-        const d = parsedDate ? new Date(parsedDate) : new Date();
-        const validDate = !isNaN(d.getTime()) ? d : new Date();
-        const monthLabel = validDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-        const rawAmt = typeof tx.amount === 'number'
-          ? tx.amount
-          : Number(String(tx.amount || '').replace(/[^0-9.-]/g, '')) || 0;
-        const isDebit = (tx.type || '').toLowerCase() === 'debit';
-        const delta = isDebit ? -Math.abs(rawAmt) : Math.abs(rawAmt);
-
-        const existing = byMonth.get(monthLabel);
-        if (existing) {
-          existing.monthAllocation += delta;
-          existing.date = tx.date || existing.date;
-        } else {
-          byMonth.set(monthLabel, {
-            month: monthLabel,
-            date: tx.date || monthLabel,
-            monthAllocation: delta,
-          });
-        }
-      });
-
-      let txRunning = 0;
-      return Array.from(byMonth.values()).map((entry, idx) => {
-        txRunning += entry.monthAllocation;
-        return {
-          id: `tx-cycle-${idx}-${entry.month}`,
-          month: entry.month,
-          cycle: entry.month,
-          date: entry.date,
-          [accountConfig.fieldKey]: entry.monthAllocation,
-          monthAllocation: entry.monthAllocation,
-          runningBalance: txRunning,
-          total: entry.monthAllocation,
-          status: 'Verified',
-        } as any;
-      });
-    }
-
-    return [];
-  }, [monthlySavingsRecords, accountTransactions, accountConfig.fieldKey]);
+    // Calculate in chronological order
+    return monthlySavingsRecords.map(r => {
+      const monthAlloc = Number(r[accountConfig.fieldKey] || 0);
+      runningBalance += monthAlloc;
+      return {
+        ...r,
+        monthAllocation: monthAlloc,
+        runningBalance
+      };
+    });
+  }, [monthlySavingsRecords, accountConfig.fieldKey]);
 
   // Filter monthly records
   const displayMonthlyRecords = useMemo(() => {
@@ -211,7 +153,12 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
     return list;
   }, [accountMonthlyRecords, selectedMonthFilter, searchQuery]);
 
-
+  // Filter general transactions for this specific account
+  const accountTransactions = transactions.filter(t => {
+    const acc = (t.account || '').toLowerCase();
+    const target = accountConfig.shortTitle.toLowerCase();
+    return acc.includes(target) || (viewKey === 'os' && acc.includes('payroll'));
+  });
 
   const displayTransactions = searchQuery.trim()
     ? accountTransactions.filter(t => 
@@ -223,21 +170,57 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
 
   const estimatedDividend = (accountConfig.balance * accountConfig.rateNumeric) * 0.12;
 
+  if (!isCurrentViewActive) {
+    return null;
+  }
+
   return (
     <div className="space-y-6 pb-12">
       {/* Navigation Breadcrumb & Back button */}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onBackToOverview}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-semibold border border-outline-variant/50 transition cursor-pointer"
-        >
-          <ArrowLeft size={14} />
-          <span>Back to Overview</span>
-        </button>
-        <span className="text-xs text-on-surface-variant">/</span>
-        <span className="text-xs font-bold text-on-surface">{accountConfig.shortTitle}</span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBackToOverview}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-semibold border border-outline-variant/50 transition cursor-pointer"
+          >
+            <ArrowLeft size={14} />
+            <span>Back to Overview</span>
+          </button>
+          <span className="text-xs text-on-surface-variant">/</span>
+          <span className="text-xs font-bold text-on-surface">{accountConfig.shortTitle}</span>
+        </div>
       </div>
+
+      {/* Active-Only Account Switcher Tabs */}
+      {activeSavingsAccounts.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {activeSavingsAccounts.map((acc) => {
+            const isActiveTab = acc.viewKey === viewKey;
+            return (
+              <button
+                key={acc.key}
+                type="button"
+                onClick={() => onNavigateView(acc.viewKey as MemberViewType)}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
+                  isActiveTab
+                    ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
+                    : 'bg-white text-[#0F172A] border-[#E5E9E7] hover:bg-[#F4F6F5]'
+                }`}
+              >
+                <span>{acc.label}</span>
+                <span
+                  className={`font-mono tabular-nums text-[11px] font-bold ${
+                    isActiveTab ? 'text-white/90' : 'text-[#64748B]'
+                  }`}
+                >
+                  {formatCurrency(acc.balance)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Account Hero Card */}
       <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 sm:p-8 shadow-xs">
@@ -257,29 +240,9 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
               <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
                 Current Total Balance
               </span>
-              <div className="font-headline text-2xl sm:text-3xl font-extrabold text-primary font-mono mt-0.5">
+              <div className="font-headline text-2xl sm:text-3xl font-extrabold text-[#059669] font-mono tabular-nums mt-0.5">
                 {formatCurrency(accountConfig.balance)}
               </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1 border-t border-outline-variant/30">
-              <button
-                type="button"
-                onClick={() => onOpenTopUp(accountConfig.key)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-primary text-on-primary rounded-xl text-xs font-bold hover:bg-primary/90 transition shadow-xs cursor-pointer"
-              >
-                <ArrowDownToLine size={14} />
-                <span>Deposit</span>
-              </button>
-              
-              <button
-                type="button"
-                onClick={() => onNavigateView('withdrawal')}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-surface-container-lowest hover:bg-surface-container text-on-surface border border-outline-variant/60 rounded-xl text-xs font-bold transition cursor-pointer"
-              >
-                <ArrowUpRight size={14} />
-                <span>Withdraw</span>
-              </button>
             </div>
           </div>
         </div>
@@ -403,17 +366,17 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
                         </div>
                       </td>
 
-                      <td className="py-3 px-3 font-mono font-bold text-right text-emerald-700 whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono tabular-nums font-bold text-right text-[#059669] whitespace-nowrap">
                         +₦{Number(rec.monthAllocation).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
 
-                      <td className="py-3 px-3 font-mono font-bold text-right text-on-surface whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono tabular-nums font-bold text-right text-on-surface whitespace-nowrap">
                         ₦{Number(rec.runningBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
 
                       <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          <CheckCircle2 size={11} className="text-emerald-700" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">
+                          <CheckCircle2 size={11} className="text-[#15803D]" />
                           <span>Verified</span>
                         </span>
                       </td>
@@ -462,7 +425,7 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
                         <div className="flex items-center gap-2.5">
                           <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                             tx.type === 'credit' 
-                              ? 'bg-emerald-50 text-emerald-700' 
+                              ? 'bg-[#ECFDF5] text-[#059669]' 
                               : 'bg-rose-50 text-rose-700'
                           }`}>
                             {tx.type === 'credit' ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
@@ -470,8 +433,8 @@ export const MemberAccountDetailView: React.FC<MemberAccountDetailViewProps> = (
                           <span className="font-bold text-on-surface line-clamp-1">{tx.description}</span>
                         </div>
                       </td>
-                      <td className={`py-3 px-3 font-mono font-bold text-right whitespace-nowrap ${
-                        tx.type === 'credit' ? 'text-emerald-700' : 'text-rose-700'
+                      <td className={`py-3 px-3 font-mono tabular-nums font-bold text-right whitespace-nowrap ${
+                        tx.type === 'credit' ? 'text-[#059669]' : 'text-rose-700'
                       }`}>
                         {tx.type === 'credit' ? '+' : '-'}{tx.amount}
                       </td>

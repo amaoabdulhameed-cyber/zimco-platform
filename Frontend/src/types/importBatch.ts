@@ -6,7 +6,6 @@ export interface HistoricalMemberDeduction {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   muslimCommunity: number;
   total: number;
@@ -25,7 +24,6 @@ export interface UnmatchedMemberRecord {
   ordinarySavings?: number;
   specialSavings?: number;
   investment?: number;
-  commodityPurchase?: number;
   loanReimbursement?: number;
   muslimCommunity?: number;
 }
@@ -47,7 +45,6 @@ export interface ImportBatchRecord {
   ordinarySavingsTotal: number;
   specialSavingsTotal: number;
   investmentTotal: number;
-  commodityTotal: number;
   loanTotal: number;
   muslimCommunityTotal: number;
   members: HistoricalMemberDeduction[];

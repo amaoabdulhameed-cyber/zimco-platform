@@ -98,7 +98,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   const borderClass = showBorder ? 'ring-2 ring-white/80 shadow-xs' : '';
 
   // Soft pine green background style for fallback
-  const pineGreenBg = 'bg-[#1b4332] text-emerald-100 font-extrabold tracking-wider';
+  const pineGreenBg = 'bg-[#1b4332] text-green-200 font-extrabold tracking-wider';
 
   const hasValidPhoto = Boolean(activePhoto) && !imageError;
 

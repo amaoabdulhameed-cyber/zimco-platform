@@ -24,6 +24,8 @@ import {
   ProcessedDeductionExportItem,
   DynamicExportOptions
 } from '../lib/deductionNormalizer';
+import { SearchableSelect } from './shared/SearchableSelect';
+import { buildCycleOptions, buildDepartmentOptions } from '../lib/selectOptions';
 
 export interface ExportableMemberRecord {
   id: string;
@@ -32,7 +34,6 @@ export interface ExportableMemberRecord {
   ordinarySavings: number;
   specialSavings: number;
   investmentAmount?: number;
-  commoditySavings?: number;
   muslimCommunitySavings?: number;
   outstandingLoans?: number;
   lastDeductionAmount?: number;
@@ -42,7 +43,6 @@ export interface ExportableMemberRecord {
     specialSavings?: number;
     investment?: number;
     loanReimbursement?: number;
-    commodityPurchase?: number;
     muslimCommunity?: number;
     total?: number;
     cycle?: string;
@@ -78,7 +78,6 @@ export default function DynamicDeductionExportModal({
   const [includeSummaryRow, setIncludeSummaryRow] = useState<boolean>(true);
   const [includeAuditSheet, setIncludeAuditSheet] = useState<boolean>(true);
   const [isNextMonthMode, setIsNextMonthMode] = useState<boolean>(false);
-  const [zeroCommodity, setZeroCommodity] = useState<boolean>(false);
   const [zeroLoans, setZeroLoans] = useState<boolean>(false);
 
   // Active view tab in modal
@@ -103,10 +102,9 @@ export default function DynamicDeductionExportModal({
       const ss = breakdown?.specialSavings !== undefined ? breakdown.specialSavings : Number(m.specialSavings || 0);
       const inv = breakdown?.investment !== undefined ? breakdown.investment : Number(m.investmentAmount || 0);
       const lr = breakdown?.loanReimbursement !== undefined ? breakdown.loanReimbursement : Number(m.outstandingLoans || 0);
-      const cp = breakdown?.commodityPurchase !== undefined ? breakdown.commodityPurchase : Number(m.commoditySavings || 0);
       const mc = breakdown?.muslimCommunity !== undefined ? breakdown.muslimCommunity : Number(m.muslimCommunitySavings || 0);
       
-      const total = os + ss + inv + lr + cp + mc;
+      const total = os + ss + inv + lr + mc;
 
       return {
         id: m.id,
@@ -116,7 +114,6 @@ export default function DynamicDeductionExportModal({
         ordinarySavings: os,
         specialSavings: ss,
         investment: inv,
-        commodityPurchase: cp,
         loanReimbursement: lr,
         muslimCommunity: mc,
         total: breakdown?.total || total,
@@ -156,25 +153,22 @@ export default function DynamicDeductionExportModal({
     let ss = 0;
     let inv = 0;
     let lr = 0;
-    let cp = 0;
     let mc = 0;
 
     filteredItems.forEach(item => {
       const itemLr = zeroLoans ? 0 : item.loanReimbursement;
-      const itemCp = zeroCommodity ? 0 : item.commodityPurchase;
-      const itemTotal = item.ordinarySavings + item.specialSavings + item.investment + itemLr + itemCp + item.muslimCommunity;
+      const itemTotal = item.ordinarySavings + item.specialSavings + item.investment + itemLr + item.muslimCommunity;
 
       os += item.ordinarySavings;
       ss += item.specialSavings;
       inv += item.investment;
       lr += itemLr;
-      cp += itemCp;
       mc += item.muslimCommunity;
       gross += itemTotal;
     });
 
-    return { gross, os, ss, inv, lr, cp, mc };
-  }, [filteredItems, zeroLoans, zeroCommodity]);
+    return { gross, os, ss, inv, lr, mc };
+  }, [filteredItems, zeroLoans]);
 
   // Canonical standard columns list for validation UI
   const standardColumns = [
@@ -185,7 +179,6 @@ export default function DynamicDeductionExportModal({
     { key: 'ss', label: 'Special Savings', desc: 'Voluntary deposit allocation' },
     { key: 'inv', label: 'Investment Account', desc: 'Cooperative share capital equity' },
     { key: 'lr', label: 'Loan Disbursement Repayment', desc: 'Amortized loan principal & markup recovery' },
-    { key: 'cp', label: 'Commodity Purchase', desc: 'Financed household asset deduction' },
     { key: 'mc', label: 'Muslim Community Account', desc: 'Dedicated non-interest MCA escrow contribution' },
     { key: 'total', label: 'Total Deduction', desc: 'Exact declared & itemized aggregate gross sum' }
   ];
@@ -205,7 +198,6 @@ export default function DynamicDeductionExportModal({
       includeSummaryRow,
       includeAuditSheet: exportFormat === 'xlsx' ? includeAuditSheet : false,
       isNextMonthTemplate: isNextMonthMode,
-      zeroOutCommodity: zeroCommodity,
       zeroOutLoans: zeroLoans,
       fileName: `ZIMCO_PROCESSED_DEDUCTIONS_${cyclePeriod.replace(/\s+/g, '_')}_${exportFormat === 'xlsx' ? 'STANDARD' : 'RAW'}`
     };
@@ -246,7 +238,7 @@ export default function DynamicDeductionExportModal({
                 </span>
               </div>
               <p className="text-xs text-on-surface-variant mt-0.5">
-                Generate standard-compliant Excel workbooks matching the canonical 10-column input format.
+                Generate standard-compliant Excel workbooks matching the canonical 9-column input format.
               </p>
             </div>
           </div>
@@ -260,16 +252,16 @@ export default function DynamicDeductionExportModal({
         </div>
 
         {/* Standard Conformance Status Banner */}
-        <div className="px-6 sm:px-8 py-3 bg-emerald-50 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
-          <div className="flex items-center gap-2 text-emerald-950 font-bold">
-            <ShieldCheck size={16} className="text-emerald-700 shrink-0" />
+        <div className="px-6 sm:px-8 py-3 bg-[#ECFDF5] border-b border-[#D1FAE5] flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+          <div className="flex items-center gap-2 text-[#0F172A] font-bold">
+            <ShieldCheck size={16} className="text-[#059669] shrink-0" />
             <span>Standard Input Format Conformance:</span>
-            <span className="text-emerald-800 bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-[11px] font-black">
-              100% Certified (10 Standard Canonical Columns)
+            <span className="text-[#059669] bg-white px-2 py-0.5 rounded-md border border-[#D1FAE5] text-[11px] font-black">
+              100% Certified (9 Standard Canonical Columns)
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-emerald-800 font-semibold">
+          <div className="flex items-center gap-2 text-[11px] text-[#15803D] font-semibold">
             <span>Cycle: <strong className="font-bold">{cyclePeriod}</strong></span>
             <span>•</span>
             <span>Date: <strong className="font-bold">{effectiveDate}</strong></span>
@@ -323,7 +315,7 @@ export default function DynamicDeductionExportModal({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search name, ID, or department..."
-                    className="w-full pl-9 pr-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-emerald-600"
+                    className="w-full pl-9 pr-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-[#059669]/20"
                   />
                 </div>
 
@@ -332,7 +324,7 @@ export default function DynamicDeductionExportModal({
                   <button
                     onClick={() => setScopeFilter('all')}
                     className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition ${
-                      scopeFilter === 'all' ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      scopeFilter === 'all' ? 'bg-[#059669] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
                     All ({members.length})
@@ -340,7 +332,7 @@ export default function DynamicDeductionExportModal({
                   <button
                     onClick={() => setScopeFilter('mca')}
                     className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition ${
-                      scopeFilter === 'mca' ? 'bg-teal-700 text-white' : 'bg-teal-50 text-teal-800 hover:bg-teal-100'
+                      scopeFilter === 'mca' ? 'bg-[#059669] text-white' : 'bg-[#ECFDF5] text-[#059669] hover:bg-[#D1FAE5]'
                     }`}
                   >
                     MCA Accounts
@@ -356,28 +348,29 @@ export default function DynamicDeductionExportModal({
                   <button
                     onClick={() => setScopeFilter('special')}
                     className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition ${
-                      scopeFilter === 'special' ? 'bg-blue-700 text-white' : 'bg-blue-50 text-blue-800 hover:bg-blue-100'
+                      scopeFilter === 'special' ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                     }`}
                   >
                     Special Savings
                   </button>
                 </div>
 
-                {/* Department dropdown */}
+                {/* Department searchable dropdown */}
                 <div className="md:col-span-3">
-                  <select
+                  <SearchableSelect
+                    options={[
+                      { value: 'all', label: 'All Departments' },
+                      ...buildDepartmentOptions(departments),
+                    ]}
                     value={selectedDepartment}
-                    onChange={(e) => {
-                      setSelectedDepartment(e.target.value);
-                      if (e.target.value !== 'all') setScopeFilter('department');
+                    onChange={(val) => {
+                      const next = val || 'all';
+                      setSelectedDepartment(next);
+                      if (next !== 'all') setScopeFilter('department');
                     }}
-                    className="w-full py-2 px-3 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-emerald-600 text-slate-700"
-                  >
-                    <option value="all">All Departments</option>
-                    {departments.map(d => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
+                    placeholder="All Departments"
+                    emptyMessage="No matching department"
+                  />
                 </div>
               </div>
 
@@ -387,24 +380,24 @@ export default function DynamicDeductionExportModal({
                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Records</p>
                   <p className="text-base font-black text-slate-900 font-mono mt-0.5">{filteredItems.length}</p>
                 </div>
+                <div className="p-3 bg-[#ECFDF5] rounded-2xl border border-[#D1FAE5]">
+                  <p className="text-[9px] font-bold text-[#059669] uppercase tracking-widest">Ordinary Sav.</p>
+                  <p className="text-base font-black text-[#0F172A] font-mono mt-0.5">₦{aggregates.os.toLocaleString()}</p>
+                </div>
                 <div className="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-100">
-                  <p className="text-[9px] font-bold text-emerald-800 uppercase tracking-widest">Ordinary Sav.</p>
-                  <p className="text-base font-black text-emerald-900 font-mono mt-0.5">₦{aggregates.os.toLocaleString()}</p>
+                  <p className="text-[9px] font-bold text-emerald-800 uppercase tracking-widest">Special Sav.</p>
+                  <p className="text-base font-black text-emerald-900 font-mono mt-0.5">₦{aggregates.ss.toLocaleString()}</p>
                 </div>
-                <div className="p-3 bg-blue-50/60 rounded-2xl border border-blue-100">
-                  <p className="text-[9px] font-bold text-blue-800 uppercase tracking-widest">Special Sav.</p>
-                  <p className="text-base font-black text-blue-900 font-mono mt-0.5">₦{aggregates.ss.toLocaleString()}</p>
-                </div>
-                <div className="p-3 bg-teal-50/60 rounded-2xl border border-teal-100">
-                  <p className="text-[9px] font-bold text-teal-800 uppercase tracking-widest">MCA Total</p>
-                  <p className="text-base font-black text-teal-900 font-mono mt-0.5">₦{aggregates.mc.toLocaleString()}</p>
+                <div className="p-3 bg-[#ECFDF5] rounded-2xl border border-[#D1FAE5]">
+                  <p className="text-[9px] font-bold text-[#059669] uppercase tracking-widest">MCA Total</p>
+                  <p className="text-base font-black text-[#0F172A] font-mono mt-0.5">₦{aggregates.mc.toLocaleString()}</p>
                 </div>
                 <div className="p-3 bg-amber-50/60 rounded-2xl border border-amber-100">
                   <p className="text-[9px] font-bold text-amber-800 uppercase tracking-widest">Loan Recovery</p>
                   <p className="text-base font-black text-amber-900 font-mono mt-0.5">₦{aggregates.lr.toLocaleString()}</p>
                 </div>
                 <div className="p-3 bg-slate-900 text-white rounded-2xl shadow-sm">
-                  <p className="text-[9px] font-bold text-emerald-400 uppercase tracking-widest">Gross Total</p>
+                  <p className="text-[9px] font-bold text-[#6EE7B7] uppercase tracking-widest">Gross Total</p>
                   <p className="text-base font-black text-white font-mono mt-0.5">₦{aggregates.gross.toLocaleString()}</p>
                 </div>
               </div>
@@ -422,15 +415,14 @@ export default function DynamicDeductionExportModal({
                         <th className="p-2.5 text-right">SS (₦)</th>
                         <th className="p-2.5 text-right">IA (₦)</th>
                         <th className="p-2.5 text-right">Loan (₦)</th>
-                        <th className="p-2.5 text-right">CP (₦)</th>
-                        <th className="p-2.5 text-right bg-teal-50 text-teal-900">MCA (₦)</th>
+                        <th className="p-2.5 text-right bg-[#ECFDF5] text-[#0F172A]">MCA (₦)</th>
                         <th className="p-2.5 text-right font-black text-slate-900">Total (₦)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono text-slate-700">
                       {filteredItems.length === 0 ? (
                         <tr>
-                          <td colSpan={10} className="p-8 text-center text-slate-400 font-sans">
+                          <td colSpan={9} className="p-8 text-center text-slate-400 font-sans">
                             No processed deduction records matched the selected filter criteria.
                           </td>
                         </tr>
@@ -446,14 +438,11 @@ export default function DynamicDeductionExportModal({
                             <td className="p-2.5 text-right text-amber-700">
                               {(zeroLoans ? 0 : item.loanReimbursement).toLocaleString()}
                             </td>
-                            <td className="p-2.5 text-right text-rose-600">
-                              {(zeroCommodity ? 0 : item.commodityPurchase).toLocaleString()}
-                            </td>
-                            <td className="p-2.5 text-right font-bold text-teal-900 bg-teal-50/40">
+                            <td className="p-2.5 text-right font-bold text-[#0F172A] bg-[#ECFDF5]">
                               {item.muslimCommunity.toLocaleString()}
                             </td>
                             <td className="p-2.5 text-right font-black text-slate-900">
-                              {(item.ordinarySavings + item.specialSavings + item.investment + (zeroLoans ? 0 : item.loanReimbursement) + (zeroCommodity ? 0 : item.commodityPurchase) + item.muslimCommunity).toLocaleString()}
+                              {(item.ordinarySavings + item.specialSavings + item.investment + (zeroLoans ? 0 : item.loanReimbursement) + item.muslimCommunity).toLocaleString()}
                             </td>
                           </tr>
                         ))
@@ -482,15 +471,14 @@ export default function DynamicDeductionExportModal({
               {/* Date & Cycle Configurations */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
-                  <label className="block text-xs font-black text-slate-800 uppercase tracking-wider">
-                    Payroll Cycle Label
-                  </label>
-                  <input
-                    type="text"
+                  <SearchableSelect
+                    label="Payroll Cycle Label"
+                    options={buildCycleOptions([initialCycle, cyclePeriod])}
                     value={cyclePeriod}
-                    onChange={(e) => setCyclePeriod(e.target.value)}
-                    placeholder="e.g. June 2026"
-                    className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-emerald-600"
+                    onChange={(val) => setCyclePeriod(val)}
+                    placeholder="Select or type cycle (e.g. June 2026)..."
+                    allowCustomValue
+                    emptyMessage="Type a custom payroll cycle"
                   />
                   <p className="text-[10px] text-slate-400">Used for file naming, audit metadata sheet, and period stamps.</p>
                 </div>
@@ -504,7 +492,7 @@ export default function DynamicDeductionExportModal({
                     value={effectiveDate}
                     onChange={(e) => setEffectiveDate(e.target.value)}
                     placeholder="YYYY-MM-DD"
-                    className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-emerald-600 font-mono"
+                    className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-[#059669]/20 font-mono"
                   />
                   <p className="text-[10px] text-slate-400">Populates the mandatory Date column for canonical payroll clearing.</p>
                 </div>
@@ -521,7 +509,7 @@ export default function DynamicDeductionExportModal({
                       onClick={() => setExportFormat('xlsx')}
                       className={`p-3 rounded-xl border flex items-center gap-2 text-xs font-bold transition ${
                         exportFormat === 'xlsx'
-                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
+                          ? 'bg-[#059669] text-white border-[#059669] shadow-sm'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -553,7 +541,7 @@ export default function DynamicDeductionExportModal({
                         name="headerStyle"
                         checked={headerStyle === 'canonical_exact'}
                         onChange={() => setHeaderStyle('canonical_exact')}
-                        className="text-emerald-600 focus:ring-emerald-500"
+                        className="text-[#059669] focus:ring-[#059669]/20"
                       />
                       <span>Strict Canonical Input Standard (Exact Match)</span>
                     </label>
@@ -563,7 +551,7 @@ export default function DynamicDeductionExportModal({
                         name="headerStyle"
                         checked={headerStyle === 'currency_labeled'}
                         onChange={() => setHeaderStyle('currency_labeled')}
-                        className="text-emerald-600 focus:ring-emerald-500"
+                        className="text-[#059669] focus:ring-[#059669]/20"
                       />
                       <span>Labeled with Currency Symbols (e.g. Ordinary Savings (₦))</span>
                     </label>
@@ -583,7 +571,7 @@ export default function DynamicDeductionExportModal({
                       type="checkbox"
                       checked={includeSummaryRow}
                       onChange={(e) => setIncludeSummaryRow(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 mt-0.5"
+                      className="w-4 h-4 rounded text-[#059669] focus:ring-[#059669]/20 mt-0.5"
                     />
                     <div>
                       <span className="font-bold block">Append Summary Totals Row</span>
@@ -597,7 +585,7 @@ export default function DynamicDeductionExportModal({
                         type="checkbox"
                         checked={includeAuditSheet}
                         onChange={(e) => setIncludeAuditSheet(e.target.checked)}
-                        className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 mt-0.5"
+                        className="w-4 h-4 rounded text-[#059669] focus:ring-[#059669]/20 mt-0.5"
                       />
                       <div>
                         <span className="font-bold block">Include Audit Certificate Tab</span>
@@ -611,42 +599,29 @@ export default function DynamicDeductionExportModal({
                       type="checkbox"
                       checked={zeroLoans}
                       onChange={(e) => setZeroLoans(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 mt-0.5"
+                      className="w-4 h-4 rounded text-[#059669] focus:ring-[#059669]/20 mt-0.5"
                     />
                     <div>
                       <span className="font-bold block">Zero Out Loan Recoveries</span>
                       <span className="text-[10px] text-slate-400">Exports template with loan repayment columns reset to ₦0.</span>
                     </div>
                   </label>
-
-                  <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={zeroCommodity}
-                      onChange={(e) => setZeroCommodity(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 mt-0.5"
-                    />
-                    <div>
-                      <span className="font-bold block">Zero Out Commodity Purchases</span>
-                      <span className="text-[10px] text-slate-400">Resets one-time commodity goods deductions to ₦0.</span>
-                    </div>
-                  </label>
                 </div>
               </div>
 
               {/* Standard Columns Reference Grid */}
-              <div className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 space-y-2">
+              <div className="p-4 bg-[#ECFDF5] rounded-2xl border border-[#D1FAE5] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
-                    <CheckCircle2 size={13} className="text-emerald-700" />
+                  <span className="text-[10px] font-extrabold text-[#15803D] uppercase tracking-wider flex items-center gap-1.5">
+                    <CheckCircle2 size={13} className="text-[#15803D]" />
                     Exported Column Sequence (Standard Input Match)
                   </span>
-                  <span className="text-[9px] text-emerald-700 font-bold">10 Canonical Columns</span>
+                  <span className="text-[9px] text-[#059669] font-bold">9 Canonical Columns</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[10px]">
                   {standardColumns.map((col, idx) => (
-                    <div key={col.key} className="p-2 bg-white rounded-lg border border-emerald-100 flex items-center gap-1.5">
-                      <span className="w-4 h-4 rounded bg-emerald-100 text-emerald-800 font-black flex items-center justify-center text-[9px]">
+                    <div key={col.key} className="p-2 bg-white rounded-lg border border-[#D1FAE5] flex items-center gap-1.5">
+                      <span className="w-4 h-4 rounded bg-[#ECFDF5] text-[#059669] font-black flex items-center justify-center text-[9px]">
                         {idx + 1}
                       </span>
                       <span className="font-bold text-slate-800 truncate" title={col.desc}>
@@ -680,7 +655,7 @@ export default function DynamicDeductionExportModal({
 
             <button
               onClick={handleExecuteExport}
-              className="px-6 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-emerald-950/10 flex items-center gap-2"
+              className="px-6 py-2.5 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-[#059669]/15 flex items-center gap-2"
             >
               <ArrowDownToLine size={15} />
               Export {exportFormat.toUpperCase()} Sheet

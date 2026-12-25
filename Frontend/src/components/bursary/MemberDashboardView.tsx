@@ -3,7 +3,6 @@ import {
   Calendar, 
   ChevronDown, 
   ChevronUp, 
-  ShoppingBag, 
   CreditCard, 
   FileSpreadsheet, 
   Coins, 
@@ -31,11 +30,11 @@ import {
 import MemberSearch, { MemberSearchItem } from './MemberSearch';
 
 interface MemberDashboardViewProps {
-  isLoading?: boolean;
   members: MemberSearchItem[];
   selectedMemberId: string | null;
   onSelectMember: (memberId: string) => void;
   latestMonthSaved: string;
+  isLoading?: boolean;
 }
 
 // Format currency as ₦X,XXX.XX
@@ -48,8 +47,9 @@ export default function MemberDashboardView({
   selectedMemberId,
   onSelectMember,
   latestMonthSaved,
+  isLoading = false,
 }: MemberDashboardViewProps) {
-  const [activeTab, setActiveTab] = useState<'deductions' | 'commodity' | 'loans'>('deductions');
+  const [activeTab, setActiveTab] = useState<'deductions' | 'loans'>('deductions');
   const [selectedYear, setSelectedYear] = useState<number>(2026);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
 
@@ -80,7 +80,6 @@ export default function MemberDashboardView({
         ordinarySavings: bk.ordinarySavings || selectedMember.ordinarySavings || 0,
         specialSavings: bk.specialSavings || selectedMember.specialSavings || 0,
         investment: bk.investment || selectedMember.investment || 0,
-        commodityPurchase: bk.commodityPurchase || selectedMember.commodityPurchase || 0,
         loanReimbursement: bk.loanReimbursement || 0,
         muslimCommunity: bk.muslimCommunity || selectedMember.muslimCommunity || 0,
         total: bk.total || selectedMember.lastDeductionAmount || 0,
@@ -116,7 +115,7 @@ export default function MemberDashboardView({
     }
   }, [availableYears, selectedMemberId]);
 
-  // Derive member ledger entries directly from PostgreSQL monthly deduction records
+  // Read transactions ON-DEMAND only when a member is chosen
   useEffect(() => {
     if (!selectedMember) {
       setTransactions([]);
@@ -124,84 +123,24 @@ export default function MemberDashboardView({
     }
 
     setIsLoadingTransactions(true);
-    const items: any[] = [];
-    memberMonthlyRecords.forEach((rec, idx) => {
-      const dateLabel = rec.date || rec.month || 'Current Cycle';
-      const ts = rec.createdAt || new Date().toISOString();
-      if (Number(rec.ordinarySavings) > 0) {
-        items.push({
-          id: `os-${rec.id || idx}`,
-          date: dateLabel,
-          description: `Ordinary Savings Allocation (${rec.month})`,
-          amount: Number(rec.ordinarySavings),
-          account: 'Ordinary Savings',
-          type: 'credit',
-          category: 'savings',
-          createdAt: ts,
-        });
-      }
-      if (Number(rec.specialSavings) > 0) {
-        items.push({
-          id: `ss-${rec.id || idx}`,
-          date: dateLabel,
-          description: `Special Savings Allocation (${rec.month})`,
-          amount: Number(rec.specialSavings),
-          account: 'Special Savings',
-          type: 'credit',
-          category: 'savings',
-          createdAt: ts,
-        });
-      }
-      if (Number(rec.investment) > 0) {
-        items.push({
-          id: `ia-${rec.id || idx}`,
-          date: dateLabel,
-          description: `Investment Capital Allocation (${rec.month})`,
-          amount: Number(rec.investment),
-          account: 'Investment Account',
-          type: 'credit',
-          category: 'investment',
-          createdAt: ts,
-        });
-      }
-      if (Number(rec.commodityPurchase) > 0) {
-        items.push({
-          id: `cp-${rec.id || idx}`,
-          date: dateLabel,
-          description: `Commodity Purchase Deduction (${rec.month})`,
-          amount: Number(rec.commodityPurchase),
-          account: 'Commodity Account',
-          type: 'credit',
-          category: 'commodities',
-          createdAt: ts,
-        });
-      }
-      if (Number(rec.muslimCommunity) > 0) {
-        items.push({
-          id: `mca-${rec.id || idx}`,
-          date: dateLabel,
-          description: `Muslim Community Allocation (${rec.month})`,
-          amount: Number(rec.muslimCommunity),
-          account: 'Muslim Community Account',
-          type: 'credit',
-          category: 'savings',
-          createdAt: ts,
-        });
-      }
-      if (Number(rec.loanReimbursement) > 0) {
-        items.push({
-          id: `loan-${rec.id || idx}`,
-          date: dateLabel,
-          description: `Loan Repayment Recovery (${rec.month})`,
-          amount: Number(rec.loanReimbursement),
-          account: 'Loan Disbursement',
-          type: 'debit',
-          category: 'loans',
-          createdAt: ts,
-        });
-      }
-    });
+    const directTx = Array.isArray((selectedMember as any).transactions)
+      ? [...(selectedMember as any).transactions]
+      : [];
 
+    let cachedTx: any[] = [];
+    try {
+      const targetDocId = (selectedMember.docId || selectedMember.id || '').trim().toUpperCase();
+      const raw = localStorage.getItem('zimco_store_transactions');
+      if (raw && targetDocId) {
+        const parsed = JSON.parse(raw);
+        const list = parsed?.[targetDocId] || parsed?.[selectedMember.id] || [];
+        if (Array.isArray(list)) cachedTx = list;
+      }
+    } catch {
+      cachedTx = [];
+    }
+
+    const items = (directTx.length > 0 ? directTx : cachedTx).map((t) => ({ ...t }));
     items.sort(
       (a, b) =>
         new Date(b.createdAt || b.timestamp || 0).getTime() -
@@ -209,7 +148,7 @@ export default function MemberDashboardView({
     );
     setTransactions(items);
     setIsLoadingTransactions(false);
-  }, [selectedMember, memberMonthlyRecords]);
+  }, [selectedMember]);
 
   // Filter months for the selected year
   const recordsForSelectedYear = useMemo(() => {
@@ -219,16 +158,6 @@ export default function MemberDashboardView({
       return text.includes(String(selectedYear));
     });
   }, [memberMonthlyRecords, selectedYear]);
-
-  // Filter commodity purchase records from member transactions
-  const commodityTransactions = useMemo(() => {
-    return transactions.filter(t => {
-      const acct = String(t.account || '').toLowerCase();
-      const cat = String(t.category || '').toLowerCase();
-      const desc = String(t.description || '').toLowerCase();
-      return acct.includes('commodity') || cat.includes('commodity') || desc.includes('commodity');
-    });
-  }, [transactions]);
 
   // Loan summary calculations
   const loanSummary = useMemo(() => {
@@ -288,17 +217,6 @@ export default function MemberDashboardView({
     return ord + spec + inv;
   }, [selectedMember]);
 
-  // Total Commodity Purchases
-  const totalCommodityAmount = useMemo(() => {
-    if (!selectedMember) return 0;
-    const direct = Number(selectedMember.commodityPurchase || selectedMember.commoditySavings || 0);
-    const fromTx = commodityTransactions.reduce((sum, t) => {
-      const val = typeof t.amount === 'number' ? t.amount : parseFloat(String(t.amount).replace(/[^0-9.-]/g, '')) || 0;
-      return sum + Math.abs(val);
-    }, 0);
-    return Math.max(direct, fromTx);
-  }, [selectedMember, commodityTransactions]);
-
   // Latest monthly remittance amount
   const lastRemittance = useMemo(() => {
     if (!memberMonthlyRecords || memberMonthlyRecords.length === 0) {
@@ -320,13 +238,13 @@ export default function MemberDashboardView({
     const loans = Number(loanSummary.stillOwed || 0);
 
     const result = [];
-    if (ord > 0) result.push({ name: 'Ordinary savings', value: ord, color: '#0d5236' });
-    if (spec > 0) result.push({ name: 'Special savings', value: spec, color: '#166534' });
-    if (inv > 0) result.push({ name: 'Investment', value: inv, color: '#047857' });
-    if (loans > 0) result.push({ name: 'Outstanding loans', value: loans, color: '#b98928' });
+    if (ord > 0) result.push({ name: 'Ordinary savings', value: ord, color: '#059669' });
+    if (spec > 0) result.push({ name: 'Special savings', value: spec, color: '#0F172A' });
+    if (inv > 0) result.push({ name: 'Investment', value: inv, color: '#10B981' });
+    if (loans > 0) result.push({ name: 'Outstanding loans', value: loans, color: '#B45309' });
 
     if (result.length === 0) {
-      result.push({ name: 'Ordinary savings', value: 1000, color: '#0d5236' });
+      result.push({ name: 'Ordinary savings', value: 1000, color: '#059669' });
     }
     return result;
   }, [selectedMember, loanSummary]);
@@ -362,14 +280,33 @@ export default function MemberDashboardView({
   // =========================================================================
   // VIEW 1: HERO SEARCH EMPTY STATE (When no member is selected)
   // =========================================================================
+  if (isLoading && members.length === 0) {
+    return (
+      <div className="min-h-[360px] flex flex-col items-center justify-center py-6 px-4">
+        <div className="max-w-xl w-full bg-white border border-slate-200/90 rounded-2xl p-8 shadow-xs space-y-5 animate-pulse">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-200" />
+          <div className="space-y-2 text-center">
+            <div className="h-5 w-48 bg-slate-200 rounded mx-auto" />
+            <div className="h-3.5 w-64 bg-slate-100 rounded mx-auto" />
+          </div>
+          <div className="h-11 w-full bg-slate-100 rounded-xl" />
+          <div className="flex justify-center gap-2">
+            <div className="h-6 w-24 bg-slate-100 rounded-lg" />
+            <div className="h-6 w-32 bg-slate-100 rounded-lg" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!selectedMember) {
     return (
       <div className="min-h-[360px] flex flex-col items-center justify-center py-6 px-4">
         <div className="max-w-xl w-full text-center space-y-4">
           
           {/* Hero Icon Badge */}
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shadow-xs">
-            <Coins className="w-6 h-6 text-emerald-800" />
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-[#ECFDF5] border border-[#D1FAE5] flex items-center justify-center shadow-xs">
+            <Coins className="w-6 h-6 text-[#059669]" />
           </div>
 
           {/* Title & Subtitle */}
@@ -396,11 +333,11 @@ export default function MemberDashboardView({
           {/* Quick Info Badges */}
           <div className="pt-1 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-500">
             <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 flex items-center gap-1.5">
-              <Users size={13} className="text-emerald-700" />
-              <span><strong>{members.length}</strong> Members</span>
+              <Users size={13} className="text-[#15803D]" />
+              <span><strong className="font-mono tabular-nums">{members.length}</strong> Members</span>
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-900 flex items-center gap-1.5 font-medium">
-              <Calendar size={13} className="text-emerald-700" />
+            <span className="px-2.5 py-1 rounded-lg bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] flex items-center gap-1.5 font-medium">
+              <Calendar size={13} className="text-[#15803D]" />
               <span>Latest Month: <strong>{latestMonthSaved}</strong></span>
             </span>
           </div>
@@ -442,7 +379,7 @@ export default function MemberDashboardView({
         {/* Member Profile Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#0d3b2c] text-white flex items-center justify-center font-serif text-xl font-bold border border-emerald-900 shrink-0 shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#062C22] text-white flex items-center justify-center font-serif text-xl font-bold border border-[#059669] shrink-0 shadow-xs">
               {(selectedMember.fullName || selectedMember.name || 'M')
                 .split(' ')
                 .map(n => n[0])
@@ -456,13 +393,13 @@ export default function MemberDashboardView({
                 <h2 className="font-serif text-2xl font-bold text-slate-900 tracking-tight">
                   {selectedMember.fullName || selectedMember.name}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono text-xs font-bold border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-md bg-[#ECFDF5] text-[#059669] font-mono text-xs font-bold border border-[#D1FAE5]">
                   {selectedMember.id}
                 </span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
                   memberStatus === 'inactive'
                     ? 'bg-slate-100 text-slate-600 border border-slate-200'
-                    : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    : 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]'
                 }`}>
                   {memberStatus === 'inactive' ? 'Inactive' : 'Active'}
                 </span>
@@ -483,8 +420,8 @@ export default function MemberDashboardView({
           DESCRIPTIVE STATISTICS & SUMMARY GRAPH CARDS
          ===================================================================== */}
       
-      {/* 4 Primary Financial Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 3 Primary Financial Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         
         {/* Metric 1: Total Accumulated Savings */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
@@ -504,7 +441,7 @@ export default function MemberDashboardView({
           <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-0.5">
             Outstanding Loans
           </span>
-          <p className="text-xl font-bold text-[#b98928] font-mono tracking-tight">
+          <p className="text-xl font-bold text-[#B45309] font-mono tracking-tight">
             {formatCurrency(loanSummary.stillOwed)}
           </p>
           <p className="text-[11px] text-slate-500 mt-0.5 font-medium">
@@ -517,24 +454,11 @@ export default function MemberDashboardView({
           <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-0.5">
             Last Remittance
           </span>
-          <p className="text-xl font-bold text-emerald-800 font-mono tracking-tight">
+          <p className="text-xl font-bold text-[#059669] font-mono tracking-tight">
             {formatCurrency(lastRemittance.amount)}
           </p>
-          <p className="text-[11px] text-emerald-700 mt-0.5 font-medium">
+          <p className="text-[11px] text-[#059669] mt-0.5 font-medium">
             Cycle: {lastRemittance.month}
-          </p>
-        </div>
-
-        {/* Metric 4: Commodity Purchases */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-0.5">
-            Commodity Purchases
-          </span>
-          <p className="text-xl font-bold text-slate-900 font-mono tracking-tight">
-            {formatCurrency(totalCommodityAmount)}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-0.5 font-medium">
-            Store credit facility
           </p>
         </div>
       </div>
@@ -546,7 +470,7 @@ export default function MemberDashboardView({
         <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs flex flex-col">
           <div className="mb-4">
             <h3 className="font-headline font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
-              <PieIcon size={18} className="text-emerald-800" />
+              <PieIcon size={18} className="text-[#059669]" />
               <span>Savings & Liabilities</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -581,7 +505,7 @@ export default function MemberDashboardView({
             {/* Legend */}
             <div className="flex flex-wrap items-center justify-center gap-4 mt-3 text-xs font-semibold">
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0d5236]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#059669]" />
                 <span className="text-slate-700">Ordinary</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -589,7 +513,7 @@ export default function MemberDashboardView({
                 <span className="text-slate-700">Special</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#b98928]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#B45309]" />
                 <span className="text-slate-700">Loans</span>
               </div>
             </div>
@@ -600,7 +524,7 @@ export default function MemberDashboardView({
         <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs flex flex-col lg:col-span-2">
           <div className="mb-4">
             <h3 className="font-headline font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
-              <BarChart3 size={18} className="text-emerald-800" />
+              <BarChart3 size={18} className="text-[#059669]" />
               <span>Remittance Consistency</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -627,7 +551,7 @@ export default function MemberDashboardView({
                   formatter={(val: any) => [formatCurrency(Number(val)), 'Total Remittance']}
                   contentStyle={{ borderRadius: '12px', fontSize: '13px', border: '1px solid #e2e8f0' }}
                 />
-                <Bar dataKey="total" fill="#0d5236" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="total" fill="#059669" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -647,7 +571,7 @@ export default function MemberDashboardView({
             onClick={() => setActiveTab('deductions')}
             className={`pb-3 px-4 text-xs font-extrabold uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeTab === 'deductions'
-                ? 'border-emerald-700 text-emerald-800'
+                ? 'border-[#86EFAC] text-[#15803D]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -657,23 +581,10 @@ export default function MemberDashboardView({
 
           <button
             type="button"
-            onClick={() => setActiveTab('commodity')}
-            className={`pb-3 px-4 text-xs font-extrabold uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-              activeTab === 'commodity'
-                ? 'border-emerald-700 text-emerald-800'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <ShoppingBag size={16} />
-            <span>Commodity Purchase</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveTab('loans')}
             className={`pb-3 px-4 text-xs font-extrabold uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeTab === 'loans'
-                ? 'border-emerald-700 text-emerald-800'
+                ? 'border-[#86EFAC] text-[#15803D]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -703,7 +614,7 @@ export default function MemberDashboardView({
                     onClick={() => setSelectedYear(year)}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-colors cursor-pointer ${
                       selectedYear === year
-                        ? 'bg-emerald-700 text-white shadow-xs'
+                        ? 'bg-[#059669] text-white shadow-xs'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
@@ -723,7 +634,6 @@ export default function MemberDashboardView({
                     (Number(record.ordinarySavings || 0) +
                      Number(record.specialSavings || 0) +
                      Number(record.investment || 0) +
-                     Number(record.commodityPurchase || 0) +
                      Number(record.loanReimbursement || 0) +
                      Number(record.muslimCommunity || 0));
 
@@ -750,7 +660,7 @@ export default function MemberDashboardView({
                         </div>
 
                         <div className="flex items-center gap-4">
-                          <span className="text-base font-black text-emerald-800 font-mono">
+                          <span className="text-base font-black text-[#059669] font-mono">
                             ₦{totalDeduction.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
                           <div className="p-1.5 rounded-lg bg-slate-100 text-slate-500">
@@ -792,15 +702,6 @@ export default function MemberDashboardView({
 
                             <div className="p-3 bg-white rounded-xl border border-slate-200/70">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                                Commodity Purchase
-                              </span>
-                              <span className="text-sm font-bold text-slate-900 font-mono mt-1 block">
-                                ₦{Number(record.commodityPurchase || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                              </span>
-                            </div>
-
-                            <div className="p-3 bg-white rounded-xl border border-slate-200/70">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                                 Loan Reimbursement
                               </span>
                               <span className="text-sm font-bold text-slate-900 font-mono mt-1 block">
@@ -831,56 +732,7 @@ export default function MemberDashboardView({
           </div>
         )}
 
-        {/* TAB 2: COMMODITY PURCHASES */}
-        {activeTab === 'commodity' && (
-          <div className="space-y-4">
-            {isLoadingTransactions ? (
-              <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 flex items-center justify-center gap-2 text-slate-500 text-sm">
-                <Loader2 size={18} className="animate-spin text-emerald-700" />
-                <span>Loading commodity transactions...</span>
-              </div>
-            ) : commodityTransactions.length > 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-extrabold text-[10px]">
-                      <th className="px-5 py-3.5">Date</th>
-                      <th className="px-5 py-3.5">Description</th>
-                      <th className="px-5 py-3.5 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
-                    {commodityTransactions.map((tx, idx) => {
-                      const amountStr = typeof tx.amount === 'number' 
-                        ? `₦${tx.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`
-                        : String(tx.amount || '₦0.00');
-
-                      return (
-                        <tr key={tx.id || idx} className="hover:bg-slate-50/60">
-                          <td className="px-5 py-3.5 whitespace-nowrap text-slate-500">
-                            {tx.date || (tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : '—')}
-                          </td>
-                          <td className="px-5 py-3.5 font-semibold text-slate-900">
-                            {tx.description || 'Commodity Purchase Allocation'}
-                          </td>
-                          <td className="px-5 py-3.5 text-right font-bold font-mono text-emerald-800">
-                            {amountStr}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-8 text-center bg-white rounded-2xl border border-slate-200/90 text-slate-400 text-sm">
-                No commodity purchase records found for this member.
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 3: LOAN REPAYMENTS */}
+        {/* TAB 2: LOAN REPAYMENTS */}
         {activeTab === 'loans' && (
           <div className="space-y-6">
             <div className="space-y-3">
@@ -907,7 +759,7 @@ export default function MemberDashboardView({
                           <td className="px-5 py-3.5 text-slate-500">
                             {entry.date}
                           </td>
-                          <td className="px-5 py-3.5 text-right font-bold font-mono text-emerald-800">
+                          <td className="px-5 py-3.5 text-right font-bold font-mono text-[#059669]">
                             ₦{entry.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>
                         </tr>

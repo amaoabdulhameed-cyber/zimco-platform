@@ -23,6 +23,15 @@ import {
   Award,
   CheckCircle2
 } from 'lucide-react';
+import { SearchableSelect } from './shared/SearchableSelect';
+
+const NIGERIAN_STATES = [
+  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
+  'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe',
+  'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos',
+  'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto',
+  'Taraba', 'Yobe', 'Zamfara',
+].map((state) => ({ value: state, label: state }));
 
 interface KYCData {
   idType: string;
@@ -230,11 +239,11 @@ export default function KYCOnboarding() {
     <div className="space-y-10">
       
       {/* Simulation Playground Controls Banner (To make review of interactive states delightful) */}
-      <div className="bg-slate-900 text-white rounded-[2rem] p-6 border border-emerald-500/20 flex flex-wrap items-center justify-between gap-6">
+      <div className="bg-slate-900 text-white rounded-[2rem] p-6 border border-[#86EFAC] flex flex-wrap items-center justify-between gap-6">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping"></span>
-            <span className="text-[10px] text-emerald-400 font-bold font-mono uppercase tracking-wider">Sandbox Controls</span>
+            <span className="w-2.5 h-2.5 bg-[#059669]/15 rounded-full animate-ping"></span>
+            <span className="text-[10px] text-[#15803D] font-bold font-mono uppercase tracking-wider">Sandbox Controls</span>
           </div>
           <h4 className="font-headline font-bold text-sm">Interactive State Simulator</h4>
           <p className="text-[11px] text-slate-400">Force specific validation outcomes instantly to test visual dashboard behavior.</p>
@@ -257,7 +266,7 @@ export default function KYCOnboarding() {
 
           <button 
             onClick={() => triggerSimulationStatus('verified', 'Biometric validation completed. John Doe biometric match 99.8% confirmed via National Identity Registry.')}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md transition-all"
+            className="px-4 py-2 bg-[#059669] hover:bg-[#ECFDF5]0 text-white rounded-xl text-xs font-black shadow-md transition-all"
           >
             Simulate Approval
           </button>
@@ -281,7 +290,7 @@ export default function KYCOnboarding() {
               {/* Draft Phase */}
               <div className="relative">
                 <div className={`absolute -left-[27px] top-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                  status === 'draft' ? 'bg-emerald-900 text-white ring-4 ring-emerald-100' : 'bg-emerald-100 text-emerald-800'
+                  status === 'draft' ? 'bg-[#062C22] text-white ring-4 ring-[#D1FAE5]' : 'bg-[#ECFDF5] text-[#059669]'
                 }`}>
                   <Check size={10} />
                 </div>
@@ -295,7 +304,7 @@ export default function KYCOnboarding() {
               <div className="relative">
                 <div className={`absolute -left-[27px] top-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                   status === 'submitted' ? 'bg-amber-500 text-white ring-4 ring-amber-100' :
-                  status === 'verified' || status === 'failed' ? 'bg-emerald-100 text-emerald-800' :
+                  status === 'verified' || status === 'failed' ? 'bg-[#DCFCE7] text-[#15803D]' :
                   'bg-slate-100 text-slate-400'
                 }`}>
                   {status === 'verified' || status === 'failed' ? <Check size={10} /> : <Clock size={10} />}
@@ -318,8 +327,8 @@ export default function KYCOnboarding() {
               {/* Security Review State */}
               <div className="relative">
                 <div className={`absolute -left-[27px] top-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                  status === 'submitted' ? 'bg-emerald-950 text-white ring-4 ring-slate-100 animate-pulse' :
-                  status === 'verified' ? 'bg-emerald-100 text-emerald-800' :
+                  status === 'submitted' ? 'bg-[#062C22] text-white ring-4 ring-slate-100 animate-pulse' :
+                  status === 'verified' ? 'bg-[#DCFCE7] text-[#15803D]' :
                   status === 'failed' ? 'bg-rose-100 text-rose-800' :
                   'bg-slate-100 text-slate-400'
                 }`}>
@@ -336,7 +345,7 @@ export default function KYCOnboarding() {
               {/* Verified Phase */}
               <div className="relative">
                 <div className={`absolute -left-[27px] top-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                  status === 'verified' ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' :
+                  status === 'verified' ? 'bg-[#059669] text-white ring-4 ring-[#D1FAE5]' :
                   status === 'failed' ? 'bg-rose-600 text-white ring-4 ring-rose-100' :
                   'bg-slate-100 text-slate-400'
                 }`}>
@@ -344,11 +353,11 @@ export default function KYCOnboarding() {
                 </div>
                 <div className="space-y-0.5 ml-4">
                   <div className="flex items-center gap-2">
-                    <p className={`text-xs font-extrabold ${status === 'verified' ? 'text-emerald-700' : status === 'failed' ? 'text-rose-700' : 'text-slate-500'}`}>
+                    <p className={`text-xs font-extrabold ${status === 'verified' ? 'text-[#15803D]' : status === 'failed' ? 'text-rose-700' : 'text-slate-500'}`}>
                       {status === 'verified' ? 'Fully Verified' : status === 'failed' ? 'Needs Resubmission' : 'Verified Member'}
                     </p>
                     {status === 'verified' && (
-                      <Sparkles size={12} className="text-emerald-600 animate-bounce" />
+                      <Sparkles size={12} className="text-[#15803D] animate-bounce" />
                     )}
                   </div>
                   <p className="text-[10px] text-slate-400 font-mono">
@@ -362,7 +371,7 @@ export default function KYCOnboarding() {
             {/* Review notes container */}
             {reviewerNotes && (
               <div className={`p-4 rounded-2xl border text-xs leading-relaxed font-mono ${
-                status === 'verified' ? 'bg-emerald-50/50 border-emerald-500/10 text-emerald-800' :
+                status === 'verified' ? 'bg-[#DCFCE7] border-[#86EFAC] text-[#15803D]' :
                 status === 'failed' ? 'bg-rose-50/50 border-rose-500/10 text-rose-900' :
                 'bg-slate-50 border-slate-200/50 text-slate-600'
               }`}>
@@ -376,7 +385,7 @@ export default function KYCOnboarding() {
 
             {/* Core Privacy Compliance Text */}
             <div className="pt-4 border-t border-slate-100 flex items-center gap-3 text-[10px] text-slate-400 font-mono leading-normal">
-              <Lock size={16} className="text-emerald-700 shrink-0" />
+              <Lock size={16} className="text-[#059669] shrink-0" />
               <span>Your personal data is encrypted and protected under national data privacy guidelines.</span>
             </div>
 
@@ -401,7 +410,7 @@ export default function KYCOnboarding() {
                     <Clock size={36} />
                   </div>
                   <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-md">
-                    <ShieldCheck size={16} className="text-emerald-600" />
+                    <ShieldCheck size={16} className="text-[#059669]" />
                   </div>
                 </div>
 
@@ -419,7 +428,7 @@ export default function KYCOnboarding() {
                   </div>
                   <div className="text-left bg-slate-50 p-3.5 rounded-2xl border border-slate-150">
                     <span className="block font-bold">VERIFICATION SYSTEM</span>
-                    <span className="text-emerald-800 font-black block mt-1">NIN-SECURE-API</span>
+                    <span className="text-[#059669] font-black block mt-1">NIN-SECURE-API</span>
                   </div>
                 </div>
 
@@ -442,16 +451,16 @@ export default function KYCOnboarding() {
                 className="bg-white rounded-[2.5rem] p-10 md:p-14 border border-slate-100 shadow-sm text-center space-y-8 flex flex-col items-center justify-center min-h-[500px]"
               >
                 <div className="relative">
-                  <div className="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 border border-emerald-200 shadow-inner">
-                    <CheckCircle2 className="w-12 h-12 text-emerald-600 animate-bounce" />
+                  <div className="w-20 h-20 rounded-full bg-[#DCFCE7] flex items-center justify-center text-[#15803D] border border-[#BBF7D0] shadow-inner">
+                    <CheckCircle2 className="w-12 h-12 text-[#15803D] animate-bounce" />
                   </div>
-                  <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-emerald-900 rounded-full flex items-center justify-center text-white shadow">
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#062C22] rounded-full flex items-center justify-center text-white shadow">
                     <Award size={16} />
                   </div>
                 </div>
 
                 <div className="space-y-3 max-w-lg">
-                  <div className="inline-flex gap-1 bg-emerald-50 text-emerald-800 border border-emerald-500/10 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                  <div className="inline-flex gap-1 bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
                     <span>Verified Account</span>
                   </div>
                   <h3 className="font-headline font-black text-2xl text-slate-900">You are Fully Verified!</h3>
@@ -460,26 +469,26 @@ export default function KYCOnboarding() {
                   </p>
                 </div>
 
-                <div className="text-left bg-emerald-950 text-white rounded-3xl p-6 max-w-md w-full relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl"></div>
+                <div className="text-left bg-[#062C22] text-white rounded-3xl p-6 max-w-md w-full relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-[#059669]/15 rounded-full blur-2xl"></div>
                   <div className="flex justify-between items-start">
                     <div className="space-y-3 font-mono">
                       <div>
-                        <p className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">Account Tier</p>
+                        <p className="text-[9px] text-[#6EE7B7] font-bold uppercase tracking-wider">Account Tier</p>
                         <p className="text-sm font-black text-white">LEVEL III FULL MEMBER</p>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <p className="text-[8px] text-emerald-400">LOAN LIMIT</p>
+                          <p className="text-[8px] text-[#6EE7B7]">LOAN LIMIT</p>
                           <p className="text-xs font-bold">₦10,000,000</p>
                         </div>
                         <div>
-                          <p className="text-[8px] text-emerald-400">ANNUAL SURPLUS</p>
+                          <p className="text-[8px] text-[#6EE7B7]">ANNUAL SURPLUS</p>
                           <p className="text-xs font-bold">UNRESTRICTED</p>
                         </div>
                       </div>
                     </div>
-                    <QrCode size={48} className="text-emerald-400 shrink-0" />
+                    <QrCode size={48} className="text-[#6EE7B7] shrink-0" />
                   </div>
                 </div>
               </motion.div>
@@ -506,7 +515,7 @@ export default function KYCOnboarding() {
 
                 <button
                   onClick={() => triggerSimulationStatus('draft')}
-                  className="px-6 py-3.5 bg-emerald-900 hover:bg-emerald-800 text-white rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer shadow-md"
+                  className="px-6 py-3.5 bg-[#062C22] hover:bg-[#047857] text-white rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer shadow-md"
                 >
                   <RefreshCw size={14} />
                   <span>Resubmit Documents</span>
@@ -530,8 +539,8 @@ export default function KYCOnboarding() {
                     return (
                       <div key={i} className="flex items-center gap-3 shrink-0">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-black border transition-all ${
-                          currentStep === stepNum ? 'bg-emerald-900 text-white border-transparent' :
-                          currentStep > stepNum ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
+                          currentStep === stepNum ? 'bg-[#062C22] text-white border-transparent' :
+                          currentStep > stepNum ? 'bg-[#ECFDF5] text-[#059669] border-[#D1FAE5]' :
                           'bg-slate-50 text-slate-400 border-slate-200/60'
                         }`}>
                           {currentStep > stepNum ? <Check size={14} /> : stepNum}
@@ -564,18 +573,21 @@ export default function KYCOnboarding() {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Selector type */}
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 ml-1">ID Type</label>
-                          <select
+                        <div className="space-y-1">
+                          <SearchableSelect
+                            label="ID Type"
+                            options={[
+                              { value: 'national_id', label: 'National Identification Number (NIN)' },
+                              { value: 'passport', label: 'International Passport' },
+                              { value: 'drivers_license', label: "Driver's License" },
+                              { value: 'voters_card', label: "Voter's Card" },
+                            ]}
                             value={kycData.idType}
-                            onChange={(e) => setKycData(prev => ({ ...prev, idType: e.target.value }))}
-                            className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 outline-none font-bold text-sm text-slate-800 cursor-pointer focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
-                          >
-                            <option value="national_id">National Identification Number (NIN)</option>
-                            <option value="passport">International Passport</option>
-                            <option value="drivers_license">Driver's License</option>
-                            <option value="voters_card">Voter's Card</option>
-                          </select>
+                            onChange={(val) => setKycData(prev => ({ ...prev, idType: val || 'national_id' }))}
+                            placeholder="Select ID type..."
+                            clearable={false}
+                            emptyMessage="No matching ID type"
+                          />
                         </div>
 
                         {/* ID input number */}
@@ -586,7 +598,7 @@ export default function KYCOnboarding() {
                             placeholder="e.g. 11-digit NIN or Passport Number"
                             value={kycData.idNumber}
                             onChange={(e) => setKycData(prev => ({ ...prev, idNumber: e.target.value }))}
-                            className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
+                            className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669]"
                           />
                         </div>
                       </div>
@@ -599,8 +611,8 @@ export default function KYCOnboarding() {
                           onDragLeave={() => handleDragLeave(setIsDraggingID)}
                           onDrop={(e) => handleDrop(e, setIsDraggingID, 'idFile')}
                           className={`border-2 border-dashed rounded-[2rem] p-8 text-center transition-all ${
-                            isDraggingID ? 'border-emerald-600 bg-emerald-50/10' :
-                            kycData.idFileName ? 'border-emerald-600 bg-slate-50' :
+                            isDraggingID ? 'border-[#059669] bg-[#ECFDF5]' :
+                            kycData.idFileName ? 'border-[#059669] bg-slate-50' :
                             'border-slate-200 hover:border-slate-400 bg-slate-50/50'
                           }`}
                         >
@@ -618,7 +630,7 @@ export default function KYCOnboarding() {
                           
                           {kycData.idFileName ? (
                             <div className="space-y-3 flex flex-col items-center justify-center">
-                              <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                              <div className="w-12 h-12 rounded-full bg-[#ECFDF5] border border-[#D1FAE5] flex items-center justify-center text-[#059669]">
                                 <Check size={20} />
                               </div>
                               <div>
@@ -639,7 +651,7 @@ export default function KYCOnboarding() {
                               </div>
                               <div className="space-y-1">
                                 <p className="text-xs font-bold text-slate-800">
-                                  Drag and drop your file here or <span className="text-emerald-800 hover:underline">browse files</span>
+                                  Drag and drop your file here or <span className="text-[#059669] hover:underline">browse files</span>
                                 </p>
                                 <p className="text-[10px] text-slate-400 font-semibold">Supports JPEG, PNG, or PDF formats up to 10MB limit</p>
                               </div>
@@ -670,19 +682,19 @@ export default function KYCOnboarding() {
                           
                           {/* Face guidance grid outline */}
                           <div className="absolute inset-x-12 inset-y-8 border border-white/20 rounded-full flex items-center justify-center pointer-events-none">
-                            <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping"></div>
+                            <div className="w-2.5 h-2.5 bg-[#059669]/15 rounded-full animate-ping"></div>
                           </div>
 
                           {isCameraScanning ? (
                             <div className="space-y-3 relative z-10 flex flex-col items-center justify-center h-full w-full">
                               {/* Horizontal scanning light element */}
-                              <div className="absolute top-0 inset-x-0 h-1 bg-emerald-400 shadow-sm shadow-emerald-400 animate-[bounce_2s_infinite]"></div>
-                              <RefreshCw size={28} className="text-emerald-400 animate-spin" />
-                              <p className="text-xs font-mono font-bold tracking-widest text-emerald-400">CHECKING PHOTO...</p>
+                              <div className="absolute top-0 inset-x-0 h-1 bg-[#10B981] shadow-sm shadow-[#059669] animate-[bounce_2s_infinite]"></div>
+                              <RefreshCw size={28} className="text-[#6EE7B7] animate-spin" />
+                              <p className="text-xs font-mono font-bold tracking-widest text-[#6EE7B7]">CHECKING PHOTO...</p>
                             </div>
                           ) : kycData.selfieFileName ? (
                             <div className="space-y-3 relative z-10 flex flex-col items-center justify-center">
-                              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                              <div className="w-12 h-12 rounded-full bg-[#059669]/15 border border-[#A7F3D0] flex items-center justify-center text-[#6EE7B7]">
                                 <Check size={20} />
                               </div>
                               <div>
@@ -716,7 +728,7 @@ export default function KYCOnboarding() {
                             <button
                               onClick={triggerSimulateCamera}
                               disabled={isCameraScanning || !!kycData.selfieFileName}
-                              className="w-full py-4 bg-emerald-900 text-white hover:bg-emerald-800 disabled:bg-slate-100 disabled:text-slate-400 rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                              className="w-full py-4 bg-[#062C22] text-white hover:bg-[#047857] disabled:bg-slate-100 disabled:text-slate-400 rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <Camera size={16} />
                               <span>Take Live Photo</span>
@@ -783,12 +795,13 @@ export default function KYCOnboarding() {
                             onChange={(e) => setKycData(prev => ({ ...prev, city: e.target.value }))}
                             className="w-full bg-white border border-slate-150 rounded-xl py-3 px-4 text-xs font-bold text-slate-800 outline-none"
                           />
-                          <input 
-                            type="text"
-                            placeholder="State"
+                          <SearchableSelect
+                            options={NIGERIAN_STATES}
                             value={kycData.state}
-                            onChange={(e) => setKycData(prev => ({ ...prev, state: e.target.value }))}
-                            className="w-full bg-white border border-slate-150 rounded-xl py-3 px-4 text-xs font-bold text-slate-800 outline-none"
+                            onChange={(val) => setKycData(prev => ({ ...prev, state: val }))}
+                            placeholder="Select or type state..."
+                            allowCustomValue
+                            emptyMessage="Type to enter state"
                           />
                           <input 
                             type="text"
@@ -802,18 +815,21 @@ export default function KYCOnboarding() {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Doc proof selector */}
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 ml-1">Document Type</label>
-                          <select
+                        <div className="space-y-1">
+                          <SearchableSelect
+                            label="Document Type"
+                            options={[
+                              { value: 'utility', label: 'Electricity / Water / Waste Utility Bill' },
+                              { value: 'bank_statement', label: 'Bank Statement (Last 3 Months)' },
+                              { value: 'tax_clearance', label: 'Tax Clearance Certificate' },
+                              { value: 'lease_agreement', label: 'Tenancy / Lease Agreement' },
+                            ]}
                             value={kycData.proofType}
-                            onChange={(e) => setKycData(prev => ({ ...prev, proofType: e.target.value }))}
-                            className="w-full bg-slate-50 border border-slate-150 rounded-2xl py-4 px-6 outline-none font-bold text-sm text-slate-800 cursor-pointer"
-                          >
-                            <option value="utility">Electricity / Water / Waste Utility Bill</option>
-                            <option value="bank_statement">Bank Statement (Last 3 Months)</option>
-                            <option value="tax_clearance">Tax Clearance Certificate</option>
-                            <option value="lease_agreement">Tenancy / Lease Agreement</option>
-                          </select>
+                            onChange={(val) => setKycData(prev => ({ ...prev, proofType: val || 'utility' }))}
+                            placeholder="Select document type..."
+                            clearable={false}
+                            emptyMessage="No matching document type"
+                          />
                         </div>
 
                         {/* Drag Proof Upload */}
@@ -824,8 +840,8 @@ export default function KYCOnboarding() {
                             onDragLeave={() => handleDragLeave(setIsDraggingProof)}
                             onDrop={(e) => handleDrop(e, setIsDraggingProof, 'proofFile')}
                             className={`border border-dashed rounded-2xl p-4 text-center transition-all ${
-                              isDraggingProof ? 'border-emerald-600 bg-emerald-50/10 animate-pulse' :
-                              kycData.proofFileName ? 'border-emerald-600 bg-emerald-50/5' :
+                              isDraggingProof ? 'border-[#059669] bg-[#ECFDF5] animate-pulse' :
+                              kycData.proofFileName ? 'border-[#059669] bg-[#ECFDF5]' :
                               'border-slate-200 hover:border-slate-400 bg-slate-50/30'
                             }`}
                           >
@@ -843,7 +859,7 @@ export default function KYCOnboarding() {
                             
                             {kycData.proofFileName ? (
                               <div className="flex justify-between items-center text-xs font-mono font-bold">
-                                <span className="text-emerald-800 line-clamp-1 truncate block max-w-[180px]">{kycData.proofFileName}</span>
+                                <span className="text-[#059669] line-clamp-1 truncate block max-w-[180px]">{kycData.proofFileName}</span>
                                 <button 
                                   onClick={() => setKycData(prev => ({ ...prev, proofFileName: '', proofFileUrl: null }))}
                                   className="p-1 rounded bg-slate-100 text-slate-500 hover:text-rose-600"
@@ -852,7 +868,7 @@ export default function KYCOnboarding() {
                                 </button>
                               </div>
                             ) : (
-                              <label htmlFor="proofUploadInput" className="cursor-pointer text-xs font-bold text-slate-500 hover:text-emerald-800 flex items-center justify-center gap-1.5 min-h-[44px]">
+                              <label htmlFor="proofUploadInput" className="cursor-pointer text-xs font-bold text-slate-500 hover:text-[#059669] flex items-center justify-center gap-1.5 min-h-[44px]">
                                 <Upload size={14} />
                                 <span>Upload Proof of Address</span>
                               </label>
@@ -885,13 +901,13 @@ export default function KYCOnboarding() {
                             {kycData.idType.replace('_', ' ')}
                           </p>
                           <p className="text-slate-500 leading-normal truncate">{kycData.idNumber || 'No ID Number Entered'}</p>
-                          {kycData.idFileName && <span className="text-emerald-700 block mt-1">✔ Document uploaded</span>}
+                          {kycData.idFileName && <span className="text-[#059669] block mt-1">✔ Document uploaded</span>}
                         </div>
                         <div>
                           <p className="font-bold text-slate-400">PHOTO CHECK</p>
                           <p className="text-slate-800 font-bold mt-1 text-xs">SELFIE PHOTO</p>
                           {kycData.selfieFileName ? (
-                            <span className="text-emerald-700 block mt-1 font-extrabold">✔ PHOTO ATTACHED</span>
+                            <span className="text-[#059669] block mt-1 font-extrabold">✔ PHOTO ATTACHED</span>
                           ) : (
                             <span className="text-rose-600/80 block mt-1 font-extrabold uppercase">🚫 Photo Missing</span>
                           )}
@@ -902,7 +918,7 @@ export default function KYCOnboarding() {
                             {kycData.addressLine || 'No Address'}
                           </p>
                           <p className="text-slate-500 leading-normal">{kycData.city}, {kycData.state}</p>
-                          {kycData.proofFileName && <span className="text-emerald-700 block mt-1">✔ Proof uploaded</span>}
+                          {kycData.proofFileName && <span className="text-[#059669] block mt-1">✔ Proof uploaded</span>}
                         </div>
                       </div>
 
@@ -917,7 +933,7 @@ export default function KYCOnboarding() {
                         <input 
                           type="checkbox"
                           id="auditConfirm"
-                          className="h-4.5 w-4.5 rounded border-slate-300 text-emerald-800 focus:ring-emerald-500 accent-emerald-800 mt-0.5 cursor-pointer"
+                          className="h-4.5 w-4.5 rounded border-slate-300 text-[#059669] focus:ring-[#059669]/20 accent-[#059669] mt-0.5 cursor-pointer"
                         />
                         <label htmlFor="auditConfirm" className="text-[10px] text-slate-500 font-semibold cursor-pointer select-none leading-normal">
                           I confirm that the information provided is correct and authorize ZIMCO to verify my details in accordance with Nigerian Data Protection Regulations.
@@ -954,7 +970,7 @@ export default function KYCOnboarding() {
                   ) : (
                     <button
                       onClick={handleSubmitKYC}
-                      className="px-6 py-3 bg-emerald-900 hover:bg-emerald-800 text-white rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer shadow-md"
+                      className="px-6 py-3 bg-[#062C22] hover:bg-[#047857] text-white rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer shadow-md"
                     >
                       <ShieldCheck size={16} />
                       <span>Submit for Verification</span>

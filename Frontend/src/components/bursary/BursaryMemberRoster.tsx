@@ -21,7 +21,6 @@ interface DeductionRecord {
   ordinarySavings: number;
   specialSavings: number;
   investment: number;
-  commodityPurchase: number;
   loanReimbursement: number;
   totalDeduction?: number;
   total?: number;
@@ -176,7 +175,7 @@ export default function BursaryMemberRoster({
       {/* Top Banner with Quick Stats & Admin Link */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5] flex items-center justify-center shrink-0">
             <Users size={24} />
           </div>
           <div>
@@ -197,14 +196,14 @@ export default function BursaryMemberRoster({
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block mb-1">Active Accounts</span>
-          <p className="font-headline text-2xl font-black text-emerald-800 font-mono">{activeCount}</p>
+          <span className="text-[11px] font-bold text-[#15803D] uppercase tracking-wider block mb-1">Active Accounts</span>
+          <p className="font-headline text-2xl font-black text-[#15803D] font-mono">{activeCount}</p>
           <p className="text-[11px] text-slate-400 mt-1">In good standing with society</p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider block mb-1">In Current Payroll Sheet</span>
-          <p className="font-headline text-2xl font-black text-blue-800 font-mono">{inSheetCount}</p>
+          <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block mb-1">In Current Payroll Sheet</span>
+          <p className="font-headline text-2xl font-black text-emerald-800 font-mono">{inSheetCount}</p>
           <p className="text-[11px] text-slate-400 mt-1">Active in imported deduction month</p>
         </div>
       </div>
@@ -300,7 +299,7 @@ export default function BursaryMemberRoster({
                           Suspended
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">
                           Active
                         </span>
                       )}

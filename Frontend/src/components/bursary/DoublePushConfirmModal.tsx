@@ -110,7 +110,7 @@ export default function DoublePushConfirmModal({
                   </div>
                   <div>
                     <span className="text-slate-500">Total Deductions:</span>{' '}
-                    <span className="font-semibold font-mono text-emerald-700">
+                    <span className="font-semibold font-mono text-[#059669]">
                       ₦{(previousBatch.totalDeductionsAmount || 0).toLocaleString()}
                     </span>
                   </div>

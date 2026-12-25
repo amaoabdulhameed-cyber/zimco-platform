@@ -1,295 +1,376 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  ShieldCheck, 
-  Coins, 
-  Users, 
-  ShoppingBag, 
-  ArrowRight, 
-  CheckCircle2, 
-  Calendar,
-  Landmark,
-  PiggyBank,
-  BookOpen,
-  Sparkles,
-  HeartHandshake,
-  Package
-} from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { motion } from 'motion/react';
-import CommodityStoreGallery from '../components/CommodityStoreGallery';
+
+const SAVINGS_BREAKDOWN = [
+  {
+    name: 'Ordinary Savings',
+    amount: '₦1,120,000.00',
+    share: 45,
+    barClass: 'bg-[#059669]',
+  },
+  {
+    name: 'Investment Account',
+    amount: '₦625,000.00',
+    share: 25,
+    barClass: 'bg-[#0D9488]',
+  },
+  {
+    name: 'Special Savings',
+    amount: '₦540,000.00',
+    share: 22,
+    barClass: 'bg-[#059669]',
+  },
+  {
+    name: 'Muslim Community',
+    amount: '₦200,000.00',
+    share: 8,
+    barClass: 'bg-[#0D9488]',
+  },
+];
+
+const DEDUCTION_ROWS = [
+  { month: 'May 2026', amount: '₦40,500.00', status: 'Verified' },
+  { month: 'Apr 2026', amount: '₦40,500.00', status: 'Verified' },
+  { month: 'Mar 2026', amount: '₦38,000.00', status: 'Verified' },
+  { month: 'Feb 2026', amount: '₦38,000.00', status: 'Verified' },
+];
 
 export default function Home() {
-  return (
-    <main className="pt-20 bg-surface text-on-surface">
-      {/* Hero Section - Restrained, Authentic Co-operative Ledger Feel */}
-      <section className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="lg:col-span-7 space-y-6"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant/60 text-xs font-semibold text-primary">
-              <Landmark className="w-3.5 h-3.5" />
-              <span>Staff Multi-Purpose Co-operative Society</span>
-            </div>
+  const location = useLocation();
 
-            <h1 className="font-headline text-4xl sm:text-5xl md:text-6xl font-bold text-on-surface leading-[1.12] tracking-tight">
-              Thrift savings, zero-interest loans, and mutual welfare for members.
+  useEffect(() => {
+    if (location.hash === '#services') {
+      const el = document.getElementById('services');
+      if (el) {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+      }
+    }
+  }, [location.hash]);
+
+  const scrollToServices = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    const el = document.getElementById('services');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  return (
+    <main className="pt-20 bg-[#F4F6F5] text-[#0F172A]">
+      {/* Hero Section */}
+      <section className="py-16 sm:py-24 lg:py-28 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
+          {/* Left Column: Clean Fintech Headline + Single CTA + Text Link */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="lg:col-span-6 space-y-6"
+          >
+            <h1 className="font-headline text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-[#0F172A] leading-[1.08] tracking-tight">
+              Transparent Savings &amp; Cooperative Records
             </h1>
 
-            <p className="text-base sm:text-lg text-on-surface-variant font-body max-w-xl leading-relaxed">
-              ZIMCO is a member-owned cooperative founded on ethical principles, transparent payroll deductions, annual dividend payouts, and wholesale commodity support for staff and their families.
+            <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-lg">
+              Manage your interest-free savings, track cooperative loans, and view verifiable monthly passbook records in one secure platform.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Link 
-                to="/login" 
-                className="bg-primary hover:bg-primary/90 text-on-primary px-7 py-3.5 rounded-xl font-headline font-semibold text-base transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <Link
+                to="/login/member"
+                className="bg-[#059669] hover:bg-[#047857] text-white px-7 py-3.5 rounded-xl font-headline font-semibold text-sm sm:text-base transition-colors inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]/30"
               >
-                <span>Member Sign In</span>
+                <span>Access Member Portal</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link 
-                to="/login/staff" 
-                className="bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant/60 px-6 py-3.5 rounded-xl font-headline font-semibold text-base transition-colors cursor-pointer"
+
+              <button
+                type="button"
+                onClick={scrollToServices}
+                className="text-sm sm:text-base font-semibold text-[#0F172A] hover:text-[#059669] transition-colors cursor-pointer"
               >
-                Staff Portal
-              </Link>
-            </div>
-
-            {/* Reassurance pills */}
-            <div className="pt-6 grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-outline-variant/40">
-              <div>
-                <p className="text-xs text-on-surface-variant font-medium">Lending terms</p>
-                <p className="font-headline font-bold text-sm sm:text-base text-primary">100% Zero-Interest</p>
-              </div>
-              <div>
-                <p className="text-xs text-on-surface-variant font-medium">Surplus returns</p>
-                <p className="font-headline font-bold text-sm sm:text-base text-on-surface">Annual AGM Dividends</p>
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <p className="text-xs text-on-surface-variant font-medium">Payroll integration</p>
-                <p className="font-headline font-bold text-sm sm:text-base text-on-surface">Staff ID Synced</p>
-              </div>
+                Explore Services →
+              </button>
             </div>
           </motion.div>
 
-          {/* Ledger-style Quick Passbook Card */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="lg:col-span-5"
+          {/* Right Column: Deep Forest Obsidian Dashboard Preview Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08 }}
+            className="lg:col-span-6"
           >
-            <div className="bg-surface-container-lowest rounded-3xl p-6 sm:p-8 border border-outline-variant/80 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between pb-6 border-b border-outline-variant/50">
+            <div className="bg-gradient-to-br from-[#062C22] to-[#064E3B] rounded-3xl p-6 sm:p-8 border border-[#064E3B] shadow-xl shadow-[#062C22]/15 text-white">
+              <div className="flex items-start justify-between gap-4 pb-6 border-b border-white/10">
                 <div>
-                  <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block">Member Passbook Ledger</span>
-                  <p className="font-headline font-bold text-lg text-on-surface mt-0.5">ZIMCO Society Portal</p>
+                  <p className="text-xs font-medium text-emerald-200/80 uppercase tracking-wider">
+                    Total Active Balance
+                  </p>
+                  <p className="font-headline text-3xl sm:text-4xl font-bold tracking-tight tabular-nums mt-1.5">
+                    ₦2,485,000.00
+                  </p>
                 </div>
-                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-headline font-bold">
-                  ₦
-                </div>
-              </div>
-
-              <div className="py-6 space-y-4">
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <PiggyBank className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-on-surface">Ordinary Savings (OS)</p>
-                      <p className="text-[11px] text-on-surface-variant">Monthly payroll thrift build-up</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-semibold text-primary">Equity Core</span>
-                </div>
-
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-secondary/15 text-secondary flex items-center justify-center shrink-0">
-                      <Coins className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-on-surface">Special Savings (SS)</p>
-                      <p className="text-[11px] text-on-surface-variant">Target funds for family & projects</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-semibold text-on-surface-variant">Flexible</span>
-                </div>
-
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <ShoppingBag className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-on-surface">Commodity Purchases</p>
-                      <p className="text-[11px] text-on-surface-variant">Rice, oil & household staples</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-semibold text-on-surface-variant">Wholesale</span>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-outline-variant/50 flex items-center justify-between text-xs text-on-surface-variant">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-tertiary" /> Audited Annual Records
+                <span className="text-[11px] font-mono font-medium text-emerald-100/90 bg-white/10 border border-white/10 px-2.5 py-1 rounded-lg shrink-0">
+                  ZIM-2026-001
                 </span>
-                <Link to="/login" className="font-semibold text-primary hover:underline">
-                  Sign in to view →
-                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 py-6">
+                {SAVINGS_BREAKDOWN.map((account) => (
+                  <div
+                    key={account.name}
+                    className="rounded-2xl bg-white/[0.06] border border-white/10 p-4"
+                  >
+                    <p className="text-xs text-emerald-100/75 font-medium">
+                      {account.name}
+                    </p>
+                    <p className="font-headline text-lg font-semibold text-white tabular-nums mt-1.5">
+                      {account.amount}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/75">
+                <span>Updated via payroll · May 2026</span>
+                <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Zero-Interest Ledger
+                </span>
               </div>
             </div>
           </motion.div>
-
         </div>
       </section>
 
-      {/* Core Co-operative Pillars - Grounded in member reality */}
-      <section className="py-16 sm:py-20 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto border-t border-outline-variant/40">
-        <div className="max-w-2xl mb-12 sm:mb-16">
-          <p className="text-xs font-semibold text-primary mb-2">Built for staff welfare</p>
-          <h2 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface tracking-tight">
-            How ZIMCO works for every member
-          </h2>
-          <p className="text-sm sm:text-base text-on-surface-variant mt-3 leading-relaxed">
-            Every naira contributed is tracked with passbook transparency, helping colleagues build personal financial resilience without usurious interest or hidden charges.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-          {/* Card 1: Zero-Interest Loans */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col justify-between">
-            <div>
-              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-6">
-                <Coins className="w-6 h-6" />
-              </div>
-              <h3 className="font-headline text-xl font-bold text-on-surface mb-2">Zero-Interest Staff Loans</h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed mb-6">
-                Apply for soft loans up to 200% of your Ordinary Savings balance with flexible monthly payroll repayments and absolutely zero interest markup.
-              </p>
-            </div>
-            <ul className="space-y-2 pt-4 border-t border-outline-variant/40 text-xs font-medium text-on-surface-variant">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-tertiary shrink-0" /> Fast committee review & approval
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-tertiary shrink-0" /> Direct salary payroll amortization
-              </li>
-            </ul>
+      {/* Alternating Visual Feature Showcases */}
+      <section
+        id="services"
+        className="scroll-mt-24 py-16 sm:py-24 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto border-t border-[#E5E9E7] space-y-20 sm:space-y-28"
+      >
+        {/* Showcase 1: Structured Interest-Free Savings (Copy Left, Visual Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#059669]">
+              Interest-Free Savings
+            </p>
+            <h2 className="font-headline text-3xl sm:text-4xl font-bold text-[#0F172A] tracking-tight leading-tight">
+              Structured Interest-Free Savings
+            </h2>
+            <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+              Every active cooperative account is organized in one clean view, so members can monitor Ordinary Savings, Special Savings, Investment Accounts, and Muslim Community contributions transparently—with zero interest and zero hidden charges.
+            </p>
           </div>
 
-          {/* Card 2: Bulk Commodity Purchases */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col justify-between">
-            <div>
-              <div className="w-12 h-12 rounded-xl bg-secondary/15 text-secondary flex items-center justify-center mb-6">
-                <ShoppingBag className="w-6 h-6" />
-              </div>
-              <h3 className="font-headline text-xl font-bold text-on-surface mb-2">Bulk Commodity Schemes</h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed mb-6">
-                Take advantage of cooperative bargaining power to obtain rice, cooking oil, home appliances, and festive packages at wholesale rates spread over convenient monthly deductions.
-              </p>
-            </div>
-            <ul className="space-y-2 pt-4 border-t border-outline-variant/40 text-xs font-medium text-on-surface-variant">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-tertiary shrink-0" /> Festive seasonal distributions
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-tertiary shrink-0" /> Direct supplier verified pricing
-              </li>
-            </ul>
-          </div>
-
-          {/* Card 3: Annual Dividends & AGM */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col justify-between">
-            <div>
-              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-6">
-                <Users className="w-6 h-6" />
-              </div>
-              <h3 className="font-headline text-xl font-bold text-on-surface mb-2">Annual AGM Dividends</h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed mb-6">
-                Surplus generated from shared cooperative investments and commodity sales is credited directly to member savings accounts following the Annual General Meeting.
-              </p>
-            </div>
-            <ul className="space-y-2 pt-4 border-t border-outline-variant/40 text-xs font-medium text-on-surface-variant">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-tertiary shrink-0" /> Transparent audited financials
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-tertiary shrink-0" /> Pro-rata dividend distribution
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Real On-Site Commodity Store Section - Grounded in member reality */}
-      <section className="py-16 sm:py-20 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto border-t border-outline-variant/40">
-        <CommodityStoreGallery layout="featured" showHeading={true} />
-      </section>
-
-      {/* Welfare & Member Community Section */}
-      <section className="py-16 sm:py-20 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto border-t border-outline-variant/40">
-        <div className="bg-surface-container rounded-3xl p-8 sm:p-12 border border-outline-variant/60">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-            <div className="md:col-span-7 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
-                <HeartHandshake className="w-4 h-4" />
-                <span>Mutual Support & Welfare</span>
-              </div>
-              <h3 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface">
-                A community of colleagues looking out for one another.
-              </h3>
-              <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed">
-                Beyond monthly thrift, ZIMCO coordinates staff welfare interventions, bereavement and milestone support, emergency relief facilities, and educational workshops for members and their households.
-              </p>
-              <div className="pt-2 flex flex-wrap gap-3">
-                <span className="px-3 py-1 bg-surface-container-lowest rounded-lg text-xs font-medium text-on-surface border border-outline-variant/40">
-                  Welfare Emergency Fund
-                </span>
-                <span className="px-3 py-1 bg-surface-container-lowest rounded-lg text-xs font-medium text-on-surface border border-outline-variant/40">
-                  Retirement Planning
-                </span>
-                <span className="px-3 py-1 bg-surface-container-lowest rounded-lg text-xs font-medium text-on-surface border border-outline-variant/40">
-                  Muslim Community Account (MCA)
+          <div className="lg:col-span-7">
+            <div className="bg-white rounded-3xl border border-[#E5E9E7] p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center justify-between pb-5 border-b border-[#E5E9E7]">
+                <div>
+                  <p className="font-headline font-bold text-base text-[#0F172A]">
+                    Active Savings Allocation
+                  </p>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    Canonical cooperative accounts
+                  </p>
+                </div>
+                <span className="font-headline font-bold text-base text-[#0F172A] tabular-nums">
+                  ₦2,485,000.00
                 </span>
               </div>
-            </div>
 
-            <div className="md:col-span-5 bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/60 space-y-4">
-              <h4 className="font-headline font-bold text-base text-on-surface">Ready to access your account?</h4>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Log in with your Staff ID or registered email to view your real-time passbook ledger, submit a loan request, or download annual deduction statements.
-              </p>
-              <div className="space-y-2 pt-2">
-                <Link 
-                  to="/login" 
-                  className="w-full bg-primary hover:bg-primary/90 text-on-primary py-3 rounded-xl font-headline font-semibold text-xs text-center block transition-colors cursor-pointer"
-                >
-                  Member Sign In
-                </Link>
-                <Link 
-                  to="/staff-login" 
-                  className="w-full bg-surface-container-low hover:bg-surface-container text-on-surface py-3 rounded-xl font-headline font-semibold text-xs text-center block border border-outline-variant/60 transition-colors cursor-pointer"
-                >
-                  Staff & Bursary Officer Access
-                </Link>
+              <div className="pt-6 space-y-5">
+                {SAVINGS_BREAKDOWN.map((account) => (
+                  <div key={account.name} className="space-y-2">
+                    <div className="flex items-center justify-between gap-4 text-sm">
+                      <span className="font-semibold text-[#0F172A]">
+                        {account.name}
+                      </span>
+                      <div className="flex items-center gap-3 tabular-nums">
+                        <span className="text-xs text-[#64748B] font-medium">
+                          {account.share}%
+                        </span>
+                        <span className="font-semibold text-[#0F172A]">
+                          {account.amount}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[#F4F6F5] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${account.barClass}`}
+                        style={{ width: `${Math.max(account.share * 1.9, 14)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Showcase 2: Automated Monthly Deductions & Passbook (Visual Left, Copy Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+          <div className="lg:col-span-7 order-2 lg:order-1">
+            <div className="bg-white rounded-3xl border border-[#E5E9E7] shadow-sm overflow-hidden">
+              <div className="flex items-center justify-between px-6 sm:px-8 py-5 border-b border-[#E5E9E7]">
+                <div>
+                  <p className="font-headline font-bold text-base text-[#0F172A]">
+                    Monthly Deduction Slip
+                  </p>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    Synced payroll ledger · 2026
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-[#64748B] bg-[#F4F6F5] border border-[#E5E9E7] px-2.5 py-1 rounded-lg">
+                  Passbook
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F4F6F5] border-b border-[#E5E9E7] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <th className="px-6 sm:px-8 py-3">Month</th>
+                      <th className="px-4 py-3 text-right">Deduction</th>
+                      <th className="px-6 sm:px-8 py-3 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E9E7] text-sm">
+                    {DEDUCTION_ROWS.map((row) => (
+                      <tr key={row.month} className="hover:bg-[#F8FAF9] transition-colors">
+                        <td className="px-6 sm:px-8 py-4 font-semibold text-[#0F172A]">
+                          {row.month}
+                        </td>
+                        <td className="px-4 py-4 text-right font-semibold text-[#0F172A] tabular-nums">
+                          {row.amount}
+                        </td>
+                        <td className="px-6 sm:px-8 py-4 text-right">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5]">
+                            <CheckCircle2 className="w-3 h-3" />
+                            {row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 space-y-4 order-1 lg:order-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#059669]">
+              Monthly Passbook
+            </p>
+            <h2 className="font-headline text-3xl sm:text-4xl font-bold text-[#0F172A] tracking-tight leading-tight">
+              Automated Monthly Deductions &amp; Passbook
+            </h2>
+            <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+              Skip manual paper booklets. Every salary deduction is recorded month by month, audited by the bursary team, and available anytime as a clean deduction slip or downloadable yearly statement.
+            </p>
+          </div>
+        </div>
+
+        {/* Showcase 3: Transparent Cooperative Loans (Copy Left, Visual Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#059669]">
+              Loans &amp; Support
+            </p>
+            <h2 className="font-headline text-3xl sm:text-4xl font-bold text-[#0F172A] tracking-tight leading-tight">
+              Transparent Cooperative Loans
+            </h2>
+            <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+              Understand your eligibility upfront and follow every repayment in real time. ZIMCO offers strictly zero-interest staff loans backed by clear repayment schedules and dedicated member helpdesk support.
+            </p>
+          </div>
+
+          <div className="lg:col-span-7">
+            <div className="bg-white rounded-3xl border border-[#E5E9E7] p-6 sm:p-8 shadow-sm space-y-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-5 border-b border-[#E5E9E7]">
+                <div>
+                  <p className="text-xs font-medium text-[#64748B] uppercase tracking-wider">
+                    Approved Loan Amount
+                  </p>
+                  <p className="font-headline text-3xl font-bold text-[#0F172A] tabular-nums mt-1">
+                    ₦600,000.00
+                  </p>
+                </div>
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5]">
+                  5 months remaining
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-semibold text-[#0F172A]">
+                    Repayment Progress
+                  </span>
+                  <span className="font-semibold text-[#059669] tabular-nums">
+                    58% repaid
+                  </span>
+                </div>
+                <div className="w-full h-3 rounded-full bg-[#F4F6F5] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#059669]"
+                    style={{ width: '58%' }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-xs text-[#64748B] tabular-nums pt-0.5">
+                  <span>Paid: ₦350,000.00</span>
+                  <span>Remaining: ₦250,000.00</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-5 border-t border-[#E5E9E7]">
+                <div>
+                  <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                    Interest Rate
+                  </p>
+                  <p className="font-headline font-bold text-sm sm:text-base text-[#059669] mt-0.5">
+                    0% Fixed
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                    Monthly Deduction
+                  </p>
+                  <p className="font-headline font-bold text-sm sm:text-base text-[#0F172A] tabular-nums mt-0.5">
+                    ₦50,000.00
+                  </p>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                    Next Payroll
+                  </p>
+                  <p className="font-headline font-bold text-sm sm:text-base text-[#0F172A] mt-0.5">
+                    Jun 2026
+                  </p>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Trust & Transparency Note */}
-      <section className="py-12 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto border-t border-outline-variant/40 text-center">
-        <p className="text-xs text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
-          ZIMCO Staff Multi-Purpose Co-operative Society. Registered under the Co-operative Societies Law. Audited annually by certified cooperative auditors and presented to the general house at the Annual General Meeting (AGM).
-        </p>
+      {/* Clean Closing Strip */}
+      <section className="pt-4 pb-20 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto">
+        <div className="bg-[#062C22] rounded-3xl px-6 py-10 sm:px-12 sm:py-12 flex flex-col md:flex-row md:items-center justify-between gap-6 border border-[#064E3B]">
+          <h3 className="font-headline text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Ready to view your cooperative records?
+          </h3>
+          <Link
+            to="/login/member"
+            className="bg-[#059669] hover:bg-[#047857] text-white px-7 py-3.5 rounded-xl font-headline font-semibold text-sm sm:text-base transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          >
+            <span>Open Member Portal</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </section>
     </main>
   );

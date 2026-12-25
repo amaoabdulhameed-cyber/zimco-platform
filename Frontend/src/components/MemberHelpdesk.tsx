@@ -1,470 +1,495 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  LifeBuoy, 
-  MessageSquare, 
-  Send, 
-  AlertCircle, 
-  CheckCircle2, 
-  Clock, 
-  User, 
-  HelpCircle,
+import {
+  CheckCircle2,
   ChevronDown,
-  X
+  Lock,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+  X,
 } from 'lucide-react';
+import { SearchableSelect } from './shared/SearchableSelect';
+import {
+  STATUS_STYLES,
+  SUPPORT_CATEGORY_OPTIONS,
+  SUPPORT_FAQS,
+  SupportTicket,
+  SupportTicketCategory,
+  appendTicketMessage,
+  createSupportTicket,
+  formatTicketDate,
+  formatTicketDateTime,
+  getLoggedInMemberContext,
+  getMemberTickets,
+  getPublicMessages,
+  subscribeSupportTickets,
+} from '../lib/supportTickets';
 
-export interface SupportTicket {
-  id: string;
-  memberId: string;
-  memberName: string;
-  category: 'loan_adjustment' | 'withdrawal_bottleneck' | 'savings_discrepancy' | 'general';
-  subject: string;
-  description: string;
-  amountAffected?: number;
-  urgency: 'low' | 'medium' | 'high' | 'critical';
-  status: 'pending' | 'assigned' | 'investigating' | 'resolved';
-  assignee?: string;
-  createdAt: string;
-  notation?: string;
-  replies: { author: string; message: string; timestamp: string }[];
-}
+export type { SupportTicket } from '../lib/supportTickets';
 
-const DEFAULT_TICKETS: SupportTicket[] = [];
+const MIN_MESSAGE_LENGTH = 15;
+const MAX_MESSAGE_LENGTH = 1500;
 
 export default function MemberHelpdesk() {
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [showFaq, setShowFaq] = useState<number | null>(null);
-  
-  // Form State
-  const [category, setCategory] = useState<'loan_adjustment' | 'withdrawal_bottleneck' | 'savings_discrepancy' | 'general'>('loan_adjustment');
-  const [subject, setSubject] = useState('');
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [urgency, setUrgency] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
-  const [successMsg, setSuccessMsg] = useState('');
-  const [activeTicket, setActiveTicket] = useState<SupportTicket | null>(null);
-  const [userReply, setUserReply] = useState('');
-
-  useEffect(() => {
-    const saved = localStorage.getItem(`zimco_support_tickets_${localStorage.getItem('zimco_id') || 'member'}`);
-    if (saved) {
-      try {
-        setTickets(JSON.parse(saved));
-      } catch (e) {
-        setTickets(DEFAULT_TICKETS);
-      }
-    } else {
-      localStorage.setItem(`zimco_support_tickets_${localStorage.getItem('zimco_id') || 'member'}`, JSON.stringify(DEFAULT_TICKETS));
-      setTickets(DEFAULT_TICKETS);
-    }
+  const memberContext = useMemo(() => {
+    const ctx = getLoggedInMemberContext();
+    return {
+      memberId: ctx.memberId || (localStorage.getItem('zimco_id') || 'ZIM-2026-001').trim(),
+      memberName:
+        ctx.memberName || (localStorage.getItem('zimco_name') || 'Cooperative Member').trim(),
+      email: ctx.email,
+    };
   }, []);
 
-  const saveUpdatedTickets = (updated: SupportTicket[]) => {
-    setTickets(updated);
-    localStorage.setItem(`zimco_support_tickets_${localStorage.getItem('zimco_id') || 'member'}`, JSON.stringify(updated));
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+
+  // Form state
+  const [category, setCategory] = useState<SupportTicketCategory>('Savings & Balances');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [createdConfirmation, setCreatedConfirmation] = useState<SupportTicket | null>(null);
+
+  // Reply state
+  const [replyText, setReplyText] = useState('');
+  const [replyError, setReplyError] = useState('');
+
+  const refreshTickets = useCallback(() => {
+    const list = getMemberTickets(memberContext.memberId);
+    setTickets(list);
+  }, [memberContext.memberId]);
+
+  useEffect(() => {
+    refreshTickets();
+    return subscribeSupportTickets(refreshTickets);
+  }, [refreshTickets]);
+
+  const activeTicket = useMemo(
+    () => tickets.find((t) => t.id === activeTicketId) || null,
+    [tickets, activeTicketId]
+  );
+
+  const visibleMessages = useMemo(
+    () => (activeTicket ? getPublicMessages(activeTicket) : []),
+    [activeTicket]
+  );
+
+  const validateForm = (): boolean => {
+    const next: Record<string, string> = {};
+    if (subject.trim().length < 4) {
+      next.subject = 'Please enter a short subject (at least 4 characters).';
+    }
+    const len = message.trim().length;
+    if (len < MIN_MESSAGE_LENGTH) {
+      next.message = `Please write at least ${MIN_MESSAGE_LENGTH} characters (${len}/${MIN_MESSAGE_LENGTH}).`;
+    } else if (len > MAX_MESSAGE_LENGTH) {
+      next.message = `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer.`;
+    }
+    setFormErrors(next);
+    return Object.keys(next).length === 0;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject || !description) return;
+    if (!validateForm()) return;
 
-    const savedName = localStorage.getItem('zimco_name') || 'Cooperative Member';
-    const savedId = localStorage.getItem('zimco_id') || 'ZIM-2024-001';
-
-    const newTicket: SupportTicket = {
-      id: `TKT-2026-${Math.floor(100 + Math.random() * 900)}`,
-      memberId: savedId,
-      memberName: savedName,
+    const newTicket = createSupportTicket({
+      memberId: memberContext.memberId,
+      memberName: memberContext.memberName,
+      email: memberContext.email,
+      source: 'member',
       category,
-      subject,
-      description,
-      amountAffected: amount ? parseFloat(amount) : undefined,
-      urgency,
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-      replies: [
-        { author: 'System', message: 'Support ticket submitted successfully. Our team will review it shortly.', timestamp: new Date().toISOString() }
-      ]
-    };
-
-    const newArr = [newTicket, ...tickets];
-    saveUpdatedTickets(newArr);
-
-    // Reset Form
-    setSubject('');
-    setDescription('');
-    setAmount('');
-    setUrgency('medium');
-    setSuccessMsg('Support Ticket Submitted! Our team will review your request shortly.');
-    setTimeout(() => setSuccessMsg(''), 5000);
-  };
-
-  const handleSendReply = (ticketId: string) => {
-    if (!userReply.trim()) return;
-    const savedName = localStorage.getItem('zimco_name') || 'Member';
-    const updated = tickets.map(t => {
-      if (t.id === ticketId) {
-        return {
-          ...t,
-          replies: [...t.replies, {
-            author: `${savedName} (Member)`,
-            message: userReply.trim(),
-            timestamp: new Date().toISOString()
-          }]
-        };
-      }
-      return t;
+      subject: subject.trim(),
+      message: message.trim(),
     });
 
-    saveUpdatedTickets(updated);
-    setUserReply('');
-    
-    // Find active ticket and update local detailed view
-    const match = updated.find(t => t.id === ticketId);
-    if (match) setActiveTicket(match);
+    setCreatedConfirmation(newTicket);
+    setSubject('');
+    setMessage('');
+    setFormErrors({});
+    setActiveTicketId(newTicket.id);
+    refreshTickets();
   };
 
-  const getCategoryBadge = (cat: SupportTicket['category']) => {
-    switch(cat) {
-      case 'loan_adjustment':
-        return <span className="px-2.5 py-0.5 bg-amber-50 text-amber-900 text-[10px] font-bold uppercase tracking-wider rounded-md border border-amber-200/60">Loan Adjustment</span>;
-      case 'withdrawal_bottleneck':
-        return <span className="px-2.5 py-0.5 bg-rose-50 text-rose-900 text-[10px] font-bold uppercase tracking-wider rounded-md border border-rose-200/60">Withdrawal Delay</span>;
-      case 'savings_discrepancy':
-        return <span className="px-2.5 py-0.5 bg-blue-50 text-blue-900 text-[10px] font-bold uppercase tracking-wider rounded-md border border-blue-200/60">Savings Discrepancy</span>;
-      default:
-        return <span className="px-2.5 py-0.5 bg-surface-container text-on-surface-variant text-[10px] font-bold uppercase tracking-wider rounded-md border border-outline-variant/40">General Support</span>;
+  const handleSendReply = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTicket || activeTicket.status === 'Resolved') return;
+    const trimmed = replyText.trim();
+    if (!trimmed) {
+      setReplyError('Please enter a message before sending.');
+      return;
     }
+
+    appendTicketMessage(activeTicket.id, {
+      author: memberContext.memberName,
+      authorRole: 'member',
+      message: trimmed,
+      isInternal: false,
+    });
+    setReplyText('');
+    setReplyError('');
+    refreshTickets();
   };
 
-  const getUrgencyColor = (urg: SupportTicket['urgency']) => {
-    switch (urg) {
-      case 'critical': return 'text-rose-800 bg-rose-50 border-rose-200';
-      case 'high': return 'text-amber-800 bg-amber-50 border-amber-200';
-      case 'medium': return 'text-sky-800 bg-sky-50 border-sky-200';
-      default: return 'text-on-surface-variant bg-surface-container-low border-outline-variant/50';
-    }
+  const renderStatusPill = (status: SupportTicket['status']) => {
+    const style = STATUS_STYLES[status];
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${style.bg} ${style.text} ${style.border}`}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
+        {style.label}
+      </span>
+    );
   };
 
-  const getStatusBadge = (stat: SupportTicket['status']) => {
-    switch (stat) {
-      case 'resolved':
-        return <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider rounded-full border border-emerald-200"><CheckCircle2 size={11} className="text-emerald-700" /> Resolved</span>;
-      case 'investigating':
-        return <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-50 text-blue-800 text-[10px] font-extrabold uppercase tracking-wider rounded-full border border-blue-200"><Clock size={11} className="text-blue-700" /> In Progress</span>;
-      case 'assigned':
-        return <span className="inline-flex items-center gap-1 px-3 py-1 bg-purple-50 text-purple-800 text-[10px] font-extrabold uppercase tracking-wider rounded-full border border-purple-200"><User size={11} className="text-purple-700" /> Assigned</span>;
-      default:
-        return <span className="inline-flex items-center gap-1 px-3 py-1 bg-amber-50 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider rounded-full border border-amber-200"><AlertCircle size={11} className="text-amber-700" /> Pending</span>;
-    }
-  };
+  const trimmedMessageLength = message.trim().length;
+  const openCount = tickets.filter((t) => t.status !== 'Resolved').length;
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Overview Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 sm:p-6 shadow-xs">
+      {/* Header Card */}
+      <div className="bg-white border border-[#E5E9E7] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
-              <LifeBuoy size={20} />
-            </div>
-            <h1 className="font-headline text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight">
-              Helpdesk & Member Support
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
-            Submit inquiries, track loan/savings updates, and get resolution from assigned cooperative staff
+          <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
+            Member Support
+          </h1>
+          <p className="text-xs sm:text-sm text-[#475569] mt-1">
+            Review quick answers, submit a new inquiry, and track replies from ZIMCO support officers.
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/50 text-xs font-bold text-on-surface">
-            <span>{tickets.length} Total Requests</span>
-          </div>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] bg-[#F4F6F5] border border-[#E5E9E7] rounded-xl px-3.5 py-2 self-start sm:self-auto">
+          <span className="font-mono text-[#059669]">{openCount}</span>
+          <span className="text-[#475569]">Open {openCount === 1 ? 'Ticket' : 'Tickets'}</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* List Queue & Detail Column */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 border border-outline-variant/60 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
-              <h2 className="font-headline font-bold text-base text-on-surface flex items-center gap-2">
-                <span>Support Tickets Queue</span>
-              </h2>
-              <span className="text-xs text-on-surface-variant font-mono">
-                {tickets.filter(t => t.status !== 'resolved').length} Active
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {tickets.length === 0 ? (
-                <div className="text-center py-10 border border-dashed border-outline-variant/50 rounded-xl p-6 bg-surface-container-low/40">
-                  <p className="text-xs text-on-surface-variant font-medium">No open tickets found. Submit a new support ticket using the intake form.</p>
-                </div>
-              ) : (
-                tickets.map(ticket => (
-                  <div 
-                    key={ticket.id} 
-                    onClick={() => setActiveTicket(ticket)}
-                    className={`p-4 sm:p-5 rounded-xl border transition-all cursor-pointer space-y-3 ${
-                      activeTicket?.id === ticket.id 
-                        ? 'border-primary bg-primary/5 shadow-xs' 
-                        : 'border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low/60'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-primary">{ticket.id}</span>
-                        {getCategoryBadge(ticket.category)}
-                        <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-md border ${getUrgencyColor(ticket.urgency)}`}>
-                          {ticket.urgency}
-                        </span>
-                      </div>
-                      {getStatusBadge(ticket.status)}
-                    </div>
-
-                    <div>
-                      <h4 className="font-bold text-on-surface text-sm sm:text-base leading-snug">{ticket.subject}</h4>
-                      <p className="text-xs text-on-surface-variant mt-1 line-clamp-2 leading-relaxed">{ticket.description}</p>
-                    </div>
-                    
-                    {ticket.amountAffected && (
-                      <div className="flex items-center justify-between text-xs font-mono p-2.5 bg-surface-container-low rounded-lg border border-outline-variant/40">
-                        <span className="text-on-surface-variant font-medium">Amount in Question</span>
-                        <span className="text-rose-700 font-bold">₦{Number(ticket.amountAffected).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                      </div>
-                    )}
-
-                    <div className="pt-2.5 border-t border-outline-variant/30 flex flex-wrap items-center justify-between gap-2 text-[11px] text-on-surface-variant font-medium">
-                      <span>Submitted: {new Date(ticket.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                      {ticket.assignee ? (
-                        <span className="text-primary font-bold flex items-center gap-1">
-                          <User size={12} /> Staff: {ticket.assignee}
-                        </span>
-                      ) : (
-                        <span className="text-on-surface-variant/70 italic">Awaiting staff assignment...</span>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Detailed Ticket Chat View Panel */}
-          {activeTicket && (
-            <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 border border-outline-variant/60 shadow-xs space-y-4"
-            >
-              <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
-                <div>
-                  <span className="text-[11px] font-mono text-primary font-bold uppercase tracking-wider">{activeTicket.id} • TICKET THREAD</span>
-                  <h3 className="font-headline font-bold text-on-surface text-base sm:text-lg mt-0.5">{activeTicket.subject}</h3>
-                </div>
-                <button 
+      {/* Compact FAQ Accordion Above Form */}
+      <section className="bg-white border border-[#E5E9E7] rounded-2xl p-5 sm:p-6">
+        <h2 className="font-headline text-sm sm:text-base font-bold text-[#0F172A] mb-3">
+          Frequently Asked Questions
+        </h2>
+        <div className="divide-y divide-[#E5E9E7]">
+          {SUPPORT_FAQS.map((faq, idx) => {
+            const isOpen = openFaqIndex === idx;
+            return (
+              <div key={faq.q} className="py-2.5 first:pt-0 last:pb-0">
+                <button
                   type="button"
-                  onClick={() => setActiveTicket(null)}
-                  className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition cursor-pointer"
-                  title="Close Thread"
+                  onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                  className="w-full flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-semibold text-[#0F172A] hover:text-[#059669] transition-colors cursor-pointer"
+                  aria-expanded={isOpen}
                 >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Original Intake Description Card */}
-              <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 space-y-1.5">
-                <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md uppercase tracking-wider">Original Request</span>
-                <p className="text-xs text-on-surface leading-relaxed font-medium pt-1">{activeTicket.description}</p>
-              </div>
-
-              {/* Staff Notation Notice */}
-              {activeTicket.notation && (
-                <div className="p-3.5 bg-emerald-50/80 border border-emerald-200/60 rounded-xl text-xs text-emerald-950 flex items-start gap-2.5">
-                  <span className="px-2 py-0.5 bg-emerald-700 text-white rounded text-[9px] font-bold uppercase tracking-wider shrink-0 mt-0.5">Staff Update</span>
-                  <div>
-                    <span className="font-bold text-emerald-900 block">Note from Support Staff:</span>
-                    <span className="text-emerald-800 font-medium pt-0.5 block">{activeTicket.notation}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Chronological Chat Stream */}
-              <div className="space-y-3">
-                <span className="text-[11px] font-mono font-bold text-on-surface-variant uppercase tracking-wider block">Conversation History</span>
-                <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
-                  {activeTicket.replies?.map((rep, idx) => (
-                    <div 
-                      key={idx} 
-                      className={`p-3.5 rounded-xl border text-xs leading-relaxed space-y-1 ${
-                        rep.author.includes('Member') || rep.author.includes('John') || rep.author.includes('Amao')
-                          ? 'bg-surface-container-low border-outline-variant/40'
-                          : 'bg-primary/5 border-primary/20 text-on-surface'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span className="text-on-surface">{rep.author}</span>
-                        <span className="text-on-surface-variant font-mono text-[10px] font-normal">{new Date(rep.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                      </div>
-                      <p className="font-medium text-on-surface pt-0.5">{rep.message}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Reply Input Form */}
-              {activeTicket.status !== 'resolved' && (
-                <div className="flex gap-2 border-t border-outline-variant/30 pt-4">
-                  <input 
-                    type="text" 
-                    value={userReply}
-                    onChange={(e) => setUserReply(e.target.value)}
-                    placeholder="Type a follow-up message..."
-                    className="flex-1 bg-surface-container-low border border-outline-variant/50 text-on-surface text-xs rounded-xl px-4 py-2.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none placeholder:text-on-surface-variant/60"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSendReply(activeTicket.id);
-                    }}
+                  <span>{faq.q}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 text-[#64748B] transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[#059669]' : ''
+                    }`}
                   />
-                  <button
-                    type="button"
-                    onClick={() => handleSendReply(activeTicket.id)}
-                    className="bg-primary hover:bg-primary/90 text-on-primary rounded-xl px-4 py-2.5 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <Send size={14} />
-                    <span>Reply</span>
-                  </button>
-                </div>
-              )}
-            </motion.div>
-          )}
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="overflow-hidden"
+                    >
+                      <p className="pt-1.5 text-xs text-[#475569] leading-relaxed">{faq.a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
         </div>
+      </section>
 
-        {/* Escalation Intake Form Column */}
-        <div className="space-y-6">
-          <div className="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 border border-outline-variant/60 shadow-xs space-y-4">
-            <h2 className="font-headline font-bold text-base text-on-surface flex items-center gap-2 border-b border-outline-variant/40 pb-3">
-              <MessageSquare size={18} className="text-primary" />
-              <span>Submit Support Request</span>
-            </h2>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Member Ticket List & Conversation Timeline */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Tickets List */}
+          <section className="bg-white border border-[#E5E9E7] rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E5E9E7] pb-3">
+              <h2 className="font-headline text-base font-bold text-[#0F172A]">My Tickets</h2>
+              <span className="text-xs font-mono text-[#64748B]">{tickets.length} total</span>
+            </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Category</label>
-                <select 
-                  value={category}
-                  onChange={(e: any) => setCategory(e.target.value)}
-                  className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface text-xs rounded-xl px-3 py-2.5 font-semibold focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
-                >
-                  <option value="loan_adjustment">Loan Balance Question</option>
-                  <option value="withdrawal_bottleneck">Withdrawal Delay</option>
-                  <option value="savings_discrepancy">Savings Balance Question</option>
-                  <option value="general">General Question / Help</option>
-                </select>
+            {tickets.length === 0 ? (
+              <div className="text-center py-10 px-4 border border-dashed border-[#E5E9E7] rounded-xl bg-[#F4F6F5]/60 space-y-1">
+                <MessageSquare className="w-6 h-6 text-[#94A3B8] mx-auto" />
+                <p className="text-sm font-semibold text-[#0F172A]">No support tickets yet</p>
+                <p className="text-xs text-[#64748B]">
+                  Use the form to contact a ZIMCO support officer about your account.
+                </p>
               </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Subject</label>
-                <input 
-                  type="text" 
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Brief summary of your request..."
-                  className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface text-xs rounded-xl px-3 py-2.5 font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none placeholder:text-on-surface-variant/60"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Description</label>
-                <textarea 
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe your issue or question in detail, including dates or transaction references..."
-                  className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface text-xs rounded-xl px-3 py-2.5 font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none placeholder:text-on-surface-variant/60 h-28 resize-none"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Amount in Question (₦) - Optional</label>
-                <input 
-                  type="number" 
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="e.g. 35000"
-                  className="w-full bg-surface-container-low border border-outline-variant/50 text-on-surface text-xs rounded-xl px-3 py-2.5 font-mono focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none placeholder:text-on-surface-variant/60"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Priority Level</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                  {(['low', 'medium', 'high', 'critical'] as const).map(p => (
+            ) : (
+              <div className="space-y-2.5">
+                {tickets.map((ticket) => {
+                  const isSelected = activeTicketId === ticket.id;
+                  return (
                     <button
-                      key={p}
+                      key={ticket.id}
                       type="button"
-                      onClick={() => setUrgency(p)}
-                      className={`py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition cursor-pointer ${
-                        urgency === p
-                          ? 'bg-primary text-on-primary border-primary shadow-xs'
-                          : 'bg-surface-container-low text-on-surface border-outline-variant/50 hover:bg-surface-container'
+                      onClick={() => {
+                        setActiveTicketId(ticket.id);
+                        setReplyError('');
+                      }}
+                      className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
+                        isSelected
+                          ? 'border-[#059669] bg-[#ECFDF5]/60'
+                          : 'border-[#E5E9E7] bg-white hover:bg-[#F4F6F5]/60'
                       }`}
                     >
-                      {p}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-xs font-bold text-[#059669]">
+                            {ticket.id}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#64748B] truncate">
+                            {ticket.category}
+                          </span>
+                        </div>
+                        {renderStatusPill(ticket.status)}
+                      </div>
+
+                      <h3 className="text-sm font-bold text-[#0F172A] leading-snug">
+                        {ticket.subject}
+                      </h3>
+
+                      <div className="flex items-center justify-between text-[11px] text-[#64748B]">
+                        <span>Opened {formatTicketDate(ticket.createdAt)}</span>
+                        <span>
+                          {getPublicMessages(ticket).length}{' '}
+                          {getPublicMessages(ticket).length === 1 ? 'message' : 'messages'}
+                        </span>
+                      </div>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
+            )}
+          </section>
 
-              <button 
-                type="submit"
-                className="w-full py-3 bg-primary hover:bg-primary/90 text-on-primary rounded-xl text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs mt-2"
+          {/* Conversation Timeline (Public messages only) */}
+          <AnimatePresence mode="wait">
+            {activeTicket && (
+              <motion.section
+                key={activeTicket.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 4 }}
+                className="bg-white border border-[#E5E9E7] rounded-2xl p-5 sm:p-6 space-y-4"
               >
-                <Send size={14} />
-                <span>Submit Ticket</span>
-              </button>
-
-              {successMsg && (
-                <div className="p-3 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-semibold flex items-start gap-2">
-                  <CheckCircle2 size={14} className="text-emerald-700 shrink-0 mt-0.5" />
-                  <span>{successMsg}</span>
-                </div>
-              )}
-            </form>
-          </div>
-
-          {/* FAQ Helper Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3">
-            <h3 className="font-headline font-bold text-on-surface text-sm flex items-center gap-2 border-b border-outline-variant/40 pb-2.5">
-              <HelpCircle size={16} className="text-primary" />
-              <span>Frequently Asked Questions</span>
-            </h3>
-            
-            <div className="space-y-2.5">
-              {[
-                { q: "How long do balance corrections take?", a: "Once reviewed by our finance team, account balance corrections are updated within 24 business hours." },
-                { q: "Why is my withdrawal taking time?", a: "Inter-bank network transfers may take a short time to reflect in your commercial bank account after approval." },
-                { q: "Is my support information secure?", a: "Yes. All messages, account details, and attachments are kept strictly confidential." }
-              ].map((faq, i) => (
-                <div key={i} className="border-b border-outline-variant/30 pb-2.5 last:border-0 last:pb-0">
+                <div className="flex items-start justify-between gap-3 border-b border-[#E5E9E7] pb-3.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#059669]">
+                        {activeTicket.id}
+                      </span>
+                      {renderStatusPill(activeTicket.status)}
+                    </div>
+                    <h3 className="font-headline text-base font-bold text-[#0F172A]">
+                      {activeTicket.subject}
+                    </h3>
+                    <p className="text-xs text-[#64748B]">{activeTicket.category}</p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setShowFaq(showFaq === i ? null : i)}
-                    className="w-full flex items-center justify-between text-left text-xs font-bold text-on-surface hover:text-primary transition cursor-pointer"
+                    onClick={() => setActiveTicketId(null)}
+                    className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F4F6F5] transition-colors cursor-pointer"
+                    aria-label="Close conversation"
                   >
-                    <span>{faq.q}</span>
-                    <ChevronDown size={14} className={`transform transition-transform text-on-surface-variant ${showFaq === i ? 'rotate-180' : ''}`} />
+                    <X className="w-4 h-4" />
                   </button>
-                  {showFaq === i && (
-                    <p className="text-xs text-on-surface-variant mt-1.5 font-normal leading-relaxed">{faq.a}</p>
-                  )}
                 </div>
-              ))}
-            </div>
-          </div>
+
+                <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                  {visibleMessages.map((msg) => {
+                    const isStaff = msg.authorRole === 'staff';
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`p-3.5 rounded-xl border text-xs sm:text-sm space-y-1 ${
+                          isStaff
+                            ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#064E3B]'
+                            : 'bg-[#F4F6F5] border-[#E5E9E7] text-[#0F172A]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-bold">
+                            {isStaff ? msg.author : 'You'}
+                          </span>
+                          <span className="font-mono text-[#64748B]">
+                            {formatTicketDateTime(msg.timestamp)}
+                          </span>
+                        </div>
+                        <p className="leading-relaxed whitespace-pre-wrap">{msg.message}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {activeTicket.status === 'Resolved' ? (
+                  <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-[#DCFCE7] border border-[#BBF7D0] text-xs font-medium text-[#15803D]">
+                    <Lock className="w-4 h-4 shrink-0" />
+                    <span>
+                      This ticket is resolved. Replies are closed — submit a new ticket if you need further help.
+                    </span>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSendReply} className="space-y-2 border-t border-[#E5E9E7] pt-4">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={replyText}
+                        onChange={(e) => {
+                          setReplyText(e.target.value);
+                          if (replyError) setReplyError('');
+                        }}
+                        placeholder="Write a reply to the support team..."
+                        className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-[#E5E9E7] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669]"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>Send</span>
+                      </button>
+                    </div>
+                    {replyError && (
+                      <p className="text-xs text-[#B91C1C] font-medium">{replyError}</p>
+                    )}
+                  </form>
+                )}
+              </motion.section>
+            )}
+          </AnimatePresence>
         </div>
+
+        {/* Right: New Ticket Form */}
+        <section className="lg:col-span-5 bg-white border border-[#E5E9E7] rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="border-b border-[#E5E9E7] pb-3">
+            <h2 className="font-headline text-base font-bold text-[#0F172A]">New Support Ticket</h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Submitting as{' '}
+              <span className="font-semibold text-[#0F172A]">{memberContext.memberName}</span>{' '}
+              <span className="font-mono text-[#059669]">({memberContext.memberId})</span>
+            </p>
+          </div>
+
+          {createdConfirmation && (
+            <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#047857]">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>Ticket Submitted</span>
+                </div>
+                {renderStatusPill(createdConfirmation.status)}
+              </div>
+              <p className="text-xs text-[#064E3B]">
+                Reference:{' '}
+                <span className="font-mono font-bold">{createdConfirmation.id}</span>
+              </p>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <SearchableSelect
+              label="Category"
+              options={SUPPORT_CATEGORY_OPTIONS}
+              value={category}
+              onChange={(val) => setCategory((val as SupportTicketCategory) || 'Other')}
+              placeholder="Select a category..."
+              required
+            />
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="member-ticket-subject"
+                className="block text-xs font-semibold text-[#0F172A]"
+              >
+                Subject <span className="text-[#B91C1C]">*</span>
+              </label>
+              <input
+                id="member-ticket-subject"
+                type="text"
+                value={subject}
+                onChange={(e) => {
+                  setSubject(e.target.value);
+                  if (formErrors.subject) setFormErrors((prev) => ({ ...prev, subject: '' }));
+                }}
+                maxLength={120}
+                placeholder="Brief summary of your request"
+                className={`w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-white border text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669] ${
+                  formErrors.subject ? 'border-[#DC2626]' : 'border-[#E5E9E7]'
+                }`}
+              />
+              {formErrors.subject && (
+                <p className="text-xs text-[#B91C1C] font-medium">{formErrors.subject}</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="member-ticket-message"
+                  className="block text-xs font-semibold text-[#0F172A]"
+                >
+                  Message <span className="text-[#B91C1C]">*</span>
+                </label>
+                <span
+                  className={`text-[11px] font-mono tabular-nums ${
+                    trimmedMessageLength > 0 && trimmedMessageLength < MIN_MESSAGE_LENGTH
+                      ? 'text-[#B45309]'
+                      : 'text-[#64748B]'
+                  }`}
+                >
+                  {message.length}/{MAX_MESSAGE_LENGTH}
+                </span>
+              </div>
+              <textarea
+                id="member-ticket-message"
+                rows={4}
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  if (formErrors.message) setFormErrors((prev) => ({ ...prev, message: '' }));
+                }}
+                maxLength={MAX_MESSAGE_LENGTH}
+                placeholder="Describe your question, month, or account details..."
+                className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#059669]/20 focus:border-[#059669] resize-y ${
+                  formErrors.message ? 'border-[#DC2626]' : 'border-[#E5E9E7]'
+                }`}
+              />
+              {formErrors.message ? (
+                <p className="text-xs text-[#B91C1C] font-medium">{formErrors.message}</p>
+              ) : (
+                <p className="text-[11px] text-[#64748B]">
+                  Minimum {MIN_MESSAGE_LENGTH} characters.
+                </p>
+              )}
+            </div>
+
+            <p className="flex items-center gap-2 text-xs text-[#475569]">
+              <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0" />
+              <span>Your message goes directly to a ZIMCO support officer.</span>
+            </p>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>Submit Ticket</span>
+            </button>
+          </form>
+        </section>
       </div>
     </div>
   );

@@ -15,7 +15,6 @@ import {
   Minimize2,
   Lock,
   ArrowUpDown,
-  ShoppingBag,
   CreditCard,
   PieChart as PieChartIcon,
   BarChart3,
@@ -50,6 +49,8 @@ import {
   formatLegacyDisplayName
 } from '../lib/deductionNormalizer';
 import { frontendStore } from '../lib/frontendStore';
+import { SearchableSelect } from './shared/SearchableSelect';
+import { buildDepartmentOptions } from '../lib/selectOptions';
 
 interface AdminMemberDirectoryProps {
   importedRecords: any[];
@@ -60,7 +61,7 @@ interface AdminMemberDirectoryProps {
 
 const ACCOUNT_THEMES = {
   ordinary: {
-    color: '#0284c7',
+    color: '#10B981',
     bg: 'bg-sky-50',
     text: 'text-sky-800',
     border: 'border-sky-200',
@@ -71,9 +72,9 @@ const ACCOUNT_THEMES = {
   },
   special: {
     color: '#059669',
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-800',
-    border: 'border-emerald-200',
+    bg: 'bg-[#ECFDF5]',
+    text: 'text-[#059669]',
+    border: 'border-[#D1FAE5]',
     name: 'Special Savings (SS)',
     shortName: 'Special Savings',
     purpose: 'Voluntary liquidity reserve for targeted personal projects with flexible withdrawal privileges upon 48h notice.',
@@ -89,21 +90,11 @@ const ACCOUNT_THEMES = {
     purpose: 'Institutional equity shares invested in long-term cooperative ventures, commercial assets, and property.',
     rules: 'Equity shares capital • Annual AGM profit dividend distributions • Capital growth'
   },
-  commodity: {
-    color: '#d97706',
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    border: 'border-amber-200',
-    name: 'Commodity Purchase (CP)',
-    shortName: 'Commodity Account',
-    purpose: 'Structured installment deduction account for bulk procurement of foodstuffs, rice, and durable household assets.',
-    rules: 'Asset-backed consumer facility • Direct vendor disbursement • Structured amortization'
-  },
   muslim: {
     color: '#0d9488',
-    bg: 'bg-teal-50',
-    text: 'text-teal-800',
-    border: 'border-teal-200',
+    bg: 'bg-[#ECFDF5]',
+    text: 'text-[#059669]',
+    border: 'border-[#D1FAE5]',
     name: 'Muslim Community (MCA)',
     shortName: 'Muslim Community',
     purpose: 'Interest-free ethical cooperator fund operating under Islamic cooperative finance principles for mutual welfare.',
@@ -249,7 +240,6 @@ export default function AdminMemberDirectory({
         const os = Number(u.ordinarySavings) || 0;
         const ss = Number(u.specialSavings) || 0;
         const inv = Number(u.investmentAmount ?? u.investment ?? 0);
-        const cp = Number(u.commoditySavings ?? u.commodityPurchase ?? 0);
         const mc = Number(u.muslimCommunitySavings ?? u.muslimSavings ?? u.muslimCommunity ?? 0);
         const lr = Number(u.outstandingLoans ?? u.loanReimbursement ?? 0);
 
@@ -267,10 +257,9 @@ export default function AdminMemberDirectory({
           ordinarySavings: os,
           specialSavings: ss,
           investment: inv,
-          commodityPurchase: cp,
           loanReimbursement: lr,
           muslimCommunity: mc,
-          total: os + ss + inv + cp + mc,
+          total: os + ss + inv + mc,
           status: u.kycStatus || 'Active',
           email: u.email || `member_${canonicalId.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}@zimco.org`,
           phone: u.phone || '',
@@ -320,7 +309,6 @@ export default function AdminMemberDirectory({
         const os = Number(r.ordinarySavings) || existing.ordinarySavings;
         const ss = Number(r.specialSavings) || existing.specialSavings;
         const inv = Number(r.investment) || existing.investment;
-        const cp = Number(r.commodityPurchase) || existing.commodityPurchase;
         const mc = Number(r.muslimCommunity) || existing.muslimCommunity;
         const lr = Number(r.loanReimbursement) || existing.loanReimbursement;
 
@@ -329,17 +317,15 @@ export default function AdminMemberDirectory({
           ordinarySavings: os,
           specialSavings: ss,
           investment: inv,
-          commodityPurchase: cp,
           muslimCommunity: mc,
           loanReimbursement: lr,
-          total: os + ss + inv + cp + mc,
+          total: os + ss + inv + mc,
           lastDeductionAmount: Number(r.total) || existing.lastDeductionAmount,
           lastDeductionDate: r.date || existing.lastDeductionDate,
           lastDeductionBreakdown: {
             ordinarySavings: r.ordinarySavings || 0,
             specialSavings: r.specialSavings || 0,
             investment: r.investment || 0,
-            commodityPurchase: r.commodityPurchase || 0,
             muslimCommunity: r.muslimCommunity || 0,
             loanReimbursement: r.loanReimbursement || 0,
             total: r.total || 0,
@@ -367,7 +353,6 @@ export default function AdminMemberDirectory({
   const totalOrdinarySavings = useMemo(() => aggregatedMembers.reduce((acc, m) => acc + m.ordinarySavings, 0), [aggregatedMembers]);
   const totalSpecialSavings = useMemo(() => aggregatedMembers.reduce((acc, m) => acc + m.specialSavings, 0), [aggregatedMembers]);
   const totalInvestment = useMemo(() => aggregatedMembers.reduce((acc, m) => acc + m.investment, 0), [aggregatedMembers]);
-  const totalCommodity = useMemo(() => aggregatedMembers.reduce((acc, m) => acc + m.commodityPurchase, 0), [aggregatedMembers]);
   const totalMuslimCommunity = useMemo(() => aggregatedMembers.reduce((acc, m) => acc + m.muslimCommunity, 0), [aggregatedMembers]);
   const totalSocietyAssets = useMemo(() => aggregatedMembers.reduce((acc, m) => acc + m.total, 0), [aggregatedMembers]);
 
@@ -375,7 +360,6 @@ export default function AdminMemberDirectory({
   const activeOrdinaryCount = useMemo(() => aggregatedMembers.filter(m => m.ordinarySavings > 0).length, [aggregatedMembers]);
   const activeSpecialCount = useMemo(() => aggregatedMembers.filter(m => m.specialSavings > 0).length, [aggregatedMembers]);
   const activeInvestmentCount = useMemo(() => aggregatedMembers.filter(m => m.investment > 0).length, [aggregatedMembers]);
-  const activeCommodityCount = useMemo(() => aggregatedMembers.filter(m => m.commodityPurchase > 0).length, [aggregatedMembers]);
   const activeMuslimCount = useMemo(() => aggregatedMembers.filter(m => m.muslimCommunity > 0).length, [aggregatedMembers]);
 
   // Chart data representation for cooperative account distribution
@@ -384,10 +368,9 @@ export default function AdminMemberDirectory({
       { name: 'Ordinary Savings', short: 'Ordinary (OS)', value: totalOrdinarySavings, color: ACCOUNT_THEMES.ordinary.color },
       { name: 'Special Savings', short: 'Special (SS)', value: totalSpecialSavings, color: ACCOUNT_THEMES.special.color },
       { name: 'Investment Capital', short: 'Investment (IC)', value: totalInvestment, color: ACCOUNT_THEMES.investment.color },
-      { name: 'Commodity Purchase', short: 'Commodity (CP)', value: totalCommodity, color: ACCOUNT_THEMES.commodity.color },
       { name: 'Muslim Community', short: 'Muslim (MCA)', value: totalMuslimCommunity, color: ACCOUNT_THEMES.muslim.color }
     ].filter(item => item.value > 0);
-  }, [totalOrdinarySavings, totalSpecialSavings, totalInvestment, totalCommodity, totalMuslimCommunity]);
+  }, [totalOrdinarySavings, totalSpecialSavings, totalInvestment, totalMuslimCommunity]);
 
   // Filter and sort members
   const filteredMembers = useMemo(() => {
@@ -406,7 +389,6 @@ export default function AdminMemberDirectory({
         if (accountFilter === 'ordinary') matchesAccount = member.ordinarySavings > 0;
         if (accountFilter === 'special') matchesAccount = member.specialSavings > 0;
         if (accountFilter === 'investment') matchesAccount = member.investment > 0;
-        if (accountFilter === 'commodity') matchesAccount = member.commodityPurchase > 0;
         if (accountFilter === 'muslim') matchesAccount = member.muslimCommunity > 0;
 
         return matchesQuery && matchesDepartment && matchesAccount;
@@ -442,8 +424,8 @@ export default function AdminMemberDirectory({
       {/* Top Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-2">
-            <Users size={14} className="text-emerald-600" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ECFDF5] text-[#059669] text-xs font-bold uppercase tracking-wider mb-2">
+            <Users size={14} className="text-[#059669]" />
             <span>Cooperative Membership Registry</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-headline">
@@ -488,7 +470,7 @@ export default function AdminMemberDirectory({
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60">
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#059669] bg-[#ECFDF5] px-2.5 py-0.5 rounded-full border border-[#D1FAE5]">
               Institutional Asset Overview
             </span>
             <h3 className="text-lg font-black text-slate-900 mt-1 font-headline">
@@ -501,7 +483,7 @@ export default function AdminMemberDirectory({
 
           <div className="text-left sm:text-right">
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Total Society Assets</span>
-            <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-800">
+            <p className="text-2xl sm:text-3xl font-black font-mono text-[#059669]">
               ₦{totalSocietyAssets.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </p>
           </div>
@@ -540,7 +522,7 @@ export default function AdminMemberDirectory({
                   <span className="text-sm font-black font-mono text-slate-900">
                     ₦{(totalSocietyAssets / 1000000).toFixed(2)}M
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-700 mt-0.5">
+                  <span className="text-[10px] font-bold text-[#059669] mt-0.5">
                     {aggregatedMembers.length} Members
                   </span>
                 </div>
@@ -601,10 +583,10 @@ export default function AdminMemberDirectory({
             </div>
 
             {/* 2. Special Savings */}
-            <div className="p-3.5 rounded-2xl bg-white border border-emerald-100 shadow-xs hover:border-emerald-300 transition">
+            <div className="p-3.5 rounded-2xl bg-white border border-[#D1FAE5] shadow-xs hover:border-[#A7F3D0] transition">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-lg bg-[#ECFDF5] text-[#059669] flex items-center justify-center shrink-0">
                     <PiggyBank size={13} />
                   </div>
                   <span className="text-xs font-black text-slate-900">{ACCOUNT_THEMES.special.name}</span>
@@ -613,7 +595,7 @@ export default function AdminMemberDirectory({
                   <span className="text-xs font-mono font-black text-slate-900">
                     ₦{totalSpecialSavings.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-700 ml-1.5">
+                  <span className="text-[10px] font-bold text-[#059669] ml-1.5">
                     ({totalSocietyAssets > 0 ? ((totalSpecialSavings / totalSocietyAssets) * 100).toFixed(1) : 0}%)
                   </span>
                 </div>
@@ -621,7 +603,7 @@ export default function AdminMemberDirectory({
               {/* Progress bar */}
               <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
                 <div 
-                  className="bg-emerald-600 h-1.5 rounded-full transition-all duration-500" 
+                  className="bg-[#059669] h-1.5 rounded-full transition-all duration-500" 
                   style={{ width: `${totalSocietyAssets > 0 ? (totalSpecialSavings / totalSocietyAssets) * 100 : 0}%` }}
                 />
               </div>
@@ -664,31 +646,12 @@ export default function AdminMemberDirectory({
           </div>
         </div>
 
-        {/* Bottom 2 Accounts Strip (Commodity Purchase & Muslim Community Account) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-          {/* Commodity Purchase */}
-          <div className="p-4 rounded-2xl bg-amber-50/40 border border-amber-200/70">
+        {/* Bottom Account Strip (Muslim Community Account) */}
+        <div className="pt-2">
+          <div className="p-4 rounded-2xl bg-[#ECFDF5] border border-[#D1FAE5]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-                  <ShoppingBag size={14} />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-900">{ACCOUNT_THEMES.commodity.name}</span>
-                  <p className="text-[11px] text-slate-500">{activeCommodityCount} active members</p>
-                </div>
-              </div>
-              <span className="text-sm font-mono font-black text-amber-900">
-                ₦{totalCommodity.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-              </span>
-            </div>
-          </div>
-
-          {/* Muslim Community Account */}
-          <div className="p-4 rounded-2xl bg-teal-50/40 border border-teal-200/70">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#059669] flex items-center justify-center shrink-0">
                   <ShieldCheck size={14} />
                 </div>
                 <div>
@@ -696,7 +659,7 @@ export default function AdminMemberDirectory({
                   <p className="text-[11px] text-slate-500">{activeMuslimCount} members</p>
                 </div>
               </div>
-              <span className="text-sm font-mono font-black text-teal-900">
+              <span className="text-sm font-mono font-black text-[#0F172A]">
                 ₦{totalMuslimCommunity.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </span>
             </div>
@@ -721,55 +684,54 @@ export default function AdminMemberDirectory({
                 placeholder="Search cooperator surname, first name, or Member ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#059669]/20"
               />
             </div>
 
-            {/* Department dropdown filter (shows registered units if any) */}
+            {/* Department searchable filter */}
             {uniqueDepartments.length > 0 && (
-              <div className="relative">
-                <select
+              <div className="min-w-[200px] sm:w-56">
+                <SearchableSelect
+                  options={[
+                    { value: 'all', label: `All Units (${uniqueDepartments.length})` },
+                    ...buildDepartmentOptions(uniqueDepartments),
+                  ]}
                   value={departmentFilter}
-                  onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="appearance-none pl-3.5 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-700 cursor-pointer"
-                >
-                  <option value="all">All Units ({uniqueDepartments.length})</option>
-                  {uniqueDepartments.map(dep => (
-                    <option key={dep} value={dep}>{dep}</option>
-                  ))}
-                </select>
-                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  onChange={(val) => setDepartmentFilter(val || 'all')}
+                  placeholder="All Units..."
+                  emptyMessage="No matching unit"
+                />
               </div>
             )}
 
-            {/* Account filter */}
-            <div className="relative">
-              <select
+            {/* Account searchable filter */}
+            <div className="min-w-[210px] sm:w-56">
+              <SearchableSelect
+                options={[
+                  { value: 'all', label: 'All Managed Accounts' },
+                  { value: 'ordinary', label: 'Has Ordinary Savings' },
+                  { value: 'special', label: 'Has Special Savings' },
+                  { value: 'investment', label: 'Has Investment Capital' },
+                  { value: 'muslim', label: 'Has Muslim Community Account' },
+                ]}
                 value={accountFilter}
-                onChange={(e) => setAccountFilter(e.target.value)}
-                className="appearance-none pl-3.5 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-700 cursor-pointer"
-              >
-                <option value="all">All Managed Accounts</option>
-                <option value="ordinary">Has Ordinary Savings</option>
-                <option value="special">Has Special Savings</option>
-                <option value="investment">Has Investment Capital</option>
-                <option value="commodity">Has Commodity Account</option>
-                <option value="muslim">Has Muslim Community Account</option>
-              </select>
-              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                onChange={(val) => setAccountFilter(val || 'all')}
+                placeholder="All Managed Accounts..."
+                emptyMessage="No matching account"
+              />
             </div>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             <span className="text-xs font-bold text-slate-500">
-              Showing <span className="text-emerald-700 font-extrabold">{filteredMembers.length}</span> of {aggregatedMembers.length} Cooperators
+              Showing <span className="text-[#059669] font-extrabold">{filteredMembers.length}</span> of {aggregatedMembers.length} Cooperators
             </span>
 
             {/* Expand / Minimize Table Size */}
             <button
               type="button"
               onClick={() => setIsTableExpanded(!isTableExpanded)}
-              className="p-2 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 rounded-xl text-xs font-bold transition cursor-pointer border border-slate-200/60"
+              className="p-2 bg-slate-100 hover:bg-[#ECFDF5] hover:text-[#059669] text-slate-600 rounded-xl text-xs font-bold transition cursor-pointer border border-slate-200/60"
               title={isTableExpanded ? "Restore standard view" : "Expand to fullscreen"}
             >
               {isTableExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
@@ -779,16 +741,16 @@ export default function AdminMemberDirectory({
 
         {/* Legacy Name Alignment Migration Notice & Action Banner */}
         {nameMigrationStats.unmigratedCount > 0 && (
-          <div className="mx-4 sm:mx-6 my-4 p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mx-4 sm:mx-6 my-4 p-4 bg-[#ECFDF5] border border-[#D1FAE5] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-[#059669] text-white flex items-center justify-center font-bold shrink-0 mt-0.5">
                 <Sparkles size={18} />
               </div>
               <div>
-                <h4 className="text-xs font-black uppercase text-emerald-950 tracking-wider">
+                <h4 className="text-xs font-black uppercase text-[#0F172A] tracking-wider">
                   Legacy Record Alignment • Separate Surname & First Name
                 </h4>
-                <p className="text-xs text-emerald-800 font-medium mt-0.5">
+                <p className="text-xs text-[#059669] font-medium mt-0.5">
                   {nameMigrationStats.unmigratedCount} cooperator accounts can be structured into discrete Surname, First Name, and Other Names fields according to the legacy Profile Manager format.
                 </p>
                 {nameMigrationStats.ambiguousCount > 0 && (
@@ -813,7 +775,7 @@ export default function AdminMemberDirectory({
                 type="button"
                 onClick={handleMigrateLegacyNames}
                 disabled={isMigratingNames}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm flex items-center gap-1.5"
+                className="px-4 py-2 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-black uppercase tracking-wider transition shadow-sm flex items-center gap-1.5"
               >
                 <CheckCircle2 size={14} />
                 <span>{isMigratingNames ? 'Aligning Profiles...' : 'Run Name Alignment'}</span>
@@ -849,7 +811,6 @@ export default function AdminMemberDirectory({
                     { key: 'os', name: 'Ordinary Savings', active: member.ordinarySavings > 0, theme: ACCOUNT_THEMES.ordinary },
                     { key: 'ss', name: 'Special Savings', active: member.specialSavings > 0, theme: ACCOUNT_THEMES.special },
                     { key: 'inv', name: 'Investment Shares', active: member.investment > 0, theme: ACCOUNT_THEMES.investment },
-                    { key: 'cp', name: 'Commodity Purchase', active: member.commodityPurchase > 0, theme: ACCOUNT_THEMES.commodity },
                     { key: 'mc', name: 'Muslim Community', active: member.muslimCommunity > 0, theme: ACCOUNT_THEMES.muslim },
                     { key: 'loan', name: 'Loan Account', active: (member.loanReimbursement || 0) > 0, theme: { bg: 'bg-rose-50', text: 'text-rose-800', border: 'border-rose-200' } }
                   ];
@@ -866,7 +827,7 @@ export default function AdminMemberDirectory({
 
                       {/* Member ID */}
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-mono font-bold text-xs border border-emerald-200/50">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#059669] font-mono font-bold text-xs border border-[#D1FAE5]">
                           {member.id}
                         </span>
                       </td>
@@ -920,8 +881,8 @@ export default function AdminMemberDirectory({
 
                       {/* Status */}
                       <td className="px-4 py-3.5 text-center">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">
-                          <BadgeCheck size={12} className="text-emerald-600" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[10px] font-extrabold uppercase tracking-wider">
+                          <BadgeCheck size={12} className="text-[#15803D]" />
                           <span>Active</span>
                         </span>
                       </td>
@@ -936,11 +897,11 @@ export default function AdminMemberDirectory({
         {/* Table Bottom Footer Bar */}
         <div className="p-4 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span className="w-2 h-2 rounded-full bg-[#DCFCE7]0" />
             <span>Cooperative member registry with real-time active status.</span>
           </div>
           <div className="font-bold text-slate-700">
-            Total Registered Members: <span className="text-emerald-800 font-black">{aggregatedMembers.length}</span>
+            Total Registered Members: <span className="text-[#059669] font-black">{aggregatedMembers.length}</span>
           </div>
         </div>
       </div>

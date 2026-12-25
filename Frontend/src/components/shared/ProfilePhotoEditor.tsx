@@ -315,8 +315,8 @@ export const ProfilePhotoEditor: React.FC<ProfilePhotoEditorProps> = ({
           )}
 
           {successMessage && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2.5 text-emerald-800 text-xs sm:text-sm font-bold">
-              <Check size={18} className="shrink-0 text-emerald-600" />
+            <div className="p-3.5 bg-[#DCFCE7] border border-[#BBF7D0] rounded-2xl flex items-center gap-2.5 text-[#15803D] text-xs sm:text-sm font-bold">
+              <Check size={18} className="shrink-0 text-[#15803D]" />
               <span>{successMessage}</span>
             </div>
           )}
@@ -339,7 +339,7 @@ export const ProfilePhotoEditor: React.FC<ProfilePhotoEditorProps> = ({
                   name={personName}
                   photoUrl={activePhoto}
                   size="lg"
-                  className="ring-4 ring-emerald-500/10 shadow-md"
+                  className="ring-4 ring-[#059669]/20 shadow-md"
                 />
               </div>
 
@@ -356,7 +356,7 @@ export const ProfilePhotoEditor: React.FC<ProfilePhotoEditorProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className={`w-full min-h-[48px] py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl ${buttonTextClass} shadow-md shadow-emerald-700/15 flex items-center justify-center gap-2.5 transition active:scale-[0.99] cursor-pointer`}
+                className={`w-full min-h-[48px] py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white rounded-2xl ${buttonTextClass} shadow-md shadow-[#059669]/15 flex items-center justify-center gap-2.5 transition active:scale-[0.99] cursor-pointer`}
               >
                 <Upload size={18} />
                 <span>Choose photo or take picture</span>
@@ -440,7 +440,7 @@ export const ProfilePhotoEditor: React.FC<ProfilePhotoEditorProps> = ({
                     <ZoomOut size={14} className="text-slate-400" />
                     <span>Zoom</span>
                   </span>
-                  <span className="font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="font-mono text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded border border-[#D1FAE5]">
                     {Math.round(zoom * 100)}%
                   </span>
                 </div>
@@ -460,7 +460,7 @@ export const ProfilePhotoEditor: React.FC<ProfilePhotoEditorProps> = ({
                     step="0.05"
                     value={zoom}
                     onChange={(e) => setZoom(parseFloat(e.target.value))}
-                    className="flex-1 accent-emerald-700 cursor-ew-resize h-2 bg-slate-200 rounded-lg appearance-none"
+                    className="flex-1 accent-[#059669] cursor-ew-resize h-2 bg-slate-200 rounded-lg appearance-none"
                   />
                   <button
                     type="button"
@@ -473,7 +473,7 @@ export const ProfilePhotoEditor: React.FC<ProfilePhotoEditorProps> = ({
                   <button
                     type="button"
                     onClick={handleResetCrop}
-                    className="p-1.5 text-slate-400 hover:text-emerald-700 rounded-lg hover:bg-slate-200/60 transition cursor-pointer"
+                    className="p-1.5 text-slate-400 hover:text-[#059669] rounded-lg hover:bg-slate-200/60 transition cursor-pointer"
                     title="Reset position and zoom"
                   >
                     <RotateCcw size={14} />
@@ -498,7 +498,7 @@ export const ProfilePhotoEditor: React.FC<ProfilePhotoEditorProps> = ({
                   type="button"
                   onClick={handleSavePhoto}
                   disabled={isSaving}
-                  className={`flex-1 min-h-[48px] py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl ${buttonTextClass} shadow-md shadow-emerald-700/20 flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer disabled:opacity-50`}
+                  className={`flex-1 min-h-[48px] py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white rounded-2xl ${buttonTextClass} shadow-md shadow-[#059669]/15 flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer disabled:opacity-50`}
                 >
                   {isSaving ? (
                     <>

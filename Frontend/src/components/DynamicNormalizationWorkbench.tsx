@@ -319,10 +319,9 @@ export default function DynamicNormalizationWorkbench({
         const ss = fieldToHeaderMap.specialSavings ? cleanNumericValue(row[fieldToHeaderMap.specialSavings]) : 0;
         const inv = fieldToHeaderMap.investment ? cleanNumericValue(row[fieldToHeaderMap.investment]) : 0;
         const loan = fieldToHeaderMap.loanReimbursement ? cleanNumericValue(row[fieldToHeaderMap.loanReimbursement]) : 0;
-        const cp = fieldToHeaderMap.commodityPurchase ? cleanNumericValue(row[fieldToHeaderMap.commodityPurchase]) : 0;
         const mc = fieldToHeaderMap.muslimCommunity ? cleanNumericValue(row[fieldToHeaderMap.muslimCommunity]) : 0;
         
-        const sum = os + ss + inv + loan + cp + mc;
+        const sum = os + ss + inv + loan + mc;
         const currentTotal = cleanNumericValue(row[totalHeader]);
 
         if (sum !== currentTotal) {
@@ -362,7 +361,6 @@ export default function DynamicNormalizationWorkbench({
     let totalSpecialSavings = 0;
     let totalInvestment = 0;
     let totalLoanRepayment = 0;
-    let totalCommodity = 0;
     let totalMuslimCommunity = 0;
     let totalDeclaredDeductions = 0;
     let totalSplitSum = 0;
@@ -377,17 +375,15 @@ export default function DynamicNormalizationWorkbench({
       const ss = fieldToHeaderMap.specialSavings ? cleanNumericValue(row[fieldToHeaderMap.specialSavings]) : 0;
       const inv = fieldToHeaderMap.investment ? cleanNumericValue(row[fieldToHeaderMap.investment]) : 0;
       const loan = fieldToHeaderMap.loanReimbursement ? cleanNumericValue(row[fieldToHeaderMap.loanReimbursement]) : 0;
-      const cp = fieldToHeaderMap.commodityPurchase ? cleanNumericValue(row[fieldToHeaderMap.commodityPurchase]) : 0;
       const mc = fieldToHeaderMap.muslimCommunity ? cleanNumericValue(row[fieldToHeaderMap.muslimCommunity]) : 0;
 
-      const sum = os + ss + inv + loan + cp + mc;
+      const sum = os + ss + inv + loan + mc;
       const declared = fieldToHeaderMap.total ? cleanNumericValue(row[fieldToHeaderMap.total]) : sum;
 
       totalOrdinarySavings += os;
       totalSpecialSavings += ss;
       totalInvestment += inv;
       totalLoanRepayment += loan;
-      totalCommodity += cp;
       totalMuslimCommunity += mc;
       totalSplitSum += sum;
       totalDeclaredDeductions += declared;
@@ -409,7 +405,6 @@ export default function DynamicNormalizationWorkbench({
       totalSpecialSavings,
       totalInvestment,
       totalLoanRepayment,
-      totalCommodity,
       totalMuslimCommunity,
       totalDeclaredDeductions,
       totalSplitSum,
@@ -432,10 +427,9 @@ export default function DynamicNormalizationWorkbench({
       const ss = fieldToHeaderMap.specialSavings ? cleanNumericValue(row[fieldToHeaderMap.specialSavings]) : 0;
       const inv = fieldToHeaderMap.investment ? cleanNumericValue(row[fieldToHeaderMap.investment]) : 0;
       const loan = fieldToHeaderMap.loanReimbursement ? cleanNumericValue(row[fieldToHeaderMap.loanReimbursement]) : 0;
-      const cp = fieldToHeaderMap.commodityPurchase ? cleanNumericValue(row[fieldToHeaderMap.commodityPurchase]) : 0;
       const mc = fieldToHeaderMap.muslimCommunity ? cleanNumericValue(row[fieldToHeaderMap.muslimCommunity]) : 0;
 
-      const actualSum = os + ss + inv + loan + cp + mc;
+      const actualSum = os + ss + inv + loan + mc;
       const sentAmount = fieldToHeaderMap.total ? cleanNumericValue(row[fieldToHeaderMap.total]) : actualSum;
       const variance = actualSum - sentAmount;
 
@@ -467,7 +461,6 @@ export default function DynamicNormalizationWorkbench({
         ss,
         inv,
         loan,
-        cp,
         mc,
         actualSum,
         sentAmount,
@@ -580,17 +573,17 @@ export default function DynamicNormalizationWorkbench({
       <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center shrink-0 mt-1">
               <FileSpreadsheet className="w-6 h-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider rounded-md">
+                <span className="px-2.5 py-0.5 bg-[#ECFDF5] text-[#059669] text-[10px] font-black uppercase tracking-wider rounded-md">
                   Import Tunnel & Sanitization Workbench
                 </span>
                 <span className="text-xs text-slate-400 font-medium font-mono">{currentParsedSheet.fileName}</span>
                 {currentParsedSheet.detectedCycleTitle && (
-                  <span className="px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-bold rounded-md">
+                  <span className="px-2.5 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold rounded-md">
                     {currentParsedSheet.detectedCycleTitle}
                   </span>
                 )}
@@ -599,7 +592,7 @@ export default function DynamicNormalizationWorkbench({
                 Bursary Deduction Import Tunnel
               </h2>
               <p className="text-xs text-slate-500 mt-0.5 max-w-3xl leading-relaxed">
-                Seamlessly split monthly deduction breakdowns across member sub-accounts (<strong>Ordinary Savings</strong>, <strong>Special Savings</strong>, <strong>Investment</strong>, <strong>Loans</strong>, <strong>Commodities</strong>, <strong>Muslim Community</strong>). Pick the exact sheet tab, verify allocations, and commit deductions to member ledgers.
+                Seamlessly split monthly deduction breakdowns across member sub-accounts (<strong>Ordinary Savings</strong>, <strong>Special Savings</strong>, <strong>Investment</strong>, <strong>Loans</strong>, <strong>Muslim Community</strong>). Pick the exact sheet tab, verify allocations, and commit deductions to member ledgers.
               </p>
             </div>
           </div>
@@ -632,7 +625,7 @@ export default function DynamicNormalizationWorkbench({
               onClick={() => setActiveView('account_distribution')}
               className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 ${
                 activeView === 'account_distribution'
-                  ? 'bg-indigo-600 text-white shadow-sm'
+                  ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -643,7 +636,7 @@ export default function DynamicNormalizationWorkbench({
               onClick={() => setActiveView('column_config')}
               className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 ${
                 activeView === 'column_config'
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-[#059669] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -659,7 +652,7 @@ export default function DynamicNormalizationWorkbench({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <FileSpreadsheet size={15} className="text-emerald-600" />
+                  <FileSpreadsheet size={15} className="text-[#059669]" />
                   Select Workbook Sheet:
                 </span>
                 <span className="text-[11px] text-slate-400 font-medium">
@@ -675,11 +668,11 @@ export default function DynamicNormalizationWorkbench({
                       onClick={() => handleSwitchSheet(sheet)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 border ${
                         isActive
-                          ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm font-black ring-2 ring-emerald-600/30'
+                          ? 'bg-[#059669] text-white border-[#059669] shadow-sm font-black ring-2 ring-[#059669]/20'
                           : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
                       }`}
                     >
-                      <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-300 animate-pulse' : 'bg-slate-300'}`} />
+                      <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#4ADE80] animate-pulse' : 'bg-slate-300'}`} />
                       {sheet}
                       {isActive && <Check size={12} className="stroke-[3]" />}
                     </button>
@@ -691,17 +684,17 @@ export default function DynamicNormalizationWorkbench({
         )}
 
         {/* SPECIFY BILLING MONTH FOR CURRENT SHEET */}
-        <div className="mt-4 p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-slate-50 border border-emerald-200/90 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+        <div className="mt-4 p-4 sm:p-5 bg-gradient-to-r from-[#ECFDF5] via-[#F8FAF9] to-slate-50 border border-[#D1FAE5] rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 font-bold shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-[#059669] text-white flex items-center justify-center shrink-0 font-bold shadow-xs">
               <Calendar size={20} />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-800">
-                  Target Billing Month for Sheet: <span className="text-emerald-800 font-mono font-black underline decoration-emerald-400 decoration-2 underline-offset-2">"{activeSheetName}"</span>
+                  Target Billing Month for Sheet: <span className="text-[#059669] font-mono font-black underline decoration-[#A7F3D0] decoration-2 underline-offset-2">"{activeSheetName}"</span>
                 </span>
-                <span className="text-[10px] bg-emerald-100/90 text-emerald-800 font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-300/60">
+                <span className="text-[10px] bg-[#DCFCE7] text-[#15803D] font-extrabold px-2.5 py-0.5 rounded-full border border-[#BBF7D0]">
                   Direct Cooperator Passbook Sync
                 </span>
               </div>
@@ -713,7 +706,7 @@ export default function DynamicNormalizationWorkbench({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {/* Month Dropdown */}
-            <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-300 shadow-xs focus-within:ring-2 focus-within:ring-emerald-500/30 focus-within:border-emerald-500">
+            <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-300 shadow-xs focus-within:ring-2 focus-within:ring-[#059669]/20 focus-within:border-[#A7F3D0]">
               <span className="text-[10px] font-black uppercase text-slate-400">Month:</span>
               <select
                 value={selectedMonth.split(' ')[0] || 'January'}
@@ -731,7 +724,7 @@ export default function DynamicNormalizationWorkbench({
             </div>
 
             {/* Year Dropdown */}
-            <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-300 shadow-xs focus-within:ring-2 focus-within:ring-emerald-500/30 focus-within:border-emerald-500">
+            <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-300 shadow-xs focus-within:ring-2 focus-within:ring-[#059669]/20 focus-within:border-[#A7F3D0]">
               <span className="text-[10px] font-black uppercase text-slate-400">Year:</span>
               <select
                 value={selectedMonth.split(' ')[1] || '2026'}
@@ -749,36 +742,36 @@ export default function DynamicNormalizationWorkbench({
             </div>
 
             {/* Current Selected Month Badge */}
-            <div className="px-3.5 py-1.5 rounded-xl bg-slate-900 text-emerald-400 text-xs font-black shadow-xs flex items-center gap-1.5 border border-slate-800">
-              <Check size={13} className="text-emerald-400 stroke-[3]" />
+            <div className="px-3.5 py-1.5 rounded-xl bg-slate-900 text-[#6EE7B7] text-xs font-black shadow-xs flex items-center gap-1.5 border border-slate-800">
+              <Check size={13} className="text-[#6EE7B7] stroke-[3]" />
               <span className="text-white font-medium">Assigned:</span>
-              <span className="font-mono text-emerald-400 font-black">{selectedMonth}</span>
+              <span className="font-mono text-[#6EE7B7] font-black">{selectedMonth}</span>
             </div>
           </div>
         </div>
 
         {/* Account Split Aggregate Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 pt-6 pb-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-6 pb-2">
           {/* Ordinary Savings */}
-          <div className="p-3 bg-emerald-50/70 border border-emerald-100 rounded-2xl">
-            <span className="text-[9px] font-black text-emerald-800 uppercase tracking-wider block truncate">
+          <div className="p-3 bg-[#ECFDF5] border border-[#D1FAE5] rounded-2xl">
+            <span className="text-[9px] font-black text-[#059669] uppercase tracking-wider block truncate">
               Ordinary Savings
             </span>
-            <p className="text-base font-black text-emerald-900 mt-0.5">
+            <p className="text-base font-black text-[#0F172A] mt-0.5">
               ₦{accountTotals.totalOrdinarySavings.toLocaleString()}
             </p>
-            <span className="text-[9px] text-emerald-700/80 font-medium">Standard OS</span>
+            <span className="text-[9px] text-[#059669]/80 font-medium">Standard OS</span>
           </div>
 
           {/* Special Savings */}
-          <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-2xl">
-            <span className="text-[9px] font-black text-blue-800 uppercase tracking-wider block truncate">
+          <div className="p-3 bg-emerald-50/70 border border-emerald-100 rounded-2xl">
+            <span className="text-[9px] font-black text-emerald-800 uppercase tracking-wider block truncate">
               Special Savings
             </span>
-            <p className="text-base font-black text-blue-900 mt-0.5">
+            <p className="text-base font-black text-emerald-900 mt-0.5">
               ₦{accountTotals.totalSpecialSavings.toLocaleString()}
             </p>
-            <span className="text-[9px] text-blue-700/80 font-medium">Voluntary SS</span>
+            <span className="text-[9px] text-emerald-700/80 font-medium">Voluntary SS</span>
           </div>
 
           {/* Investment / Shares */}
@@ -803,36 +796,25 @@ export default function DynamicNormalizationWorkbench({
             <span className="text-[9px] text-rose-700/80 font-medium">Repayment Split</span>
           </div>
 
-          {/* Commodity Purchase */}
-          <div className="p-3 bg-amber-50/70 border border-amber-100 rounded-2xl">
-            <span className="text-[9px] font-black text-amber-800 uppercase tracking-wider block truncate">
-              Commodity
-            </span>
-            <p className="text-base font-black text-amber-900 mt-0.5">
-              ₦{accountTotals.totalCommodity.toLocaleString()}
-            </p>
-            <span className="text-[9px] text-amber-700/80 font-medium">Goods Finance</span>
-          </div>
-
           {/* Muslim Community Account */}
-          <div className="p-3 bg-teal-50/70 border border-teal-100 rounded-2xl">
-            <span className="text-[9px] font-black text-teal-800 uppercase tracking-wider block truncate">
+          <div className="p-3 bg-[#ECFDF5] border border-[#D1FAE5] rounded-2xl">
+            <span className="text-[9px] font-black text-[#059669] uppercase tracking-wider block truncate">
               Muslim Community
             </span>
-            <p className="text-base font-black text-teal-900 mt-0.5">
+            <p className="text-base font-black text-[#0F172A] mt-0.5">
               ₦{accountTotals.totalMuslimCommunity.toLocaleString()}
             </p>
-            <span className="text-[9px] text-teal-700/80 font-medium">MCA Contribution</span>
+            <span className="text-[9px] text-[#059669]/80 font-medium">MCA Contribution</span>
           </div>
 
           {/* Total Gross Deduction & Disparity Check */}
           <div className="p-3 bg-slate-900 text-white rounded-2xl border border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-black text-emerald-400 uppercase tracking-wider block truncate">
+              <span className="text-[9px] font-black text-[#6EE7B7] uppercase tracking-wider block truncate">
                 Total Deduction
               </span>
               {accountTotals.isBalanced ? (
-                <CheckCircle size={12} className="text-emerald-400 shrink-0" />
+                <CheckCircle size={12} className="text-[#15803D] shrink-0" />
               ) : (
                 <AlertTriangle size={12} className="text-amber-400 animate-pulse shrink-0" />
               )}
@@ -854,12 +836,12 @@ export default function DynamicNormalizationWorkbench({
               className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition"
               title="Strip currency symbols, commas, and trailing characters from numeric cells"
             >
-              <Wand2 size={13} className="text-emerald-600" />
+              <Wand2 size={13} className="text-[#059669]" />
               Auto-Sanitize Values
             </button>
             <button
               onClick={handleAutoBalanceSplits}
-              className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition"
               title="Re-calculate and sync gross total with individual account splits"
             >
               <DollarSign size={13} />
@@ -870,7 +852,7 @@ export default function DynamicNormalizationWorkbench({
               className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition"
               title="Export Next-Month Bursary Adjustment Schedule formatted for Bursary"
             >
-              <Download size={13} className="text-emerald-600" />
+              <Download size={13} className="text-[#059669]" />
               Export Next-Month Schedule (.xlsx)
             </button>
             <button
@@ -903,7 +885,7 @@ export default function DynamicNormalizationWorkbench({
               className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 shadow-lg transition-all ${
                 unmappedCount > 0
                   ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-700/20'
+                  : 'bg-[#059669] hover:bg-[#047857] text-white shadow-[#059669]/15'
               }`}
             >
               <Sparkles size={15} />
@@ -944,7 +926,7 @@ export default function DynamicNormalizationWorkbench({
                 <button
                   onClick={() => setStatusFilter('valid')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase transition ${
-                    statusFilter === 'valid' ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-700 hover:text-emerald-900'
+                    statusFilter === 'valid' ? 'bg-[#059669] text-white shadow-sm' : 'text-[#64748B] hover:text-[#059669]'
                   }`}
                 >
                   Balanced ({sanitizedRows.length - accountTotals.mismatchCount})
@@ -952,7 +934,7 @@ export default function DynamicNormalizationWorkbench({
               </div>
 
               {modifiedCellKeys.size > 0 && (
-                <span className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold rounded-lg flex items-center gap-1">
+                <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold rounded-lg flex items-center gap-1">
                   <Edit3 size={11} /> {modifiedCellKeys.size} cell(s) edited
                 </span>
               )}
@@ -966,7 +948,7 @@ export default function DynamicNormalizationWorkbench({
                   placeholder="Filter name or ID..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-600 w-52 font-semibold text-slate-800"
+                  className="pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#059669]/20 w-52 font-semibold text-slate-800"
                 />
               </div>
 
@@ -974,7 +956,7 @@ export default function DynamicNormalizationWorkbench({
                 id="btn-expand-workbench-table"
                 type="button"
                 onClick={() => setIsTableExpanded(!isTableExpanded)}
-                className="p-2 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer border border-slate-200/60 shrink-0"
+                className="p-2 bg-slate-100 hover:bg-[#ECFDF5] hover:text-[#059669] text-slate-600 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer border border-slate-200/60 shrink-0"
                 title={isTableExpanded ? "Restore table size" : "Expand sanitization table to full screen"}
               >
                 {isTableExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
@@ -1024,7 +1006,7 @@ export default function DynamicNormalizationWorkbench({
                     <select
                       value={fieldToHeaderMap.date || ''}
                       onChange={(e) => handleMapCanonicalFieldToHeader('date', e.target.value)}
-                      className="mt-1 w-full text-[10px] font-semibold bg-white border border-slate-300 rounded px-1 py-0.5 outline-none focus:border-emerald-500 text-slate-700"
+                      className="mt-1 w-full text-[10px] font-semibold bg-white border border-slate-300 rounded px-1 py-0.5 outline-none focus:border-[#059669] text-slate-700"
                     >
                       <option value="">(Default Date)</option>
                       {mappings.filter(m => !m.isExcluded).map(m => (
@@ -1075,16 +1057,16 @@ export default function DynamicNormalizationWorkbench({
                   </th>
 
                   {/* Ordinary Savings Account */}
-                  <th className="p-2.5 min-w-[140px] bg-emerald-50/70 border-r border-slate-200">
+                  <th className="p-2.5 min-w-[140px] bg-[#ECFDF5] border-r border-slate-200">
                     <div className="flex items-center justify-between">
-                      <span className="text-emerald-950 font-black">OrdSav</span>
-                      <span className="text-[9px] text-emerald-800 font-mono font-bold">OS (₦)</span>
+                      <span className="text-[#0F172A] font-black">OrdSav</span>
+                      <span className="text-[9px] text-[#059669] font-mono font-bold">OS (₦)</span>
                     </div>
                     <select
                       value={fieldToHeaderMap.ordinarySavings || ''}
                       onChange={(e) => handleMapCanonicalFieldToHeader('ordinarySavings', e.target.value)}
                       className={`mt-1 w-full text-[9px] font-bold rounded px-1 py-0.5 outline-none border ${
-                        fieldToHeaderMap.ordinarySavings ? 'bg-white border-emerald-300 text-emerald-900' : 'bg-amber-50 border-amber-400 text-amber-900'
+                        fieldToHeaderMap.ordinarySavings ? 'bg-white border-[#A7F3D0] text-[#0F172A]' : 'bg-amber-50 border-amber-400 text-amber-900'
                       }`}
                     >
                       <option value="">(Unmapped ₦0)</option>
@@ -1097,16 +1079,16 @@ export default function DynamicNormalizationWorkbench({
                   </th>
 
                   {/* Special Savings Account */}
-                  <th className="p-2.5 min-w-[140px] bg-blue-50/70 border-r border-slate-200">
+                  <th className="p-2.5 min-w-[140px] bg-emerald-50/70 border-r border-slate-200">
                     <div className="flex items-center justify-between">
-                      <span className="text-blue-950 font-black">SpecSav</span>
-                      <span className="text-[9px] text-blue-800 font-mono font-bold">SS (₦)</span>
+                      <span className="text-emerald-950 font-black">SpecSav</span>
+                      <span className="text-[9px] text-emerald-800 font-mono font-bold">SS (₦)</span>
                     </div>
                     <select
                       value={fieldToHeaderMap.specialSavings || ''}
                       onChange={(e) => handleMapCanonicalFieldToHeader('specialSavings', e.target.value)}
                       className={`mt-1 w-full text-[9px] font-bold rounded px-1 py-0.5 outline-none border ${
-                        fieldToHeaderMap.specialSavings ? 'bg-white border-blue-300 text-blue-900' : 'bg-slate-50 border-slate-300 text-slate-700'
+                        fieldToHeaderMap.specialSavings ? 'bg-white border-emerald-300 text-emerald-900' : 'bg-slate-50 border-slate-300 text-slate-700'
                       }`}
                     >
                       <option value="">(Unmapped ₦0)</option>
@@ -1162,39 +1144,17 @@ export default function DynamicNormalizationWorkbench({
                     </select>
                   </th>
 
-                  {/* Commodity Purchase Account */}
-                  <th className="p-2.5 min-w-[140px] bg-amber-50/70 border-r border-slate-200">
-                    <div className="flex items-center justify-between">
-                      <span className="text-amber-950 font-black">CommPur</span>
-                      <span className="text-[9px] text-amber-800 font-mono font-bold">CP (₦)</span>
-                    </div>
-                    <select
-                      value={fieldToHeaderMap.commodityPurchase || ''}
-                      onChange={(e) => handleMapCanonicalFieldToHeader('commodityPurchase', e.target.value)}
-                      className={`mt-1 w-full text-[9px] font-bold rounded px-1 py-0.5 outline-none border ${
-                        fieldToHeaderMap.commodityPurchase ? 'bg-white border-amber-300 text-amber-900' : 'bg-slate-50 border-slate-300 text-slate-700'
-                      }`}
-                    >
-                      <option value="">(Unmapped ₦0)</option>
-                      {mappings.filter(m => !m.isExcluded).map(m => (
-                        <option key={m.rawHeader} value={m.rawHeader}>
-                          {m.rawHeader}
-                        </option>
-                      ))}
-                    </select>
-                  </th>
-
                   {/* Muslim Community Account */}
-                  <th className="p-2.5 min-w-[140px] bg-teal-50/70 border-r border-slate-200">
+                  <th className="p-2.5 min-w-[140px] bg-[#ECFDF5] border-r border-slate-200">
                     <div className="flex items-center justify-between">
-                      <span className="text-teal-950 font-black">MusComm</span>
-                      <span className="text-[9px] text-teal-800 font-mono font-bold">MCA (₦)</span>
+                      <span className="text-[#0F172A] font-black">MusComm</span>
+                      <span className="text-[9px] text-[#059669] font-mono font-bold">MCA (₦)</span>
                     </div>
                     <select
                       value={fieldToHeaderMap.muslimCommunity || ''}
                       onChange={(e) => handleMapCanonicalFieldToHeader('muslimCommunity', e.target.value)}
                       className={`mt-1 w-full text-[9px] font-bold rounded px-1 py-0.5 outline-none border ${
-                        fieldToHeaderMap.muslimCommunity ? 'bg-white border-teal-300 text-teal-900' : 'bg-slate-50 border-slate-300 text-slate-700'
+                        fieldToHeaderMap.muslimCommunity ? 'bg-white border-[#A7F3D0] text-[#0F172A]' : 'bg-slate-50 border-slate-300 text-slate-700'
                       }`}
                     >
                       <option value="">(Unmapped ₦0)</option>
@@ -1234,7 +1194,7 @@ export default function DynamicNormalizationWorkbench({
                   </th>
 
                   {/* Next Month Recommendation */}
-                  <th className="p-3 min-w-[170px] border-r border-slate-200 text-center bg-indigo-50/60 text-indigo-900">
+                  <th className="p-3 min-w-[170px] border-r border-slate-200 text-center bg-emerald-50/60 text-emerald-900">
                     Next Month Rec. (₦)
                   </th>
 
@@ -1269,12 +1229,12 @@ export default function DynamicNormalizationWorkbench({
               <tbody className="divide-y divide-slate-100 font-mono">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={12 + extraUnmappedHeaders.length} className="p-12 text-center text-slate-400 font-sans">
+                    <td colSpan={11 + extraUnmappedHeaders.length} className="p-12 text-center text-slate-400 font-sans">
                       No records matched the filter criteria.
                     </td>
                   </tr>
                 ) : (
-                  filteredRows.map(({ rowIndex, row, id, name, os, ss, inv, loan, cp, mc, actualSum, sentAmount, variance, varianceType, nextMonthRecommended, isMismatch }) => {
+                  filteredRows.map(({ rowIndex, row, id, name, os, ss, inv, loan, mc, actualSum, sentAmount, variance, varianceType, nextMonthRecommended, isMismatch }) => {
                     const dateHeader = fieldToHeaderMap.date;
                     const idHeader = fieldToHeaderMap.id;
                     const nameHeader = fieldToHeaderMap.name;
@@ -1282,7 +1242,6 @@ export default function DynamicNormalizationWorkbench({
                     const ssHeader = fieldToHeaderMap.specialSavings;
                     const invHeader = fieldToHeaderMap.investment;
                     const loanHeader = fieldToHeaderMap.loanReimbursement;
-                    const cpHeader = fieldToHeaderMap.commodityPurchase;
                     const mcHeader = fieldToHeaderMap.muslimCommunity;
                     const totalHeader = fieldToHeaderMap.total;
 
@@ -1305,8 +1264,8 @@ export default function DynamicNormalizationWorkbench({
                               type="text"
                               value={row[dateHeader] !== undefined ? row[dateHeader] : ''}
                               onChange={(e) => handleCellChange(rowIndex, dateHeader, e.target.value)}
-                              className={`w-full px-2 py-1 text-xs font-semibold text-slate-800 bg-transparent border border-transparent hover:border-slate-200 focus:border-emerald-500 focus:bg-white rounded outline-none transition ${
-                                modifiedCellKeys.has(`${rowIndex}-${dateHeader}`) ? 'bg-indigo-50/50 border-indigo-200 font-bold' : ''
+                              className={`w-full px-2 py-1 text-xs font-semibold text-slate-800 bg-transparent border border-transparent hover:border-slate-200 focus:border-[#059669] focus:bg-white rounded outline-none transition ${
+                                modifiedCellKeys.has(`${rowIndex}-${dateHeader}`) ? 'bg-emerald-50/50 border-emerald-200 font-bold' : ''
                               }`}
                               placeholder="YYYY-MM-DD"
                             />
@@ -1323,8 +1282,8 @@ export default function DynamicNormalizationWorkbench({
                                 type="text"
                                 value={row[nameHeader] !== undefined ? row[nameHeader] : ''}
                                 onChange={(e) => handleCellChange(rowIndex, nameHeader, e.target.value)}
-                                className={`w-full px-2 py-1 text-xs font-bold text-slate-900 bg-transparent border border-transparent hover:border-slate-200 focus:border-emerald-500 focus:bg-white rounded outline-none transition ${
-                                  modifiedCellKeys.has(`${rowIndex}-${nameHeader}`) ? 'bg-indigo-50/50 border-indigo-200 font-extrabold' : ''
+                                className={`w-full px-2 py-1 text-xs font-bold text-slate-900 bg-transparent border border-transparent hover:border-slate-200 focus:border-[#059669] focus:bg-white rounded outline-none transition ${
+                                  modifiedCellKeys.has(`${rowIndex}-${nameHeader}`) ? 'bg-emerald-50/50 border-emerald-200 font-extrabold' : ''
                                 }`}
                                 placeholder="Cooperator Name"
                               />
@@ -1337,8 +1296,8 @@ export default function DynamicNormalizationWorkbench({
                                 type="text"
                                 value={row[idHeader] !== undefined ? row[idHeader] : ''}
                                 onChange={(e) => handleCellChange(rowIndex, idHeader, e.target.value)}
-                                className={`w-full px-2 py-0.5 text-[10px] font-mono text-slate-500 bg-transparent border border-transparent hover:border-slate-200 focus:border-emerald-500 focus:bg-white rounded outline-none transition ${
-                                  modifiedCellKeys.has(`${rowIndex}-${idHeader}`) ? 'bg-indigo-50/50 border-indigo-200' : ''
+                                className={`w-full px-2 py-0.5 text-[10px] font-mono text-slate-500 bg-transparent border border-transparent hover:border-slate-200 focus:border-[#059669] focus:bg-white rounded outline-none transition ${
+                                  modifiedCellKeys.has(`${rowIndex}-${idHeader}`) ? 'bg-emerald-50/50 border-emerald-200' : ''
                                 }`}
                                 placeholder="Staff ID"
                               />
@@ -1347,14 +1306,14 @@ export default function DynamicNormalizationWorkbench({
                         </td>
 
                         {/* Ordinary Savings Cell */}
-                        <td className="p-2 border-r border-slate-100 bg-emerald-50/20">
+                        <td className="p-2 border-r border-slate-100 bg-[#ECFDF5]">
                           {osHeader ? (
                             <input
                               type="text"
                               value={row[osHeader] !== undefined ? row[osHeader] : ''}
                               onChange={(e) => handleCellChange(rowIndex, osHeader, e.target.value)}
-                              className={`w-full px-2 py-1.5 text-xs font-bold text-emerald-950 bg-transparent border border-transparent hover:border-emerald-300 focus:border-emerald-500 focus:bg-white rounded outline-none transition text-right ${
-                                modifiedCellKeys.has(`${rowIndex}-${osHeader}`) ? 'bg-indigo-50 border-indigo-300' : ''
+                              className={`w-full px-2 py-1.5 text-xs font-bold text-[#0F172A] bg-transparent border border-transparent hover:border-[#A7F3D0] focus:border-[#059669] focus:bg-white rounded outline-none transition text-right ${
+                                modifiedCellKeys.has(`${rowIndex}-${osHeader}`) ? 'bg-emerald-50 border-emerald-300' : ''
                               }`}
                             />
                           ) : (
@@ -1363,14 +1322,14 @@ export default function DynamicNormalizationWorkbench({
                         </td>
 
                         {/* Special Savings Cell */}
-                        <td className="p-2 border-r border-slate-100 bg-blue-50/20">
+                        <td className="p-2 border-r border-slate-100 bg-emerald-50/20">
                           {ssHeader ? (
                             <input
                               type="text"
                               value={row[ssHeader] !== undefined ? row[ssHeader] : ''}
                               onChange={(e) => handleCellChange(rowIndex, ssHeader, e.target.value)}
-                              className={`w-full px-2 py-1.5 text-xs font-bold text-blue-950 bg-transparent border border-transparent hover:border-blue-300 focus:border-blue-500 focus:bg-white rounded outline-none transition text-right ${
-                                modifiedCellKeys.has(`${rowIndex}-${ssHeader}`) ? 'bg-indigo-50 border-indigo-300' : ''
+                              className={`w-full px-2 py-1.5 text-xs font-bold text-emerald-950 bg-transparent border border-transparent hover:border-emerald-300 focus:border-emerald-500 focus:bg-white rounded outline-none transition text-right ${
+                                modifiedCellKeys.has(`${rowIndex}-${ssHeader}`) ? 'bg-emerald-50 border-emerald-300' : ''
                               }`}
                             />
                           ) : (
@@ -1386,7 +1345,7 @@ export default function DynamicNormalizationWorkbench({
                               value={row[invHeader] !== undefined ? row[invHeader] : ''}
                               onChange={(e) => handleCellChange(rowIndex, invHeader, e.target.value)}
                               className={`w-full px-2 py-1.5 text-xs font-bold text-purple-950 bg-transparent border border-transparent hover:border-purple-300 focus:border-purple-500 focus:bg-white rounded outline-none transition text-right ${
-                                modifiedCellKeys.has(`${rowIndex}-${invHeader}`) ? 'bg-indigo-50 border-indigo-300' : ''
+                                modifiedCellKeys.has(`${rowIndex}-${invHeader}`) ? 'bg-emerald-50 border-emerald-300' : ''
                               }`}
                             />
                           ) : (
@@ -1402,23 +1361,7 @@ export default function DynamicNormalizationWorkbench({
                               value={row[loanHeader] !== undefined ? row[loanHeader] : ''}
                               onChange={(e) => handleCellChange(rowIndex, loanHeader, e.target.value)}
                               className={`w-full px-2 py-1.5 text-xs font-bold text-rose-950 bg-transparent border border-transparent hover:border-rose-300 focus:border-rose-500 focus:bg-white rounded outline-none transition text-right ${
-                                modifiedCellKeys.has(`${rowIndex}-${loanHeader}`) ? 'bg-indigo-50 border-indigo-300' : ''
-                              }`}
-                            />
-                          ) : (
-                            <span className="text-slate-300 text-right block pr-2">₦0</span>
-                          )}
-                        </td>
-
-                        {/* Commodity Purchase Cell */}
-                        <td className="p-2 border-r border-slate-100 bg-amber-50/20">
-                          {cpHeader ? (
-                            <input
-                              type="text"
-                              value={row[cpHeader] !== undefined ? row[cpHeader] : ''}
-                              onChange={(e) => handleCellChange(rowIndex, cpHeader, e.target.value)}
-                              className={`w-full px-2 py-1.5 text-xs font-bold text-amber-950 bg-transparent border border-transparent hover:border-amber-300 focus:border-amber-500 focus:bg-white rounded outline-none transition text-right ${
-                                modifiedCellKeys.has(`${rowIndex}-${cpHeader}`) ? 'bg-indigo-50 border-indigo-300' : ''
+                                modifiedCellKeys.has(`${rowIndex}-${loanHeader}`) ? 'bg-emerald-50 border-emerald-300' : ''
                               }`}
                             />
                           ) : (
@@ -1427,14 +1370,14 @@ export default function DynamicNormalizationWorkbench({
                         </td>
 
                         {/* Muslim Community Account Cell */}
-                        <td className="p-2 border-r border-slate-100 bg-teal-50/20">
+                        <td className="p-2 border-r border-slate-100 bg-[#ECFDF5]">
                           {mcHeader ? (
                             <input
                               type="text"
                               value={row[mcHeader] !== undefined ? row[mcHeader] : ''}
                               onChange={(e) => handleCellChange(rowIndex, mcHeader, e.target.value)}
-                              className={`w-full px-2 py-1.5 text-xs font-bold text-teal-950 bg-transparent border border-transparent hover:border-teal-300 focus:border-teal-500 focus:bg-white rounded outline-none transition text-right ${
-                                modifiedCellKeys.has(`${rowIndex}-${mcHeader}`) ? 'bg-indigo-50 border-indigo-300' : ''
+                              className={`w-full px-2 py-1.5 text-xs font-bold text-[#0F172A] bg-transparent border border-transparent hover:border-[#A7F3D0] focus:border-[#059669] focus:bg-white rounded outline-none transition text-right ${
+                                modifiedCellKeys.has(`${rowIndex}-${mcHeader}`) ? 'bg-emerald-50 border-emerald-300' : ''
                               }`}
                             />
                           ) : (
@@ -1449,8 +1392,8 @@ export default function DynamicNormalizationWorkbench({
                               type="text"
                               value={row[totalHeader] !== undefined ? row[totalHeader] : ''}
                               onChange={(e) => handleCellChange(rowIndex, totalHeader, e.target.value)}
-                              className={`w-full px-2 py-1.5 text-xs font-black text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-500 focus:bg-white rounded outline-none transition text-right ${
-                                modifiedCellKeys.has(`${rowIndex}-${totalHeader}`) ? 'bg-indigo-50 border-indigo-300' : ''
+                              className={`w-full px-2 py-1.5 text-xs font-black text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-[#059669] focus:bg-white rounded outline-none transition text-right ${
+                                modifiedCellKeys.has(`${rowIndex}-${totalHeader}`) ? 'bg-emerald-50 border-emerald-300' : ''
                               }`}
                             />
                           ) : (
@@ -1473,19 +1416,19 @@ export default function DynamicNormalizationWorkbench({
                               Surplus +₦{variance.toLocaleString()}
                             </div>
                           ) : (
-                            <div className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-black uppercase">
-                              <CheckCircle2 size={11} className="text-emerald-700" />
+                            <div className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#DCFCE7] text-[#15803D] rounded-lg text-[10px] font-black uppercase">
+                              <CheckCircle2 size={11} className="text-[#15803D]" />
                               Balanced ₦0
                             </div>
                           )}
                         </td>
 
                         {/* Next Month Recommendation */}
-                        <td className="p-2 border-r border-slate-100 bg-indigo-50/30 text-right font-sans">
-                          <span className="text-xs font-black text-indigo-950 block">
+                        <td className="p-2 border-r border-slate-100 bg-emerald-50/30 text-right font-sans">
+                          <span className="text-xs font-black text-emerald-950 block">
                             ₦{nextMonthRecommended.toLocaleString()}
                           </span>
-                          <span className="text-[9px] text-indigo-700/80 font-medium block">
+                          <span className="text-[9px] text-emerald-700/80 font-medium block">
                             {variance !== 0 ? (variance < 0 ? '+Rollover Shortfall' : '-Credit Offset') : 'Standard Recurrent'}
                           </span>
                         </td>
@@ -1528,7 +1471,7 @@ export default function DynamicNormalizationWorkbench({
             <div className="flex items-center gap-2">
               <button
                 onClick={handleAutoBalanceSplits}
-                className="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1"
+                className="text-emerald-600 hover:text-emerald-800 font-bold flex items-center gap-1"
               >
                 <Sparkles size={13} /> Fix math discrepancies automatically
               </button>
@@ -1567,7 +1510,7 @@ export default function DynamicNormalizationWorkbench({
                   <p className="text-xl font-black text-white mt-1">
                     ₦{accountTotals.totalSentToBursary.toLocaleString()}
                   </p>
-                  <span className="text-[10px] text-emerald-400 font-medium">Expected Ingestion</span>
+                  <span className="text-[10px] text-[#6EE7B7] font-medium">Expected Ingestion</span>
                 </div>
 
                 <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
@@ -1577,7 +1520,7 @@ export default function DynamicNormalizationWorkbench({
                   <p className="text-xl font-black text-white mt-1">
                     ₦{accountTotals.totalSplitSum.toLocaleString()}
                   </p>
-                  <span className="text-[10px] text-blue-400 font-medium">Split across 6 accounts</span>
+                  <span className="text-[10px] text-emerald-400 font-medium">Split across 5 accounts</span>
                 </div>
 
                 <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
@@ -1585,7 +1528,7 @@ export default function DynamicNormalizationWorkbench({
                     Net Disparity Variance
                   </span>
                   <p className={`text-xl font-black mt-1 ${
-                    accountTotals.totalDisparityVariance === 0 ? 'text-emerald-400' :
+                    accountTotals.totalDisparityVariance === 0 ? 'text-[#6EE7B7]' :
                     accountTotals.totalDisparityVariance < 0 ? 'text-rose-400' : 'text-amber-400'
                   }`}>
                     ₦{accountTotals.totalDisparityVariance.toLocaleString()}
@@ -1595,14 +1538,14 @@ export default function DynamicNormalizationWorkbench({
                   </span>
                 </div>
 
-                <div className="bg-emerald-500/20 backdrop-blur-md p-4 rounded-2xl border border-emerald-500/30">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-300">
+                <div className="bg-[#059669]/15 backdrop-blur-md p-4 rounded-2xl border border-[#A7F3D0]">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-100">
                     Next Month Rec. Sum
                   </span>
-                  <p className="text-xl font-black text-emerald-200 mt-1">
+                  <p className="text-xl font-black text-emerald-100 mt-1">
                     ₦{(accountTotals.totalSentToBursary + (accountTotals.totalDisparityVariance < 0 ? Math.abs(accountTotals.totalDisparityVariance) : 0)).toLocaleString()}
                   </p>
-                  <span className="text-[10px] text-emerald-300 font-medium">Ready for Bursary export</span>
+                  <span className="text-[10px] text-emerald-100 font-medium">Ready for Bursary export</span>
                 </div>
               </div>
 
@@ -1610,7 +1553,7 @@ export default function DynamicNormalizationWorkbench({
               <div className="flex flex-wrap items-center gap-3 mt-6 pt-6 border-t border-white/10">
                 <button
                   onClick={() => handleExportNextMonthSchedule('xlsx')}
-                  className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow-lg shadow-emerald-950/30"
+                  className="px-5 py-2.5 bg-[#059669]/15 hover:bg-[#047857] text-slate-950 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow-lg shadow-[#059669]/15"
                 >
                   <Download size={15} />
                   Download Next Month Bursary Schedule (.xlsx)
@@ -1657,7 +1600,7 @@ export default function DynamicNormalizationWorkbench({
                 <button
                   onClick={() => setStatusFilter('valid')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                    statusFilter === 'valid' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-emerald-700'
+                    statusFilter === 'valid' ? 'bg-[#059669] text-white' : 'bg-slate-100 text-[#15803D]'
                   }`}
                 >
                   Balanced ({cooperatorDisparityList.length - (accountTotals.shortfallCount + accountTotals.surplusCount)})
@@ -1674,7 +1617,7 @@ export default function DynamicNormalizationWorkbench({
                     <th className="p-3 text-right">SENT (to Bursary)</th>
                     <th className="p-3 text-right">Actual Deducted Sum</th>
                     <th className="p-3 text-center">Disparity / Variance</th>
-                    <th className="p-3 text-right bg-indigo-50/50 text-indigo-900">Next Month Recommended</th>
+                    <th className="p-3 text-right bg-emerald-50/50 text-emerald-900">Next Month Recommended</th>
                     <th className="p-3">Instruction Note for Bursary</th>
                   </tr>
                 </thead>
@@ -1710,16 +1653,16 @@ export default function DynamicNormalizationWorkbench({
                               <ArrowUpRight size={11} /> Surplus +₦{item.variance.toLocaleString()}
                             </span>
                           ) : (
-                            <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-[10px] font-black rounded-lg uppercase inline-flex items-center gap-1">
+                            <span className="px-2.5 py-1 bg-[#DCFCE7] text-[#15803D] text-[10px] font-black rounded-lg uppercase inline-flex items-center gap-1">
                               <CheckCircle2 size={11} /> Balanced ₦0
                             </span>
                           )}
                         </td>
-                        <td className="p-3 text-right bg-indigo-50/30 font-sans">
-                          <p className="text-xs font-black text-indigo-950 font-mono">
+                        <td className="p-3 text-right bg-emerald-50/30 font-sans">
+                          <p className="text-xs font-black text-emerald-950 font-mono">
                             ₦{item.nextMonthRecommended.toLocaleString()}
                           </p>
-                          <p className="text-[9px] text-indigo-700 font-sans font-semibold">
+                          <p className="text-[9px] text-emerald-700 font-sans font-semibold">
                             {item.variance < 0 ? '+₦' + Math.abs(item.variance).toLocaleString() + ' shortfall' : item.variance > 0 ? '-₦' + item.variance.toLocaleString() + ' surplus' : 'Recurrent'}
                           </p>
                         </td>
@@ -1736,18 +1679,18 @@ export default function DynamicNormalizationWorkbench({
         </div>
       )}
 
-      {/* VIEW 3: ACCOUNT DISTRIBUTION MATRIX (6-Way Passbook Split) */}
+      {/* VIEW 3: ACCOUNT DISTRIBUTION MATRIX (5-Way Passbook Split) */}
       {activeView === 'account_distribution' && (
         <div className="bg-white border border-slate-100 rounded-[2.5rem] p-6 lg:p-8 shadow-sm space-y-6">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 bg-indigo-100 text-indigo-800 text-[10px] font-black uppercase tracking-wider rounded-md">
+              <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider rounded-md">
                 Passbook Sub-Ledger Matrix
               </span>
               <span className="text-xs text-slate-400 font-mono font-medium">{activeSheetName}</span>
             </div>
             <h3 className="text-2xl font-black text-slate-900 tracking-tight mt-1 font-headline">
-              6-Way Member Passbook Allocation
+              5-Way Member Passbook Allocation
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Visualize how every contributor's gross salary deduction is split into their respective cooperative passbook sub-accounts.
@@ -1760,12 +1703,11 @@ export default function DynamicNormalizationWorkbench({
                 <tr className="bg-slate-100 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-wider">
                   <th className="p-3">#</th>
                   <th className="p-3">Cooperator</th>
-                  <th className="p-3 text-right bg-emerald-50 text-emerald-900">Ordinary Savings</th>
-                  <th className="p-3 text-right bg-blue-50 text-blue-900">Special Savings</th>
+                  <th className="p-3 text-right bg-[#ECFDF5] text-[#0F172A]">Ordinary Savings</th>
+                  <th className="p-3 text-right bg-emerald-50 text-emerald-900">Special Savings</th>
                   <th className="p-3 text-right bg-purple-50 text-purple-900">Investment</th>
                   <th className="p-3 text-right bg-rose-50 text-rose-900">Loan Repayment</th>
-                  <th className="p-3 text-right bg-amber-50 text-amber-900">Commodity</th>
-                  <th className="p-3 text-right bg-teal-50 text-teal-900">Muslim Community</th>
+                  <th className="p-3 text-right bg-[#ECFDF5] text-[#0F172A]">Muslim Community</th>
                   <th className="p-3 text-right bg-slate-200 text-slate-900">Gross Total</th>
                 </tr>
               </thead>
@@ -1777,12 +1719,11 @@ export default function DynamicNormalizationWorkbench({
                       <span className="font-extrabold text-slate-900 block">{item.name}</span>
                       <span className="text-[10px] text-slate-400 font-mono">{item.id}</span>
                     </td>
-                    <td className="p-3 text-right bg-emerald-50/30 text-emerald-950 font-bold">₦{item.os.toLocaleString()}</td>
-                    <td className="p-3 text-right bg-blue-50/30 text-blue-950 font-bold">₦{item.ss.toLocaleString()}</td>
+                    <td className="p-3 text-right bg-[#ECFDF5] text-[#0F172A] font-bold">₦{item.os.toLocaleString()}</td>
+                    <td className="p-3 text-right bg-emerald-50/30 text-emerald-950 font-bold">₦{item.ss.toLocaleString()}</td>
                     <td className="p-3 text-right bg-purple-50/30 text-purple-950 font-bold">₦{item.inv.toLocaleString()}</td>
                     <td className="p-3 text-right bg-rose-50/30 text-rose-950 font-bold">₦{item.loan.toLocaleString()}</td>
-                    <td className="p-3 text-right bg-amber-50/30 text-amber-950 font-bold">₦{item.cp.toLocaleString()}</td>
-                    <td className="p-3 text-right bg-teal-50/30 text-teal-950 font-bold">₦{item.mc.toLocaleString()}</td>
+                    <td className="p-3 text-right bg-[#ECFDF5] text-[#0F172A] font-bold">₦{item.mc.toLocaleString()}</td>
                     <td className="p-3 text-right bg-slate-100/60 text-slate-900 font-black">₦{item.actualSum.toLocaleString()}</td>
                   </tr>
                 ))}
@@ -1790,13 +1731,12 @@ export default function DynamicNormalizationWorkbench({
               <tfoot>
                 <tr className="bg-slate-900 text-white font-mono font-black text-xs">
                   <td className="p-3 text-center" colSpan={2}>TOTALS ({cooperatorDisparityList.length} Members)</td>
-                  <td className="p-3 text-right text-emerald-400">₦{accountTotals.totalOrdinarySavings.toLocaleString()}</td>
-                  <td className="p-3 text-right text-blue-400">₦{accountTotals.totalSpecialSavings.toLocaleString()}</td>
+                  <td className="p-3 text-right text-[#6EE7B7]">₦{accountTotals.totalOrdinarySavings.toLocaleString()}</td>
+                  <td className="p-3 text-right text-emerald-400">₦{accountTotals.totalSpecialSavings.toLocaleString()}</td>
                   <td className="p-3 text-right text-purple-400">₦{accountTotals.totalInvestment.toLocaleString()}</td>
                   <td className="p-3 text-right text-rose-400">₦{accountTotals.totalLoanRepayment.toLocaleString()}</td>
-                  <td className="p-3 text-right text-amber-400">₦{accountTotals.totalCommodity.toLocaleString()}</td>
-                  <td className="p-3 text-right text-teal-400">₦{accountTotals.totalMuslimCommunity.toLocaleString()}</td>
-                  <td className="p-3 text-right text-emerald-300">₦{accountTotals.totalSplitSum.toLocaleString()}</td>
+                  <td className="p-3 text-right text-[#6EE7B7]">₦{accountTotals.totalMuslimCommunity.toLocaleString()}</td>
+                  <td className="p-3 text-right text-emerald-100">₦{accountTotals.totalSplitSum.toLocaleString()}</td>
                 </tr>
               </tfoot>
             </table>
@@ -1809,11 +1749,11 @@ export default function DynamicNormalizationWorkbench({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-2">
-              <Layers size={16} className="text-emerald-600" />
+              <Layers size={16} className="text-[#059669]" />
               Spreadsheet Column Definitions & Destinations ({mappings.length})
             </h3>
             <span className="text-xs text-slate-400 font-medium">
-              Map file headers to the 6 individual ZIMCO account destinations or exclude unneeded columns
+              Map file headers to the 5 individual ZIMCO account destinations or exclude unneeded columns
             </span>
           </div>
 
@@ -1831,7 +1771,7 @@ export default function DynamicNormalizationWorkbench({
                       ? 'bg-slate-50/70 border-slate-200/80 opacity-70'
                       : isUnmapped
                       ? 'bg-amber-50/30 border-amber-300 shadow-sm ring-1 ring-amber-300/50'
-                      : 'bg-white border-slate-200 shadow-sm hover:border-emerald-300'
+                      : 'bg-white border-slate-200 shadow-sm hover:border-[#A7F3D0]'
                   }`}
                 >
                   <div>
@@ -1856,7 +1796,7 @@ export default function DynamicNormalizationWorkbench({
                             <AlertTriangle size={11} /> Unmapped
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider rounded-lg flex items-center gap-1">
+                          <span className="px-2.5 py-1 bg-[#ECFDF5] text-[#059669] text-[10px] font-black uppercase tracking-wider rounded-lg flex items-center gap-1">
                             <Check size={11} /> Mapped to Account
                           </span>
                         )}
@@ -1894,7 +1834,7 @@ export default function DynamicNormalizationWorkbench({
                             ? 'bg-slate-100 border-slate-300 text-slate-500' 
                             : isUnmapped
                             ? 'bg-white border-amber-400 text-amber-900 focus:ring-2 focus:ring-amber-400'
-                            : 'bg-white border-emerald-400 text-slate-800 focus:ring-2 focus:ring-emerald-500'
+                            : 'bg-white border-[#A7F3D0] text-slate-800 focus:ring-2 focus:ring-[#059669]/20'
                         }`}
                       >
                         <option value="unmapped">⚠️ -- Select / Unmapped (Requires Action) --</option>
@@ -1987,7 +1927,7 @@ export default function DynamicNormalizationWorkbench({
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <button
                   onClick={handleAutoExcludeAndProceed}
-                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-emerald-700/20 transition flex items-center justify-center gap-2"
+                  className="flex-1 py-3 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-[#059669]/15 transition flex items-center justify-center gap-2"
                 >
                   <CheckSquare size={16} />
                   Delete Extra Columns & Inject

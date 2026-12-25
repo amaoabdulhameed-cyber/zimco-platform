@@ -2,7 +2,6 @@ import React, { Component, useState, useMemo, ReactNode, ErrorInfo } from 'react
 import { 
   ArrowUpRight, 
   ArrowDownLeft, 
-  ArrowDownToLine, 
   FileDown, 
   Search, 
   X, 
@@ -24,6 +23,7 @@ import {
 import { MonthlySavingsPassbookTable, MonthlySavingsRecordItem } from '../MonthlySavingsPassbookTable';
 import { MonthlyDeductionSlipModal } from './MonthlyDeductionSlipModal';
 import { MemberViewType } from './MemberSidebar';
+import { getActiveMemberAccounts, getAccountBalance } from '../../lib/memberAccounts';
 
 interface AccountCardErrorBoundaryProps {
   cardTitle: string;
@@ -86,10 +86,6 @@ class AccountCardErrorBoundary extends Component<AccountCardErrorBoundaryProps, 
 }
 
 interface MemberOverviewTabProps {
-  isLoadingProfile?: boolean;
-  profileError?: string | null;
-  onRetryProfile?: () => void;
-  isBalancesHidden?: boolean;
   memberData: any;
   transactions: any[];
   filteredTransactions: any[];
@@ -100,7 +96,6 @@ interface MemberOverviewTabProps {
   onToggleSavingsSort: () => void;
   kycStatus: 'draft' | 'submitted' | 'failed' | 'verified';
   onNavigateView: (view: MemberViewType) => void;
-  onOpenTopUp: (defaultAccount?: string) => void;
   onDownloadPDF: (scopeAccount?: string) => void;
   isDownloadingPDF: boolean;
   activitySearchQuery: string;
@@ -110,6 +105,10 @@ interface MemberOverviewTabProps {
   activityDatePreset: string;
   setActivityDatePreset: (preset: any) => void;
   formatGreetingName: (fullName?: string) => string;
+  isLoadingProfile?: boolean;
+  profileError?: string | null;
+  onRetryProfile?: () => void;
+  isBalancesHidden?: boolean;
 }
 
 export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
@@ -123,7 +122,6 @@ export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
   onToggleSavingsSort,
   kycStatus,
   onNavigateView,
-  onOpenTopUp,
   onDownloadPDF,
   isDownloadingPDF,
   activitySearchQuery,
@@ -133,61 +131,71 @@ export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
   activityDatePreset,
   setActivityDatePreset,
   formatGreetingName,
+  isLoadingProfile = false,
+  profileError = null,
+  onRetryProfile,
+  isBalancesHidden = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'passbook' | 'transactions'>('passbook');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [activeSlipRecord, setActiveSlipRecord] = useState<MonthlySavingsRecordItem | null>(null);
 
-  // Overall account balances
-  const allOS = Number(memberData?.ordinarySavings || 0);
-  const allSS = Number(memberData?.specialSavings || 0);
-  const allIA = Number(memberData?.investment || memberData?.investmentAmount || 0);
-  const allCP = Number(memberData?.commodityPurchase || memberData?.commoditySavings || 0);
-  const allMCA = Number(memberData?.muslimCommunity || memberData?.muslimCommunitySavings || memberData?.muslimSavings || 0);
-  const allTotalBalance = allOS + allSS + allIA + allCP + allMCA;
+  // Overall account balances resolved dynamically via single source of truth
+  const allOS = getAccountBalance(memberData, 'ordinary_savings');
+  const allTotalBalance =
+    allOS +
+    getAccountBalance(memberData, 'special_savings') +
+    getAccountBalance(memberData, 'investment_pool') +
+    getAccountBalance(memberData, 'muslim_community_balance');
 
-  // Available unique months
-  const availableMonths = useMemo(() => {
-    return Array.from(new Set(monthlySavingsRecords.map(r => r.month).filter(Boolean)));
-  }, [monthlySavingsRecords]);
-
-  // Selected month record (if any)
-  const currentMonthRecord = useMemo(() => {
-    if (selectedMonth === 'all') return null;
-    return monthlySavingsRecords.find(r => r.month === selectedMonth || r.cycle === selectedMonth) || null;
-  }, [monthlySavingsRecords, selectedMonth]);
-
-  // Dynamic values depending on selected month
-  const displayOS = currentMonthRecord ? Number(currentMonthRecord.ordinarySavings || 0) : allOS;
-  const displaySS = currentMonthRecord ? Number(currentMonthRecord.specialSavings || 0) : allSS;
-  const displayIA = currentMonthRecord ? Number(currentMonthRecord.investment || 0) : allIA;
-  const displayCP = currentMonthRecord ? Number(currentMonthRecord.commodityPurchase || 0) : allCP;
-  const displayMCA = currentMonthRecord ? Number(currentMonthRecord.muslimCommunity || 0) : allMCA;
-  const displayTotal = currentMonthRecord 
-    ? Number(currentMonthRecord.total || (displayOS + displaySS + displayIA + displayCP + displayMCA))
-    : allTotalBalance;
+  // Strictly accounts with balance > 0
+  const activeAccounts = useMemo(() => getActiveMemberAccounts(memberData), [memberData]);
 
   const latestRecord = useMemo(() => {
     return monthlySavingsRecords.length > 0 ? monthlySavingsRecords[0] : null;
   }, [monthlySavingsRecords]);
 
-  const osMonthDeduction = latestRecord ? Number(latestRecord.ordinarySavings || 0) : 0;
-  const ssMonthDeduction = latestRecord ? Number(latestRecord.specialSavings || 0) : 0;
-  const iaMonthDeduction = latestRecord ? Number(latestRecord.investment || 0) : 0;
-  const cpMonthDeduction = latestRecord ? Number(latestRecord.commodityPurchase || 0) : 0;
-  const mcaMonthDeduction = latestRecord ? Number(latestRecord.muslimCommunity || 0) : 0;
-
   const maxLoanEligible = 2 * allOS;
-  const outstandingLoans = Number(memberData?.outstandingLoans || 0);
+  const outstandingLoans = getAccountBalance(memberData, 'outstanding_loans');
   const availableCredit = Math.max(0, maxLoanEligible - outstandingLoans);
 
+  const accountGridClass = useMemo(() => {
+    const count = activeAccounts.length;
+    if (count === 1) return 'grid grid-cols-1 max-w-md gap-4';
+    if (count === 2 || count === 4) return 'grid grid-cols-1 md:grid-cols-2 gap-4';
+    return 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+  }, [activeAccounts.length]);
+
   const formatCurrency = (val?: number | null) => {
+    if (isBalancesHidden) return '₦ ••••••';
     const num = typeof val === 'number' && !isNaN(val) ? val : Number(val || 0) || 0;
     return `₦${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   return (
     <div className="space-y-6 pb-12">
+      {/* Error Retry Banner if API call fails */}
+      {profileError && (
+        <div className="bg-error-container/80 border border-error/30 text-on-error-container rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs">
+            <AlertTriangle size={16} className="text-error shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Unable to refresh member balances</p>
+              <p className="opacity-90 mt-0.5">{profileError}</p>
+            </div>
+          </div>
+          {onRetryProfile && (
+            <button
+              type="button"
+              onClick={onRetryProfile}
+              className="px-3.5 py-1.5 rounded-xl bg-error text-on-error text-xs font-bold hover:opacity-90 transition cursor-pointer self-start sm:self-auto"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 1. Header Greeting & Status Overview */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -202,282 +210,153 @@ export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
       </div>
 
       {/* 2. Primary Financial Portfolio Hero Card */}
-      <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 sm:p-8 shadow-xs relative overflow-hidden">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
-            <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
-              Total Cumulative Portfolio Balance
-            </span>
-            <div className="font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold text-primary font-mono tracking-tight">
-              {formatCurrency(allTotalBalance)}
-            </div>
-            <p className="text-xs text-on-surface-variant flex items-center gap-1.5 pt-1">
-              <ShieldCheck size={14} className="text-primary" />
-              <span>
-                Recorded across {monthlySavingsRecords.length} verified monthly cycles
+      {isLoadingProfile ? (
+        <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 sm:p-8 shadow-xs animate-pulse space-y-4">
+          <div className="h-3.5 w-48 bg-surface-container-high rounded" />
+          <div className="h-11 w-64 bg-surface-container-high rounded" />
+          <div className="h-3 w-72 bg-surface-container rounded" />
+        </div>
+      ) : (
+        <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-6 sm:p-8 shadow-xs relative overflow-hidden">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
+                Total Cumulative Portfolio Balance
               </span>
-            </p>
-          </div>
+              <div className="font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold text-primary font-mono tabular-nums tracking-tight">
+                {formatCurrency(allTotalBalance)}
+              </div>
+              <p className="text-xs text-on-surface-variant flex items-center gap-1.5 pt-1">
+                <ShieldCheck size={14} className="text-primary" />
+                <span>
+                  Recorded across {monthlySavingsRecords.length} verified monthly cycles
+                </span>
+              </p>
+            </div>
 
-          {/* Core Action Button */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onDownloadPDF()}
-              disabled={isDownloadingPDF}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs transition disabled:opacity-50 cursor-pointer shadow-xs focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            >
-              <FileDown size={16} />
-              <span>{isDownloadingPDF ? 'Generating...' : 'Statement PDF'}</span>
-            </button>
+            {/* Core Action Button */}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onDownloadPDF()}
+                disabled={isDownloadingPDF}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs transition disabled:opacity-50 cursor-pointer shadow-xs focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              >
+                <FileDown size={16} />
+                <span>{isDownloadingPDF ? 'Generating...' : 'Statement PDF'}</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* 3. Account Breakdown Cards Grid (Focus on Total Money & Month Deductions) */}
+      {/* 3. Dynamic Active Accounts Breakdown Cards Grid */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-headline font-bold text-base sm:text-lg text-on-surface">
-            Savings & Investment Accounts
+          <h2 className="font-headline font-bold text-base sm:text-lg text-[#0F172A]">
+            My Active Accounts
           </h2>
-          <span className="text-xs text-on-surface-variant">5 Sub-Accounts Active</span>
+          <span className="text-xs font-semibold text-[#059669] bg-[#ECFDF5] border border-[#D1FAE5] px-2.5 py-1 rounded-md tabular-nums">
+            {activeAccounts.length} Active {activeAccounts.length === 1 ? 'Account' : 'Accounts'}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Ordinary Savings */}
-          <AccountCardErrorBoundary cardTitle="Ordinary Savings (OS)">
-            <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4 sm:p-5 hover:border-primary/40 transition flex flex-col justify-between h-full">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-on-surface">Ordinary Savings (OS)</span>
-                </div>
-                <p className="text-[11px] text-on-surface-variant pt-1">
-                  Total Money in Account
-                </p>
-                <p className="font-headline text-xl font-extrabold text-on-surface font-mono">
-                  {formatCurrency(allOS)}
-                </p>
-                <div className="pt-2">
-                  <div className="flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/40">
-                    <span className="text-[11px] text-on-surface-variant font-medium">Month Deduction ({latestRecord?.month || 'Current Cycle'})</span>
-                    <span className="font-mono font-bold text-emerald-700 text-xs">{formatCurrency(osMonthDeduction)}</span>
-                  </div>
-                </div>
+        {isLoadingProfile ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="bg-white border border-[#E5E9E7] rounded-2xl p-5 animate-pulse space-y-3">
+                <div className="h-3.5 w-32 bg-slate-200 rounded" />
+                <div className="h-7 w-40 bg-slate-200 rounded" />
+                <div className="h-8 w-full bg-[#F4F6F5] rounded-lg" />
               </div>
-              <div className="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => onNavigateView('os')}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <span>View Monthly Ledger</span>
-                  <ChevronRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenTopUp('ordinarySavings')}
-                  className="text-xs text-on-surface-variant hover:text-on-surface font-medium cursor-pointer"
-                >
-                  + Deposit
-                </button>
-              </div>
+            ))}
+          </div>
+        ) : activeAccounts.length === 0 ? (
+          <div className="bg-white border border-[#E5E9E7] rounded-2xl p-8 sm:p-10 text-center space-y-2.5">
+            <div className="w-12 h-12 rounded-xl bg-[#F4F6F5] text-[#64748B] flex items-center justify-center mx-auto border border-[#E5E9E7]">
+              <Wallet size={22} />
             </div>
-          </AccountCardErrorBoundary>
+            <p className="text-sm font-bold text-[#0F172A]">No active account balances yet</p>
+            <p className="text-xs text-[#64748B] max-w-md mx-auto leading-relaxed">
+              No active account balances yet — accounts will appear here once your brought-forward balance or deductions are posted.
+            </p>
+          </div>
+        ) : (
+          <div className={accountGridClass}>
+            {activeAccounts.map((acc) => {
+              const isLoan = acc.key === 'outstanding_loans';
+              const monthDeduction = latestRecord ? Number(latestRecord[acc.recordField] || 0) : 0;
 
-          {/* Special Savings */}
-          <AccountCardErrorBoundary cardTitle="Special Savings (SS)">
-            <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4 sm:p-5 hover:border-primary/40 transition flex flex-col justify-between h-full">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-on-surface">Special Savings (SS)</span>
-                </div>
-                <p className="text-[11px] text-on-surface-variant pt-1">
-                  Total Money in Account
-                </p>
-                <p className="font-headline text-xl font-extrabold text-on-surface font-mono">
-                  {formatCurrency(allSS)}
-                </p>
-                <div className="pt-2">
-                  <div className="flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/40">
-                    <span className="text-[11px] text-on-surface-variant font-medium">Month Deduction ({latestRecord?.month || 'Current Cycle'})</span>
-                    <span className="font-mono font-bold text-primary text-xs">{formatCurrency(ssMonthDeduction)}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => onNavigateView('ss')}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <span>View Monthly Ledger</span>
-                  <ChevronRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenTopUp('specialSavings')}
-                  className="text-xs text-on-surface-variant hover:text-on-surface font-medium cursor-pointer"
-                >
-                  + Deposit
-                </button>
-              </div>
-            </div>
-          </AccountCardErrorBoundary>
+              return (
+                <AccountCardErrorBoundary key={acc.key} cardTitle={`${acc.label} (${acc.code})`}>
+                  <div className={`border rounded-2xl p-4 sm:p-5 shadow-xs transition flex flex-col justify-between h-full ${
+                    isLoan
+                      ? 'bg-white border-[#FECACA] hover:border-[#B91C1C]/50'
+                      : 'bg-white border-[#E5E9E7] hover:border-[#059669]/40'
+                  }`}>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#0F172A]">
+                          {acc.label} ({acc.code})
+                        </span>
+                        {acc.key === 'ordinary_savings' && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5] font-mono tabular-nums whitespace-nowrap">
+                            2× Power: {formatCurrency(maxLoanEligible)}
+                          </span>
+                        )}
+                        {isLoan && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] whitespace-nowrap">
+                            Active Loan
+                          </span>
+                        )}
+                      </div>
 
-          {/* Investment Capital */}
-          <AccountCardErrorBoundary cardTitle="Investment Capital (IA)">
-            <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4 sm:p-5 hover:border-primary/40 transition flex flex-col justify-between h-full">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-on-surface">Investment Capital (IA)</span>
-                </div>
-                <p className="text-[11px] text-on-surface-variant pt-1">
-                  Total Money in Account
-                </p>
-                <p className="font-headline text-xl font-extrabold text-on-surface font-mono">
-                  {formatCurrency(allIA)}
-                </p>
-                <div className="pt-2">
-                  <div className="flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/40">
-                    <span className="text-[11px] text-on-surface-variant font-medium">Month Deduction ({latestRecord?.month || 'Current Cycle'})</span>
-                    <span className="font-mono font-bold text-primary text-xs">{formatCurrency(iaMonthDeduction)}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => onNavigateView('ia')}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <span>View Monthly Ledger</span>
-                  <ChevronRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenTopUp('investment')}
-                  className="text-xs text-on-surface-variant hover:text-on-surface font-medium cursor-pointer"
-                >
-                  + Deposit
-                </button>
-              </div>
-            </div>
-          </AccountCardErrorBoundary>
+                      <p className="text-[11px] text-[#64748B] pt-1">
+                        {isLoan ? 'Outstanding Loan Balance' : 'Total Money in Account'}
+                      </p>
+                      <p className={`font-headline text-xl font-extrabold font-mono tabular-nums ${
+                        isLoan ? 'text-[#B91C1C]' : 'text-[#0F172A]'
+                      }`}>
+                        {formatCurrency(acc.balance)}
+                      </p>
 
-          {/* Commodity Purchase */}
-          <AccountCardErrorBoundary cardTitle="Commodity Purchase (CP)">
-            <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4 sm:p-5 hover:border-primary/40 transition flex flex-col justify-between h-full">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-on-surface">Commodity Purchase (CP)</span>
-                </div>
-                <p className="text-[11px] text-on-surface-variant pt-1">
-                  Total Money in Account
-                </p>
-                <p className="font-headline text-xl font-extrabold text-on-surface font-mono">
-                  {formatCurrency(allCP)}
-                </p>
-                <div className="pt-2">
-                  <div className="flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/40">
-                    <span className="text-[11px] text-on-surface-variant font-medium">Month Deduction ({latestRecord?.month || 'Current Cycle'})</span>
-                    <span className="font-mono font-bold text-primary text-xs">{formatCurrency(cpMonthDeduction)}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => onNavigateView('cp')}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <span>View Monthly Ledger</span>
-                  <ChevronRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenTopUp('commodity')}
-                  className="text-xs text-on-surface-variant hover:text-on-surface font-medium cursor-pointer"
-                >
-                  + Deposit
-                </button>
-              </div>
-            </div>
-          </AccountCardErrorBoundary>
+                      <div className="pt-2">
+                        <div className="flex items-center justify-between bg-[#F4F6F5] px-2.5 py-1.5 rounded-lg border border-[#E5E9E7]">
+                          <span className="text-[11px] text-[#64748B] font-medium truncate pr-2">
+                            {isLoan
+                              ? `Monthly Repayment (${latestRecord?.month || 'Current'})`
+                              : `Month Deduction (${latestRecord?.month || 'Current'})`}
+                          </span>
+                          <span className={`font-mono font-bold text-xs tabular-nums whitespace-nowrap ${
+                            isLoan ? 'text-[#B91C1C]' : 'text-[#059669]'
+                          }`}>
+                            {formatCurrency(monthDeduction)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
-          {/* Muslim Community Account */}
-          <AccountCardErrorBoundary cardTitle="Muslim Community Levy (MCA)" className="sm:col-span-2 lg:col-span-1">
-            <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4 sm:p-5 hover:border-primary/40 transition flex flex-col justify-between h-full">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-on-surface">Muslim Community Levy (MCA)</span>
-                </div>
-                <p className="text-[11px] text-on-surface-variant pt-1">
-                  Total Money in Account
-                </p>
-                <p className="font-headline text-xl font-extrabold text-on-surface font-mono">
-                  {formatCurrency(allMCA)}
-                </p>
-                <div className="pt-2">
-                  <div className="flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/40">
-                    <span className="text-[11px] text-on-surface-variant font-medium">Month Deduction ({latestRecord?.month || 'Current Cycle'})</span>
-                    <span className="font-mono font-bold text-primary text-xs">{formatCurrency(mcaMonthDeduction)}</span>
+                    <div className="mt-4 pt-3 border-t border-[#E5E9E7] flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onNavigateView(acc.viewKey)}
+                        className="text-xs font-bold text-[#059669] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>{isLoan ? 'Manage Loan Facility' : 'View Monthly Ledger'}</span>
+                        <ChevronRight size={14} />
+                      </button>
+                      {isLoan && allOS > 0 && (
+                        <span className="text-[11px] text-[#64748B] font-mono tabular-nums">
+                          Headroom: {formatCurrency(availableCredit)}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </div>
-              <div className="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => onNavigateView('mca')}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <span>View Monthly Ledger</span>
-                  <ChevronRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenTopUp('muslimCommunity')}
-                  className="text-xs text-on-surface-variant hover:text-on-surface font-medium cursor-pointer"
-                >
-                  + Deposit
-                </button>
-              </div>
-            </div>
-          </AccountCardErrorBoundary>
-
-          {/* Loan Eligibility Quick Card */}
-          <AccountCardErrorBoundary cardTitle="Loan Credit Line" className="sm:col-span-2 lg:col-span-1">
-            <div className="bg-surface-container-low border border-outline-variant/60 rounded-2xl p-4 sm:p-5 flex flex-col justify-between h-full">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-                    <CreditCard size={15} className="text-primary" />
-                    <span>Loan Credit Line</span>
-                  </span>
-                  <span className="text-[10px] font-bold text-on-surface-variant">2x OS Balance</span>
-                </div>
-                <p className="text-[11px] text-on-surface-variant">Available borrowing headroom based on Ordinary Savings</p>
-                <p className="font-headline text-xl font-extrabold text-primary font-mono pt-2">
-                  {formatCurrency(availableCredit)}
-                </p>
-              </div>
-              <div className="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => onNavigateView('loans')}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <span>Apply / Manage Loans</span>
-                  <ChevronRight size={14} />
-                </button>
-                {outstandingLoans > 0 && (
-                  <span className="text-[11px] font-mono text-rose-700 font-bold">
-                    Owing {formatCurrency(outstandingLoans)}
-                  </span>
-                )}
-              </div>
-            </div>
-          </AccountCardErrorBoundary>
-        </div>
+                </AccountCardErrorBoundary>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* 5. Passbook & Activity Section with Progressive Tabs */}
@@ -525,6 +404,7 @@ export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
         {activeTab === 'passbook' && (
           <MonthlySavingsPassbookTable
             records={monthlySavingsRecords}
+            memberData={memberData}
             expandedMonthKey={expandedMonthKey}
             onToggleExpand={onToggleExpandMonth}
             sortAscending={savingsSortAscending}
@@ -568,7 +448,6 @@ export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
                   <option value="all">All Categories</option>
                   <option value="savings">Savings</option>
                   <option value="loans">Loans</option>
-                  <option value="commodities">Commodities</option>
                   <option value="withdrawals">Withdrawals</option>
                   <option value="fees">Fees & Levies</option>
                 </select>
@@ -612,7 +491,7 @@ export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
                           <div className="flex items-center gap-2.5">
                             <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                               tx.type === 'credit' 
-                                ? 'bg-emerald-50 text-emerald-700' 
+                                ? 'bg-[#ECFDF5] text-[#059669]' 
                                 : 'bg-rose-50 text-rose-700'
                             }`}>
                               {tx.type === 'credit' ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
@@ -624,7 +503,7 @@ export const MemberOverviewTab: React.FC<MemberOverviewTabProps> = ({
                           </div>
                         </td>
                         <td className={`py-3 px-3 font-mono font-bold text-right whitespace-nowrap ${
-                          tx.type === 'credit' ? 'text-emerald-700' : 'text-rose-700'
+                          tx.type === 'credit' ? 'text-[#059669]' : 'text-rose-700'
                         }`}>
                           {tx.type === 'credit' ? '+' : '-'}{tx.amount}
                         </td>

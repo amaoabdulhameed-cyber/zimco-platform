@@ -1,7 +1,10 @@
-
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import AdminLayout, { NavItem } from './AdminLayout';
-import zimcoLogo from '@/assets/images/zimco_logo_1780347665840.png';
+import {
+  PrintDocumentHeader,
+  PrintDocumentFooter,
+  formatPrintRef,
+} from '../../components/shared/PrintDocumentLayout';
 import {
   ShieldCheck,
   FileText,
@@ -17,17 +20,15 @@ import {
   Clock,
   Activity,
   Banknote,
-  Package,
   ShieldAlert,
   Info,
   RefreshCw,
   UserCircle,
 } from 'lucide-react';
 import StaffProfile from './StaffProfile';
-import { apiClient } from '../../lib/apiClient';
 
 export type AuditSection = 'overview' | 'logs' | 'financial' | 'reports' | 'profile';
-export type AuditPortalScope = 'All' | 'Loans' | 'Bursary' | 'Stock' | 'Members' | 'Auth';
+export type AuditPortalScope = 'All' | 'Loans' | 'Bursary' | 'Members' | 'Auth';
 export type AuditSeverity = 'verified' | 'info' | 'warning' | 'critical';
 export type AuditDatePreset = 'all' | 'today' | '7d' | 'month';
 
@@ -39,7 +40,7 @@ export interface AuditLogEntry {
   actorName: string;
   actorRole: string;
   portal: Exclude<AuditPortalScope, 'All'>;
-  category: 'financial' | 'loan' | 'stock' | 'security' | 'directory';
+  category: 'financial' | 'loan' | 'security' | 'directory';
   action: string;
   targetEntity: string;
   targetId?: string;
@@ -54,7 +55,6 @@ const PORTAL_FILTER_PILLS: AuditPortalScope[] = [
   'All',
   'Loans',
   'Bursary',
-  'Stock',
   'Members',
   'Auth',
 ];
@@ -62,9 +62,9 @@ const PORTAL_FILTER_PILLS: AuditPortalScope[] = [
 function getSeverityBadgeStyle(severity: AuditSeverity): string {
   switch (severity) {
     case 'verified':
-      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      return 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]';
     case 'warning':
-      return 'bg-amber-50 text-[#9c711b] border-amber-200';
+      return 'bg-amber-50 text-[#B45309] border-amber-200';
     case 'critical':
       return 'bg-rose-50 text-rose-800 border-rose-200';
     case 'info':
@@ -90,13 +90,11 @@ function getSeverityIcon(severity: AuditSeverity) {
 function getPortalBadgeStyle(portal: Exclude<AuditPortalScope, 'All'>): string {
   switch (portal) {
     case 'Loans':
-      return 'bg-amber-50 text-[#9c711b] border-amber-200';
+      return 'bg-amber-50 text-[#B45309] border-amber-200';
     case 'Bursary':
       return 'bg-sky-50 text-sky-800 border-sky-200';
-    case 'Stock':
-      return 'bg-violet-50 text-violet-800 border-violet-200';
     case 'Members':
-      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      return 'bg-[#ECFDF5] text-[#059669] border-[#D1FAE5]';
     case 'Auth':
     default:
       return 'bg-slate-100 text-slate-700 border-slate-200';
@@ -114,24 +112,10 @@ function formatNaira(amount?: number): string {
 export default function AuditDashboard() {
   const [activeSection, setActiveSection] = useState<AuditSection>('overview');
 
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  // Local placeholder state ready for PostgreSQL wiring
+  // TODO: Connect to GET /api/audit-logs
+  const [auditLogs] = useState<AuditLogEntry[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const loadAuditLogs = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
-      const data = await apiClient.audit.list(250);
-      setAuditLogs(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error('Failed to fetch audit logs:', err);
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadAuditLogs();
-  }, [loadAuditLogs]);
 
   // Filters for Logs & Financial Trail
   const [searchQuery, setSearchQuery] = useState('');
@@ -160,7 +144,13 @@ export default function AuditDashboard() {
     return () => window.removeEventListener('keydown', handleEsc);
   }, [inspectedEvent, isPrintModalOpen]);
 
-
+  const handleRefreshPlaceholder = () => {
+    // TODO: Connect to GET /api/audit-logs
+    setIsRefreshing(true);
+    window.setTimeout(() => {
+      setIsRefreshing(false);
+    }, 350);
+  };
 
   // KPI & Section Derived Collections
   const financialLogs = useMemo(() => {
@@ -175,12 +165,6 @@ export default function AuditDashboard() {
   const loanLogs = useMemo(() => {
     return auditLogs.filter(
       (entry) => entry.category === 'loan' || entry.portal === 'Loans'
-    );
-  }, [auditLogs]);
-
-  const stockLogs = useMemo(() => {
-    return auditLogs.filter(
-      (entry) => entry.category === 'stock' || entry.portal === 'Stock'
     );
   }, [auditLogs]);
 
@@ -355,145 +339,108 @@ export default function AuditDashboard() {
     minute: '2-digit',
   });
 
-  const renderPrintableAuditSheet = (rows: AuditLogEntry[], scopeLabel: string) => (
-    <div
-      id="zimco-audit-report-sheet"
-      className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 text-slate-900 shadow-xs print:border-none print:shadow-none print:p-0 print:rounded-none"
-    >
-      {/* Official ZIMCO Cooperative Letterhead */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-emerald-900/20 pb-5">
-        <div className="flex items-center gap-4">
-          <img
-            src={zimcoLogo}
-            alt="ZIMCO Cooperative Society Logo"
-            referrerPolicy="no-referrer"
-            style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
-            className="w-16 h-16 rounded-xl object-contain border border-slate-200 bg-white p-1 shrink-0"
-          />
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-800">
-              ZIMCO Cooperative Society
-            </p>
-            <h2 className="font-headline font-extrabold text-xl sm:text-2xl text-slate-900 leading-tight">
-              Internal Audit &amp; Compliance Report
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Scope: <strong className="text-slate-800">{scopeLabel}</strong>
-            </p>
-          </div>
-        </div>
+  const renderPrintableAuditSheet = (rows: AuditLogEntry[], scopeLabel: string) => {
+    const auditRef = formatPrintRef('AUD', `${auditorId}-${rows.length}`);
+    return (
+      <div
+        id="zimco-audit-report-sheet"
+        className="zimco-print-sheet bg-white border border-[#E5E9E7] rounded-2xl p-6 sm:p-8 space-y-6 text-[#0F172A] shadow-xs print:border-none print:shadow-none print:p-0 print:rounded-none"
+      >
+        <PrintDocumentHeader
+          documentTitle="Audit Activity Report"
+          period={`${rows.length} record${rows.length === 1 ? '' : 's'}`}
+          primaryLabel="Report Scope"
+          primaryValue={scopeLabel}
+          dateGenerated={printedDateTimeLabel}
+          generatedBy={`${auditorName} (${auditorId})`}
+          referenceId={auditRef}
+        />
 
-        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs space-y-1 min-w-[230px]">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-slate-500">Auditor Name:</span>
-            <span className="font-bold text-slate-900 text-right">{auditorName}</span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-slate-500">Auditor ID:</span>
-            <span className="font-mono font-bold text-emerald-900">{auditorId}</span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-slate-500">Total Records:</span>
-            <span className="font-mono font-bold text-slate-900 tabular-nums">{rows.length}</span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-slate-500">Date Printed:</span>
-            <span className="font-semibold text-slate-800 tabular-nums">{printedDateLabel}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Essential Audit Columns Table */}
-      <div className="overflow-x-auto border border-slate-200 rounded-xl">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200">
-              <th className="py-2.5 px-3 font-bold">Timestamp</th>
-              <th className="py-2.5 px-3 font-bold">Actor (ID)</th>
-              <th className="py-2.5 px-3 font-bold">Portal</th>
-              <th className="py-2.5 px-3 font-bold">Action</th>
-              <th className="py-2.5 px-3 font-bold">Target / Summary</th>
-              <th className="py-2.5 px-3 font-bold text-right">Amount (₦)</th>
-              <th className="py-2.5 px-3 font-bold">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200/80">
-            {rows.length === 0 ? (
+        {/* Essential Audit Columns Table (Horizontal Hairlines Only) */}
+        <div className="overflow-x-auto">
+          <table className="zimco-print-table text-xs">
+            <thead>
               <tr>
-                <td colSpan={7} className="py-10 px-4 text-center text-xs text-slate-500">
-                  No audit events available for the selected filter criteria. Connect{' '}
-                  <span className="font-mono font-semibold text-slate-700">GET /api/audit-logs</span>{' '}
-                  to populate live cooperative audit trails.
-                </td>
+                <th className="text-left">Timestamp</th>
+                <th className="text-left">Actor (ID)</th>
+                <th className="text-left">Portal</th>
+                <th className="text-left">Action</th>
+                <th className="text-left">Target / Summary</th>
+                <th className="zimco-print-num">Amount (₦)</th>
+                <th className="text-left">Status</th>
               </tr>
-            ) : (
-              rows.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="py-2.5 px-3 font-mono text-[11px] text-slate-700 whitespace-nowrap tabular-nums">
-                    {entry.timestamp}
-                  </td>
-                  <td className="py-2.5 px-3 whitespace-nowrap">
-                    <span className="font-semibold text-slate-900 block">{entry.actorName}</span>
-                    <span className="font-mono text-[10px] text-slate-500">{entry.actorId}</span>
-                  </td>
-                  <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">
-                    {entry.portal}
-                  </td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">
-                    {entry.action}
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700">
-                    <span className="font-semibold text-slate-900">{entry.targetEntity}</span>
-                    {entry.summary ? ` — ${entry.summary}` : ''}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
-                    {formatNaira(entry.amount)}
-                  </td>
-                  <td className="py-2.5 px-3 uppercase text-[10px] font-bold text-slate-700 whitespace-nowrap">
-                    {entry.severity}
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 px-4 text-center text-xs text-[#64748B]">
+                    No audit events available for the selected filter criteria. Connect{' '}
+                    <span className="font-mono font-semibold text-[#0F172A]">GET /api/audit-logs</span>{' '}
+                    to populate live cooperative audit trails.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Audit Sign-Off Footer */}
-      <div className="pt-4 border-t border-slate-200 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
-          <span>
-            Official Audit Record — ZIMCO Cooperative Multipurpose Society
-          </span>
-          <span className="font-mono">Generated {printedDateTimeLabel}</span>
+              ) : (
+                rows.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="font-mono text-[11px] text-[#64748B] whitespace-nowrap tabular-nums">
+                      {entry.timestamp}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <span className="font-semibold text-[#0F172A] block">{entry.actorName}</span>
+                      <span className="font-mono text-[10px] text-[#64748B]">{entry.actorId}</span>
+                    </td>
+                    <td className="font-medium text-[#0F172A] whitespace-nowrap">
+                      {entry.portal}
+                    </td>
+                    <td className="font-semibold text-[#0F172A] whitespace-nowrap">
+                      {entry.action}
+                    </td>
+                    <td className="text-[#0F172A]">
+                      <span className="font-medium">{entry.targetEntity}</span>
+                      {entry.summary ? ` — ${entry.summary}` : ''}
+                    </td>
+                    <td className="zimco-print-num font-mono text-[#0F172A]">
+                      {formatNaira(entry.amount)}
+                    </td>
+                    <td className="uppercase text-[10px] font-semibold text-[#64748B] whitespace-nowrap">
+                      {entry.severity}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-slate-600">
+        {/* Minimal Sign-Off Lines */}
+        <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-[#64748B]">
           <div className="space-y-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
               Prepared By (Internal Auditor)
             </p>
-            <div className="border-b border-slate-400 h-6" />
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
+            <div className="border-b border-[#E5E9E7] h-6" />
+            <div className="flex items-center justify-between text-[11px] text-[#64748B]">
               <span>{auditorName} ({auditorId})</span>
               <span>Date: _______________</span>
             </div>
           </div>
 
           <div className="space-y-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Reviewed By (Audit &amp; Compliance Committee)
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Reviewed By (Audit Committee)
             </p>
-            <div className="border-b border-slate-400 h-6" />
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
+            <div className="border-b border-[#E5E9E7] h-6" />
+            <div className="flex items-center justify-between text-[11px] text-[#64748B]">
               <span>Name &amp; Signature</span>
               <span>Date: _______________</span>
             </div>
           </div>
         </div>
+
+        <PrintDocumentFooter referenceId={auditRef} />
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <AdminLayout
@@ -505,20 +452,6 @@ export default function AuditDashboard() {
       {/* Scoped Print Rules: Hides AdminLayout sidebar/header & UI controls, prints clean audit sheet */}
       <style>{`
         @media print {
-          @page {
-            margin: 12mm;
-            size: auto;
-          }
-          * {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          aside,
-          header,
-          nav,
-          .print\\:hidden {
-            display: none !important;
-          }
           body * {
             visibility: hidden !important;
           }
@@ -590,7 +523,7 @@ export default function AuditDashboard() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={loadAuditLogs}
+                  onClick={handleRefreshPlaceholder}
                   disabled={isRefreshing}
                   className="min-h-[40px] px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/70 hover:bg-surface-container-low text-xs font-bold text-on-surface transition inline-flex items-center gap-2 cursor-pointer"
                 >
@@ -609,8 +542,8 @@ export default function AuditDashboard() {
               </div>
             </div>
 
-            {/* 4 KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {/* 3 KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
               {/* KPI 1: Total Events */}
               <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 shadow-xs hover:border-primary/30 transition-colors">
                 <div className="flex items-start justify-between gap-3">
@@ -635,11 +568,11 @@ export default function AuditDashboard() {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Financial Postings
                   </span>
-                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/70 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5] flex items-center justify-center shrink-0">
                     <Banknote className="w-4 h-4" />
                   </div>
                 </div>
-                <p className="text-2xl font-black text-emerald-800 font-mono tabular-nums tracking-tight mt-2">
+                <p className="text-2xl font-black text-[#059669] font-mono tabular-nums tracking-tight mt-2">
                   {financialLogs.length.toLocaleString()}
                 </p>
                 <p className="text-xs text-on-surface-variant mt-1.5">
@@ -653,33 +586,15 @@ export default function AuditDashboard() {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                     Loan Actions
                   </span>
-                  <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#b98928] border border-amber-200/70 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#B45309] border border-amber-200/70 flex items-center justify-center shrink-0">
                     <Landmark className="w-4 h-4" />
                   </div>
                 </div>
-                <p className="text-2xl font-black text-[#b98928] font-mono tabular-nums tracking-tight mt-2">
+                <p className="text-2xl font-black text-[#B45309] font-mono tabular-nums tracking-tight mt-2">
                   {loanLogs.length.toLocaleString()}
                 </p>
                 <p className="text-xs text-on-surface-variant mt-1.5">
                   Approvals, rejections &amp; payouts
-                </p>
-              </div>
-
-              {/* KPI 4: Stock Adjustments */}
-              <div className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 shadow-xs hover:border-primary/30 transition-colors">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                    Stock Adjustments
-                  </span>
-                  <div className="w-9 h-9 rounded-xl bg-violet-50 text-violet-800 border border-violet-200/70 flex items-center justify-center shrink-0">
-                    <Package className="w-4 h-4" />
-                  </div>
-                </div>
-                <p className="text-2xl font-black text-violet-900 font-mono tabular-nums tracking-tight mt-2">
-                  {stockLogs.length.toLocaleString()}
-                </p>
-                <p className="text-xs text-on-surface-variant mt-1.5">
-                  Inventory arrivals &amp; POS sales
                 </p>
               </div>
             </div>
@@ -1066,7 +981,7 @@ export default function AuditDashboard() {
             >
               <div className="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between shrink-0">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-800 block">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#059669] block">
                     Audit Event Inspection
                   </span>
                   <h2 className="font-headline font-bold text-lg text-slate-900 mt-0.5">
@@ -1142,7 +1057,7 @@ export default function AuditDashboard() {
                   {typeof inspectedEvent.amount === 'number' && (
                     <div className="p-3.5 flex justify-between gap-4">
                       <span className="text-slate-500">Amount</span>
-                      <span className="font-mono font-bold text-emerald-900 tabular-nums">
+                      <span className="font-mono font-bold text-[#0F172A] tabular-nums">
                         {formatNaira(inspectedEvent.amount)}
                       </span>
                     </div>
@@ -1205,14 +1120,14 @@ export default function AuditDashboard() {
             >
               <div className="print:hidden sticky top-0 z-10 px-5 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                  <Printer className="w-4 h-4 text-emerald-700" />
+                  <Printer className="w-4 h-4 text-[#059669]" />
                   <span>ZIMCO Printable Audit Report</span>
                 </span>
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="min-h-[38px] px-4 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Printer className="w-4 h-4" />
                     <span>Print / Save PDF</span>

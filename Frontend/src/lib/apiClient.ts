@@ -60,6 +60,7 @@ export function mapBackendMemberToFrontend(raw: any): MemberRecord {
     muslimSavings: muslim,
     outstandingLoans: loans,
     loanBalance: loans,
+    permissions: Array.isArray(raw.permissions) ? raw.permissions : undefined,
     createdAt: raw.created_at,
   };
 }

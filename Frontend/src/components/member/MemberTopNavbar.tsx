@@ -1,6 +1,5 @@
 import React from 'react';
 import { Menu, Bell } from 'lucide-react';
-import zimcoLogo from '@/assets/images/zimco_logo_1780347665840.png';
 import { UserMenu } from '../shared/UserMenu';
 
 interface MemberTopNavbarProps {
@@ -44,61 +43,54 @@ export const MemberTopNavbar: React.FC<MemberTopNavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant/40 px-3 sm:px-6 py-3 transition-colors w-full">
+    <header className="print:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E9E7] px-4 sm:px-6 h-16 flex items-center transition-colors w-full">
       <div className="w-full flex items-center justify-between gap-4">
-        {/* Left: 3 Parallel Lines Toggle & Brand/Portal Identity - Positioned at extreme left corner */}
-        <div className="flex items-center gap-3">
+        {/* Left: Sidebar Toggle & Page Context (no repeated logo in top bar) */}
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={handleToggleSidebar}
             aria-label="Toggle navigation sidebar"
             title="Toggle sidebar navigation"
-            className="flex items-center justify-center p-2.5 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer shrink-0"
+            className="flex items-center justify-center w-10 h-10 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F4F6F5] border border-[#E5E9E7] transition-colors focus-visible:ring-2 focus-visible:ring-[#059669]/30 focus-visible:outline-none cursor-pointer shrink-0"
           >
-            <Menu size={22} className="pointer-events-none" />
+            <Menu className="w-4 h-4 pointer-events-none" />
           </button>
 
-          <div className="flex items-center gap-2.5">
-            <img
-              src={zimcoLogo}
-              alt="ZIMCO Cooperative Society"
-              className="w-11 h-11 sm:w-12 sm:h-12 object-contain rounded-xl shrink-0"
-              referrerPolicy="no-referrer"
-            />
-            <div className="hidden sm:block">
-              <span className="font-headline font-bold text-sm sm:text-base text-primary tracking-tight block leading-tight">
-                ZIMCO Cooperative
-              </span>
-              <span className="text-[11px] font-medium text-on-surface-variant leading-none">
-                Member Self-Service Portal
-              </span>
-            </div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h1 className="font-headline font-bold text-sm sm:text-base text-[#0F172A] tracking-tight truncate">
+              Member Self-Service Portal
+            </h1>
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#059669] border border-[#D1FAE5] text-[11px] font-semibold whitespace-nowrap shrink-0">
+              Member
+            </span>
           </div>
         </div>
 
-        {/* Right: Notification Center & Member Menu - Positioned at extreme right corner */}
-        <div className="flex items-center gap-1.5 sm:gap-3">
-          {/* Notifications Button */}
+        {/* Right: Notification Center & Member Menu */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={onOpenNotifications}
             aria-label={`View notifications (${unreadNotificationsCount} unread)`}
-            className="relative p-2.5 rounded-xl text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
+            title="Notifications"
+            className="relative w-10 h-10 rounded-lg border border-[#E5E9E7] text-[#64748B] hover:text-[#059669] hover:bg-[#F4F6F5] transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#059669]/30 focus-visible:outline-none cursor-pointer"
           >
-            <Bell size={20} />
+            <Bell className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-error text-on-error text-[10px] font-bold rounded-full flex items-center justify-center">
-                {unreadNotificationsCount}
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[#B91C1C] text-white text-[10px] font-bold font-mono tabular-nums rounded-full flex items-center justify-center">
+                {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
               </span>
             )}
           </button>
 
-          {/* Member Profile UserMenu */}
+          <div className="h-6 w-px bg-[#E5E9E7] hidden sm:block" aria-hidden="true" />
+
           <UserMenu
             personId={memberId}
             name={memberName || 'Member'}
             isStaff={false}
-            avatarSize="md"
+            avatarSize="sm"
             showNameBeside={true}
             onOpenProfile={onOpenProfile}
             onOpenSettings={onOpenSecurity}
@@ -109,4 +101,3 @@ export const MemberTopNavbar: React.FC<MemberTopNavbarProps> = ({
     </header>
   );
 };
-

@@ -9,7 +9,6 @@ import {
   Wallet, 
   Coins, 
   TrendingUp, 
-  ShoppingBag, 
   CreditCard, 
   Moon, 
   FileSpreadsheet,
@@ -22,8 +21,8 @@ import {
 import { MemberSearchItem } from './MemberSearch';
 
 interface BursaryMemberRecordsViewProps {
-  isLoading?: boolean;
   members: MemberSearchItem[];
+  isLoading?: boolean;
   showToast?: (msg: string, type?: 'success' | 'warning' | 'error' | 'info') => void;
 }
 
@@ -31,7 +30,6 @@ export type AccountCategory =
   | 'ordinarySavings' 
   | 'specialSavings' 
   | 'investment' 
-  | 'commodityPurchase' 
   | 'muslimCommunity' 
   | 'loanReimbursement';
 
@@ -39,7 +37,7 @@ export const ACCOUNT_CATEGORY_LABELS: Record<AccountCategory, { label: string; i
   ordinarySavings: { 
     label: 'Ordinary Savings', 
     icon: Coins, 
-    color: 'text-emerald-800 bg-emerald-50 border-emerald-200',
+    color: 'text-[#059669] bg-[#ECFDF5] border-[#D1FAE5]',
     desc: 'Primary monthly cooperative savings contribution'
   },
   specialSavings: { 
@@ -51,14 +49,8 @@ export const ACCOUNT_CATEGORY_LABELS: Record<AccountCategory, { label: string; i
   investment: { 
     label: 'Investment Account', 
     icon: TrendingUp, 
-    color: 'text-teal-800 bg-teal-50 border-teal-200',
+    color: 'text-[#059669] bg-[#ECFDF5] border-[#D1FAE5]',
     desc: 'Share equity & dividend investment yield'
-  },
-  commodityPurchase: { 
-    label: 'Commodity Purchase', 
-    icon: ShoppingBag, 
-    color: 'text-amber-800 bg-amber-50 border-amber-200',
-    desc: 'Store credit & consumer goods allocation'
   },
   muslimCommunity: { 
     label: 'Muslim Community', 
@@ -80,6 +72,7 @@ const formatCurrency = (val?: number) => {
 
 export default function BursaryMemberRecordsView({
   members,
+  isLoading = false,
   showToast,
 }: BursaryMemberRecordsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -95,15 +88,25 @@ export default function BursaryMemberRecordsView({
   const [openMenuMemberId, setOpenMenuMemberId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close three-dot menu on outside click
+  // Close three-dot menu on outside click & Escape key to dismiss side panel/menu
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setOpenMenuMemberId(null);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpenMenuMemberId(null);
+        setIsSidePanelOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   // Filter members strictly
@@ -145,10 +148,9 @@ export default function BursaryMemberRecordsView({
     const ord = Number(m.ordinarySavings || 0);
     const spec = Number(m.specialSavings || 0);
     const inv = Number(m.investment || m.investmentAmount || 0);
-    const comm = Number(m.commodityPurchase || m.commoditySavings || 0);
     const mus = Number(m.muslimCommunity || m.muslimCommunitySavings || 0);
     const loans = Number(m.outstandingLoans || m.loanBalance || 0);
-    return Math.max(0, ord + spec + inv + comm + mus - loans);
+    return Math.max(0, ord + spec + inv + mus - loans);
   };
 
   // Open side panel with specific account
@@ -203,14 +205,6 @@ export default function BursaryMemberRecordsView({
           }
         });
         break;
-      case 'commodityPurchase':
-        amount = Number(selectedMember.commodityPurchase || selectedMember.commoditySavings || 0);
-        memberMonthlyRecords.forEach((r: any) => {
-          if (r.commodityPurchase) {
-            records.push({ month: r.monthName || r.month || 'Cycle', amount: Number(r.commodityPurchase), date: r.date });
-          }
-        });
-        break;
       case 'muslimCommunity':
         amount = Number(selectedMember.muslimCommunity || selectedMember.muslimCommunitySavings || 0);
         memberMonthlyRecords.forEach((r: any) => {
@@ -239,31 +233,32 @@ export default function BursaryMemberRecordsView({
     <div className="space-y-6">
       
       {/* Top Header & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-xs">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-serif flex items-center gap-2.5">
-            <Database className="w-7 h-7 text-emerald-800" />
+            <Database className="w-7 h-7 text-[#059669]" />
             <span>Member Records</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Bursary member account portfolio ledger & itemized account allocations.
+            Bursary member account portfolio ledger &amp; itemized account allocations.
           </p>
         </div>
 
         {/* Search Input Box */}
         <div className="relative w-full sm:w-80">
-          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search name, ZIM ID, dept..."
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 font-medium"
+            className="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 outline-none focus:bg-white focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/20 font-medium transition-all"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -279,11 +274,11 @@ export default function BursaryMemberRecordsView({
           isSidePanelOpen ? 'lg:col-span-7' : 'lg:col-span-12'
         }`}>
           
-          <div className="bg-white border border-slate-200/90 rounded-3xl shadow-xs overflow-hidden">
+          <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
             
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Total Members: <strong className="text-slate-900">{filteredMembers.length}</strong>
+                Total Members: <strong className="text-slate-900 font-mono tabular-nums">{filteredMembers.length}</strong>
               </span>
               <span className="text-xs font-medium text-slate-400">
                 Displaying 50 rows per page
@@ -302,7 +297,30 @@ export default function BursaryMemberRecordsView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
-                  {paginatedMembers.length > 0 ? (
+                  {isLoading && members.length === 0 ? (
+                    Array.from({ length: 6 }).map((_, idx) => (
+                      <tr key={`skeleton-${idx}`} className="animate-pulse">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-xl bg-slate-200 shrink-0" />
+                            <div className="space-y-1.5">
+                              <div className="h-3.5 w-36 bg-slate-200 rounded" />
+                              <div className="h-2.5 w-24 bg-slate-100 rounded" />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="h-5 w-24 bg-slate-200 rounded-md" />
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="h-4 w-28 bg-slate-200 rounded ml-auto" />
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                          <div className="h-7 w-7 bg-slate-100 rounded-xl mx-auto" />
+                        </td>
+                      </tr>
+                    ))
+                  ) : paginatedMembers.length > 0 ? (
                     paginatedMembers.map((member) => {
                       const portfolioTotal = getMemberPortfolioTotal(member);
                       const isSelected = selectedMemberId === member.id;
@@ -312,7 +330,7 @@ export default function BursaryMemberRecordsView({
                         <tr 
                           key={member.id} 
                           className={`hover:bg-slate-50/70 transition-colors ${
-                            isSelected ? 'bg-emerald-50/50' : ''
+                            isSelected ? 'bg-[#ECFDF5]' : ''
                           }`}
                         >
                           {/* 1. Member Name */}
@@ -336,13 +354,13 @@ export default function BursaryMemberRecordsView({
 
                           {/* 2. ZIMCO ID */}
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 font-mono text-xs font-bold border border-emerald-200">
+                            <span className="px-2.5 py-1 rounded-md bg-[#ECFDF5] text-[#059669] font-mono text-xs font-bold border border-[#D1FAE5]">
                               {member.id}
                             </span>
                           </td>
 
                           {/* 3. Total Account Portfolio */}
-                          <td className="px-6 py-4 text-right whitespace-nowrap font-mono font-bold text-sm text-slate-900">
+                          <td className="px-6 py-4 text-right whitespace-nowrap font-mono tabular-nums font-bold text-sm text-slate-900">
                             {formatCurrency(portfolioTotal)}
                           </td>
 
@@ -381,9 +399,9 @@ export default function BursaryMemberRecordsView({
                                       key={catKey}
                                       type="button"
                                       onClick={() => handleOpenAccountDetails(member.id, catKey)}
-                                      className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition-colors flex items-center gap-2.5 cursor-pointer"
+                                      className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-[#ECFDF5] hover:text-[#059669] transition-colors flex items-center gap-2.5 cursor-pointer"
                                     >
-                                      <Icon size={15} className="text-emerald-700 shrink-0" />
+                                      <Icon size={15} className="text-[#059669] shrink-0" />
                                       <span className="truncate">{cfg.label}</span>
                                     </button>
                                   );
@@ -397,7 +415,7 @@ export default function BursaryMemberRecordsView({
                   ) : (
                     <tr>
                       <td colSpan={4} className="px-6 py-12 text-center text-slate-400 text-sm">
-                        No member records found matching "{searchQuery}".
+                        {searchQuery ? `No member records found matching "${searchQuery}".` : 'No member records loaded yet.'}
                       </td>
                     </tr>
                   )}
@@ -449,12 +467,12 @@ export default function BursaryMemberRecordsView({
         {isSidePanelOpen && selectedMember && (
           <div className="lg:col-span-5 space-y-5 animate-in fade-in-50 slide-in-from-right-3 duration-200">
             
-            <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs space-y-6">
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-6">
               
               {/* Header with Close X Button */}
               <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#0d3b2c] text-white flex items-center justify-center font-serif text-base font-bold shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bg-[#062C22] text-white flex items-center justify-center font-serif text-base font-bold shrink-0">
                     {(selectedMember.fullName || selectedMember.name || 'M').charAt(0).toUpperCase()}
                   </div>
                   <div>
@@ -462,7 +480,7 @@ export default function BursaryMemberRecordsView({
                       {selectedMember.fullName || selectedMember.name}
                     </h3>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="font-mono text-xs font-bold text-emerald-800">
+                      <span className="font-mono text-xs font-bold text-[#059669]">
                         {selectedMember.id}
                       </span>
                       {selectedMember.department && (
@@ -502,11 +520,11 @@ export default function BursaryMemberRecordsView({
                         onClick={() => setSelectedAccountCategory(catKey)}
                         className={`p-2.5 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                           isTabActive
-                            ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                            ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
                             : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        <Icon size={14} className={isTabActive ? 'text-emerald-200' : 'text-emerald-700'} />
+                        <Icon size={14} className={isTabActive ? 'text-emerald-100' : 'text-[#059669]'} />
                         <span className="truncate">{cfg.label}</span>
                       </button>
                     );
@@ -522,7 +540,7 @@ export default function BursaryMemberRecordsView({
                   </span>
                   <IconComponent size={18} />
                 </div>
-                <p className="text-2xl font-black font-mono tracking-tight">
+                <p className="text-2xl font-black font-mono tabular-nums tracking-tight">
                   {formatCurrency(accountDetail.amount)}
                 </p>
                 <p className="text-[11px] opacity-90 font-medium">
@@ -547,7 +565,7 @@ export default function BursaryMemberRecordsView({
                           <span className="font-bold text-slate-900 block">{rec.month}</span>
                           {rec.date && <span className="text-[10px] text-slate-400 block mt-0.5">{rec.date}</span>}
                         </div>
-                        <span className="font-mono font-bold text-emerald-800 text-sm">
+                        <span className="font-mono tabular-nums font-bold text-[#059669] text-sm">
                           {formatCurrency(rec.amount)}
                         </span>
                       </div>

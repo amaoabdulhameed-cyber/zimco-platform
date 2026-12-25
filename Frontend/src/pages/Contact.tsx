@@ -1,120 +1,112 @@
-import { motion } from 'motion/react';
-import { Mail, Phone, MapPin, Send } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, LifeBuoy, Mail, MapPin, Phone } from 'lucide-react';
 
 export default function Contact() {
   return (
-    <main className="pt-32 pb-24 px-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-          {/* Info */}
-          <div>
-            <h1 className="font-headline text-5xl font-extrabold text-on-surface mb-8 tracking-tighter">
-              Get in Touch
+    <main className="min-h-screen bg-[#F4F6F5] pt-28 pb-20 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-10">
+        {/* Header */}
+        <div className="space-y-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#059669] hover:text-[#047857] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Home</span>
+          </Link>
+          <div className="max-w-2xl">
+            <h1 className="font-headline text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
+              Contact ZIMCO
             </h1>
-            <p className="text-on-surface-variant text-xl leading-relaxed mb-12">
-              Have questions about our investment tiers or loan applications? Our dedicated advisors are here to help you navigate your financial journey.
+            <p className="mt-2 text-sm sm:text-base text-[#475569] leading-relaxed">
+              Reach our cooperative desk directly for general inquiries, membership guidance, or sign-in assistance.
             </p>
+          </div>
+        </div>
 
-            <div className="space-y-8">
-              <div className="flex items-start gap-6">
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                  <Mail className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-lg mb-1">Email Us</h4>
-                  <p className="text-on-surface-variant">info@zimco.coop</p>
-                  <p className="text-on-surface-variant">support@zimco.coop</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-6">
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                  <Phone className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-lg mb-1">Call Us</h4>
-                  <p className="text-on-surface-variant">+234 (0) 800 ZIMCO COOP</p>
-                  <p className="text-on-surface-variant">+234 1 234 5678</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-6">
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                  <MapPin className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-lg mb-1">Visit Us</h4>
-                  <p className="text-on-surface-variant">
-                    123 Co-operative Way,<br/>
-                    Victoria Island, Lagos,<br/>
-                    Nigeria
-                  </p>
-                </div>
-              </div>
+        {/* Section 1: Direct Cooperative Contact Cards */}
+        <section
+          aria-label="Direct Cooperative Contact Information"
+          className="grid grid-cols-1 md:grid-cols-3 gap-5"
+        >
+          <div className="bg-white border border-[#E5E9E7] rounded-2xl p-6 space-y-4">
+            <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[#059669] flex items-center justify-center">
+              <Mail className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-headline text-base font-bold text-[#0F172A]">
+                Support Email
+              </h2>
+              <p className="text-sm font-medium text-[#059669]">support@zimco.coop</p>
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                For prospective members or account access questions.
+              </p>
             </div>
           </div>
 
-          {/* Form */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-10 md:p-12 rounded-[3rem] bg-white border border-slate-100 shadow-xl"
-          >
-            <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-sm font-bold uppercase tracking-widest text-on-surface-variant">First Name</label>
-                  <input 
-                    type="text" 
-                    className="w-full px-6 py-4 rounded-2xl bg-surface border-none focus:ring-2 focus:ring-primary transition-all"
-                    placeholder="John"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-bold uppercase tracking-widest text-on-surface-variant">Last Name</label>
-                  <input 
-                    type="text" 
-                    className="w-full px-6 py-4 rounded-2xl bg-surface border-none focus:ring-2 focus:ring-primary transition-all"
-                    placeholder="Doe"
-                  />
-                </div>
-              </div>
+          <div className="bg-white border border-[#E5E9E7] rounded-2xl p-6 space-y-4">
+            <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[#059669] flex items-center justify-center">
+              <Phone className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-headline text-base font-bold text-[#0F172A]">
+                Phone &amp; Hours
+              </h2>
+              <p className="text-sm font-medium text-[#0F172A]">+234 (0) 800 ZIMCO COOP</p>
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                Monday – Friday, 8:00 AM – 4:00 PM WAT
+              </p>
+            </div>
+          </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-bold uppercase tracking-widest text-on-surface-variant">Email Address</label>
-                <input 
-                  type="email" 
-                  className="w-full px-6 py-4 rounded-2xl bg-surface border-none focus:ring-2 focus:ring-primary transition-all"
-                  placeholder="john@example.com"
-                />
-              </div>
+          <div className="bg-white border border-[#E5E9E7] rounded-2xl p-6 space-y-4">
+            <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[#059669] flex items-center justify-center">
+              <MapPin className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-headline text-base font-bold text-[#0F172A]">
+                Office Location
+              </h2>
+              <p className="text-sm font-medium text-[#0F172A]">
+                123 Co-operative Way
+              </p>
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                Victoria Island, Lagos, Nigeria
+              </p>
+            </div>
+          </div>
+        </section>
 
-              <div className="space-y-2">
-                <label className="text-sm font-bold uppercase tracking-widest text-on-surface-variant">Subject</label>
-                <select className="w-full px-6 py-4 rounded-2xl bg-surface border-none focus:ring-2 focus:ring-primary transition-all">
-                  <option>General Inquiry</option>
-                  <option>Loan Application</option>
-                  <option>Investment Tiers</option>
-                  <option>Member Portal Support</option>
-                </select>
+        {/* Section 2: Member Support Redirect Card */}
+        <section className="space-y-3">
+          <div className="bg-white border border-[#E5E9E7] rounded-2xl p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="flex items-start gap-4 max-w-xl">
+              <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-[#059669] flex items-center justify-center shrink-0">
+                <LifeBuoy className="w-5 h-5" />
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-bold uppercase tracking-widest text-on-surface-variant">Message</label>
-                <textarea 
-                  rows={4}
-                  className="w-full px-6 py-4 rounded-2xl bg-surface border-none focus:ring-2 focus:ring-primary transition-all resize-none"
-                  placeholder="How can we help you?"
-                />
+              <div className="space-y-1.5">
+                <h2 className="font-headline text-lg sm:text-xl font-bold text-[#0F172A]">
+                  Already a ZIMCO Member?
+                </h2>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  Submit support tickets, track issue status, and view officer replies directly inside your Member Portal for faster, verified assistance.
+                </p>
               </div>
+            </div>
 
-              <button className="w-full bg-primary text-white py-5 rounded-full font-headline font-extrabold text-xl flex items-center justify-center gap-3 hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
-                Send Message
-                <Send className="w-5 h-5" />
-              </button>
-            </form>
-          </motion.div>
-        </div>
+            <Link
+              to="/login"
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+            >
+              <span>Go to Member Portal</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <p className="text-xs text-[#64748B] text-center sm:text-left px-1">
+            Unable to sign in? Reach out to the cooperative desk using the email or phone number above.
+          </p>
+        </section>
       </div>
     </main>
   );

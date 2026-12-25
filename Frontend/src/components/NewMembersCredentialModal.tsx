@@ -18,7 +18,7 @@ import {
   Building2
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import zimcoLogo from '@/assets/images/zimco_logo_1780347665840.png';
+import { ZimcoWordmark } from './shared/ZimcoWordmark';
 import { deriveDefaultPassword } from '../lib/deductionNormalizer';
 
 export interface NewMemberCredential {
@@ -32,7 +32,6 @@ export interface NewMemberCredential {
   ordinarySavings?: number;
   specialSavings?: number;
   investment?: number;
-  commodityPurchase?: number;
   loanReimbursement?: number;
   muslimCommunity?: number;
   dateImported?: string;
@@ -177,26 +176,26 @@ export default function NewMembersCredentialModal({
         className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden my-auto"
       >
         {/* Header */}
-        <div className="p-6 bg-gradient-to-r from-emerald-800 to-teal-900 text-white flex items-start justify-between relative overflow-hidden shrink-0">
+        <div className="p-6 bg-gradient-to-r from-[#062C22] to-[#064E3B] text-white flex items-start justify-between relative overflow-hidden shrink-0">
           <div className="absolute -right-8 -top-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-              <UserCheck className="w-6 h-6 text-emerald-300" />
+              <UserCheck className="w-6 h-6 text-emerald-100" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#059669]/25 text-emerald-100 border border-emerald-400/30">
                   Member Accounts Ready
                 </span>
-                <span className="text-xs text-emerald-200/80 font-medium">
+                <span className="text-xs text-green-200/80 font-medium">
                   {activeMonth}
                 </span>
               </div>
               <h2 className="text-2xl font-black tracking-tight mt-1">
                 Member Login Credentials Roster
               </h2>
-              <p className="text-xs text-emerald-100/80 mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs text-green-200/80 mt-1 max-w-2xl leading-relaxed">
                 Accounts are provisioned with their <strong>ZIMCO ID</strong> and an ID-derived default credential (<code>zimco#&lt;id&gt;</code>) to eliminate surname/name collisions.
               </p>
             </div>
@@ -215,7 +214,7 @@ export default function NewMembersCredentialModal({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 sm:p-6 bg-slate-50 border-b border-slate-200 shrink-0">
           <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Total Accounts</span>
-            <div className="text-xl font-black text-emerald-700 mt-0.5">{newMembers.length}</div>
+            <div className="text-xl font-black text-[#059669] mt-0.5">{newMembers.length}</div>
             <span className="text-[10px] text-slate-500 font-medium">Assigned Zimco IDs</span>
           </div>
 
@@ -227,8 +226,8 @@ export default function NewMembersCredentialModal({
 
           <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Default Password</span>
-            <div className="text-sm font-black text-emerald-700 mt-1 flex items-center gap-1">
-              <Key size={14} className="text-emerald-600" />
+            <div className="text-sm font-black text-[#059669] mt-1 flex items-center gap-1">
+              <Key size={14} className="text-[#059669]" />
               <span>First Name (lowercase)</span>
             </div>
             <span className="text-[10px] text-slate-500 font-medium">e.g. "sharafat", "abdulhameed"</span>
@@ -237,7 +236,7 @@ export default function NewMembersCredentialModal({
           <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Member Portal</span>
             <div className="text-xs font-mono font-bold text-slate-700 mt-1 truncate">/login/member</div>
-            <span className="text-[10px] text-emerald-600 font-bold">First login prompts profile update</span>
+            <span className="text-[10px] text-[#059669] font-bold">First login prompts profile update</span>
           </div>
         </div>
 
@@ -251,7 +250,7 @@ export default function NewMembersCredentialModal({
                 placeholder="Search member name or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-600 w-52 sm:w-64"
+                className="pl-8 pr-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#059669]/20 w-52 sm:w-64"
               />
             </div>
 
@@ -290,7 +289,7 @@ export default function NewMembersCredentialModal({
               className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200"
               title="Copy formatted credentials to clipboard"
             >
-              {copiedAll ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+              {copiedAll ? <Check size={14} className="text-[#059669]" /> : <Copy size={14} />}
               <span>{copiedAll ? 'Copied All!' : 'Copy All'}</span>
             </button>
 
@@ -305,7 +304,7 @@ export default function NewMembersCredentialModal({
 
             <button
               onClick={handleDownloadCSV}
-              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow-sm"
+              className="px-4 py-2 bg-[#059669] hover:bg-[#047857] text-white rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow-sm"
               title="Download CSV file containing Zimco IDs and names"
             >
               <Download size={14} />
@@ -342,7 +341,7 @@ export default function NewMembersCredentialModal({
                     <tr key={`${member.id || 'mem'}-${idx}`} className="hover:bg-slate-50/70 transition-colors">
                       <td className="px-4 py-3 text-slate-400 font-mono font-medium">{idx + 1}</td>
                       <td className="px-4 py-3">
-                        <span className="font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
+                        <span className="font-mono font-bold text-[#059669] bg-[#ECFDF5] px-2 py-1 rounded-lg border border-[#D1FAE5]">
                           {member.id}
                         </span>
                       </td>
@@ -353,7 +352,7 @@ export default function NewMembersCredentialModal({
                         <div className="flex items-center gap-1.5 font-mono text-xs">
                           <span className={`px-2 py-0.5 rounded-md font-semibold ${
                             showPasswords 
-                              ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold' 
+                              ? 'bg-[#ECFDF5] text-[#0F172A] border border-[#D1FAE5] font-bold' 
                               : 'bg-slate-100 text-slate-600'
                           }`}>
                             {showPasswords ? getMemberDefaultPassword(member) : '••••••••'}
@@ -364,17 +363,17 @@ export default function NewMembersCredentialModal({
                         ₦{member.initialDeduction.toLocaleString()}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#DCFCE7] text-[#15803D]">
                           <ShieldCheck size={11} /> Ready to Login
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
                           onClick={() => handleCopySingle(member)}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1"
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-[#ECFDF5] hover:text-[#059669] text-slate-700 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1"
                           title="Copy member credentials"
                         >
-                          {copiedId === member.id ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                          {copiedId === member.id ? <Check size={12} className="text-[#059669]" /> : <Copy size={12} />}
                           <span>{copiedId === member.id ? 'Copied' : 'Copy'}</span>
                         </button>
                       </td>
@@ -391,15 +390,12 @@ export default function NewMembersCredentialModal({
                   key={`${member.id || 'slip'}-${idx}`}
                   className="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-5 relative overflow-hidden shadow-sm page-break-inside-avoid"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
-                    <div className="flex items-center gap-2">
-                      <img src={zimcoLogo} alt="ZIMCO Logo" className="w-7 h-7 object-contain" referrerPolicy="no-referrer" />
-                      <div>
-                        <h4 className="font-black text-xs text-slate-900 tracking-tight">ZIMCO COOPERATIVE</h4>
-                        <span className="text-[9px] font-bold text-emerald-700 uppercase tracking-wider">Member Access Slip</span>
-                      </div>
+                  <div className="flex items-center justify-between border-b border-[#E5E9E7] pb-3 mb-3">
+                    <div className="space-y-0.5">
+                      <ZimcoWordmark variant="light" size="sm" />
+                      <span className="text-[9px] font-semibold text-[#059669] uppercase tracking-wider block">Member Access Slip</span>
                     </div>
-                    <span className="text-[10px] font-mono font-bold text-slate-400">#{idx + 1}</span>
+                    <span className="text-[10px] font-mono font-bold text-[#94A3B8] tabular-nums">#{idx + 1}</span>
                   </div>
 
                   <div className="space-y-2.5 text-xs">
@@ -411,15 +407,15 @@ export default function NewMembersCredentialModal({
                     <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                       <div>
                         <span className="text-[9px] font-extrabold uppercase text-slate-400 block">ZIMCO ID</span>
-                        <p className="font-mono font-bold text-emerald-800 text-xs">{member.id}</p>
+                        <p className="font-mono font-bold text-[#059669] text-xs">{member.id}</p>
                       </div>
                       <div>
                         <span className="text-[9px] font-extrabold uppercase text-slate-400 block">Default Password (ID-Based)</span>
-                        <p className="font-mono font-bold text-emerald-800 text-xs">{getMemberDefaultPassword(member)}</p>
+                        <p className="font-mono font-bold text-[#059669] text-xs">{getMemberDefaultPassword(member)}</p>
                       </div>
                     </div>
 
-                    <div className="text-[10px] text-slate-500 bg-emerald-50/50 p-2 rounded-lg border border-emerald-100 leading-snug">
+                    <div className="text-[10px] text-slate-500 bg-[#DCFCE7] p-2 rounded-lg border border-[#BBF7D0] leading-snug">
                       <strong>How to Access:</strong> Visit <em>https://zimco.org/login/member</em>. Enter your Zimco ID and your initial password (e.g. <em>{getMemberDefaultPassword(member)}</em>). You will be prompted to complete your member profile upon your first login.
                     </div>
                   </div>
@@ -432,7 +428,7 @@ export default function NewMembersCredentialModal({
         {/* Footer */}
         <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-            <Info size={14} className="text-emerald-700 shrink-0" />
+            <Info size={14} className="text-[#059669] shrink-0" />
             <span>All credentials follow ZIMCO automated member onboarding protocols.</span>
           </div>
 

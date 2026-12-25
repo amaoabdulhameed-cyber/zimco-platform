@@ -41,24 +41,6 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 
 const getStorageKey = (memberId: string) => `zimco_notifications_${memberId}`;
 const getPrefKey = (memberId: string) => `zimco_notif_prefs_${memberId}`;
-const getReadIdsKey = (memberId: string) => `zimco_read_notifs_${memberId}`;
-
-const getSavedReadIds = (memberId: string): Set<string> => {
-  try {
-    const raw = localStorage.getItem(getReadIdsKey(memberId));
-    return raw ? new Set(JSON.parse(raw)) : new Set();
-  } catch {
-    return new Set();
-  }
-};
-
-const addSavedReadIds = (memberId: string, ids: string[]) => {
-  try {
-    const existing = getSavedReadIds(memberId);
-    ids.forEach((id) => existing.add(id));
-    localStorage.setItem(getReadIdsKey(memberId), JSON.stringify(Array.from(existing)));
-  } catch {}
-};
 
 export const getNotificationPreferences = (memberId: string): NotificationPreferences => {
   try {
@@ -106,7 +88,7 @@ export const buildEmailTemplate = ({
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title}</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background-color: #f8fafc; color: #1e293b; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background-color: #F8FAF9; color: #1e293b; }
     .container { max-width: 600px; margin: 20px auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
     .header { background: linear-gradient(135deg, #064e3b, #047857); padding: 32px 24px; text-align: center; color: #ffffff; }
     .badge { display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(255,255,255,0.2); color: #ffffff; margin-top: 8px; }
@@ -117,7 +99,7 @@ export const buildEmailTemplate = ({
     .detail-row:last-child { border-bottom: none; }
     .label { color: #64748b; font-weight: 500; }
     .value { color: #0f172a; font-weight: 700; text-align: right; }
-    .footer { background: #f8fafc; padding: 24px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
+    .footer { background: #F8FAF9; padding: 24px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
     .security-note { font-size: 11px; color: #059669; font-weight: 600; margin-top: 8px; }
   </style>
 </head>
@@ -195,29 +177,14 @@ export const dispatchNotification = async (
 export const getMemberNotifications = async (memberId: string): Promise<NotificationItem[]> => {
   let list: NotificationItem[] = [];
 
-  let cachedList: NotificationItem[] = [];
-  try {
-    const rawCache = localStorage.getItem(getStorageKey(memberId));
-    if (rawCache) cachedList = JSON.parse(rawCache);
-  } catch {}
-  const readIds = getSavedReadIds(memberId);
-  cachedList.filter((i) => i.isRead).forEach((i) => readIds.add(i.id));
-
   if (API_BASE_URL) {
     try {
-      const token = localStorage.getItem('zimco_token');
-      const res = await fetch(`${API_BASE_URL}/api/members/${encodeURIComponent(memberId)}/notifications`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const res = await fetch(`${API_BASE_URL}/api/members/${encodeURIComponent(memberId)}/notifications`);
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) {
-          const merged = data.map((item: NotificationItem) => ({
-            ...item,
-            isRead: readIds.has(item.id) || Boolean(item.isRead),
-          }));
-          localStorage.setItem(getStorageKey(memberId), JSON.stringify(merged));
-          return merged;
+        if (Array.isArray(data) && data.length > 0) {
+          localStorage.setItem(getStorageKey(memberId), JSON.stringify(data));
+          return data;
         }
       }
     } catch (e) {
@@ -241,7 +208,6 @@ export const getMemberNotifications = async (memberId: string): Promise<Notifica
  * Mark a single notification as read
  */
 export const markNotificationAsRead = async (memberId: string, notifId: string): Promise<void> => {
-  addSavedReadIds(memberId, [notifId]);
   try {
     const storageKey = getStorageKey(memberId);
     const raw = localStorage.getItem(storageKey);
@@ -268,8 +234,6 @@ export const markNotificationAsRead = async (memberId: string, notifId: string):
  */
 export const markAllNotificationsAsRead = async (memberId: string): Promise<void> => {
   try {
-    const rawIds = localStorage.getItem(getStorageKey(memberId));
-    if (rawIds) addSavedReadIds(memberId, (JSON.parse(rawIds) as NotificationItem[]).map((i) => i.id));
     const storageKey = getStorageKey(memberId);
     const raw = localStorage.getItem(storageKey);
     if (raw) {
@@ -385,7 +349,6 @@ export const triggerDeductionNotification = async ({
     ordinarySavings?: number;
     specialSavings?: number;
     investment?: number;
-    commodityPurchase?: number;
     loanReimbursement?: number;
     muslimCommunity?: number;
   };
@@ -407,8 +370,6 @@ export const triggerDeductionNotification = async ({
           ? 'Special Savings'
           : key === 'investment'
           ? 'Investment Shares'
-          : key === 'commodityPurchase'
-          ? 'Commodity Purchase'
           : key === 'loanReimbursement'
           ? 'Loan Repayment'
           : key === 'muslimCommunity'

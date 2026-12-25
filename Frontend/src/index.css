@@ -1,67 +1,77 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-headline: "Fraunces", Georgia, serif;
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-label: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-headline: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-label: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Primary (Pine Green) */
-  --color-primary: #164b33;
-  --color-on-primary: #ffffff;
-  --color-primary-container: #e0ece5;
-  --color-on-primary-container: #072517;
-  --color-primary-fixed: #b4dec9;
-  --color-primary-fixed-dim: #8ccba9;
-  --color-on-primary-fixed: #051d12;
-  --color-on-primary-fixed-variant: #0e3422;
-  --color-inverse-primary: #8ccba9;
+  /* Primary (Modern Emerald Green) */
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #ECFDF5;
+  --color-on-primary-container: #064E3B;
+  --color-primary-fixed: #D1FAE5;
+  --color-primary-fixed-dim: #6EE7B7;
+  --color-on-primary-fixed: #062C22;
+  --color-on-primary-fixed-variant: #047857;
+  --color-inverse-primary: #6EE7B7;
 
-  /* Accent (Warm Gold / Secondary) */
-  --color-secondary: #b98928;
-  --color-on-secondary: #ffffff;
-  --color-secondary-container: #fbf2df;
-  --color-on-secondary-container: #3c2a05;
-  --color-secondary-fixed: #f8e5b6;
-  --color-secondary-fixed-dim: #ebd08d;
-  --color-on-secondary-fixed: #291b01;
-  --color-on-secondary-fixed-variant: #543b08;
+  /* Secondary Accent (Deep Forest Obsidian / Rich Emerald) */
+  --color-secondary: #062C22;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #ECFDF5;
+  --color-on-secondary-container: #062C22;
+  --color-secondary-fixed: #D1FAE5;
+  --color-secondary-fixed-dim: #A7F3D0;
+  --color-on-secondary-fixed: #062C22;
+  --color-on-secondary-fixed-variant: #064E3B;
 
-  /* Positive / Success (Tertiary) */
-  --color-tertiary: #3b7a56;
-  --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #e6f3eb;
-  --color-on-tertiary-container: #0f2e1e;
-  --color-tertiary-fixed: #c2e5d1;
-  --color-tertiary-fixed-dim: #9ed2b4;
-  --color-on-tertiary-fixed: #071e13;
-  --color-on-tertiary-fixed-variant: #1a4d33;
+  /* Positive / Semantic Success */
+  --color-tertiary: #15803D;
+  --color-on-tertiary: #FFFFFF;
+  --color-tertiary-container: #DCFCE7;
+  --color-on-tertiary-container: #15803D;
+  --color-tertiary-fixed: #BBF7D0;
+  --color-tertiary-fixed-dim: #86EFAC;
+  --color-on-tertiary-fixed: #14532D;
+  --color-on-tertiary-fixed-variant: #166534;
 
-  /* Neutral Surface, Ink & Borders */
-  --color-surface: #f5f6f4;
-  --color-on-surface: #1c1b18;
-  --color-surface-variant: #ebece8;
-  --color-on-surface-variant: #6b6a64;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #fafbfa;
-  --color-surface-container: #f0f2ee;
-  --color-surface-container-high: #e9ebe6;
-  --color-surface-container-highest: #e2e5df;
-  --color-surface-dim: #dcded8;
-  --color-surface-bright: #ffffff;
-  --color-background: #f5f6f4;
-  --color-on-background: #1c1b18;
-  --color-outline: #a8a7a0;
-  --color-outline-variant: #e4e2dc;
-  --color-inverse-surface: #2b2a26;
-  --color-inverse-on-surface: #f5f6f4;
-  --color-surface-tint: #164b33;
+  /* Neutral Canvas, Card Surfaces, Text Hierarchy & Borders */
+  --color-surface: #F4F6F5;
+  --color-on-surface: #0F172A;
+  --color-surface-variant: #EAEFEE;
+  --color-on-surface-variant: #64748B;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F8FAF9;
+  --color-surface-container: #EEF2F0;
+  --color-surface-container-high: #E5E9E7;
+  --color-surface-container-highest: #CBD5E1;
+  --color-surface-dim: #DFE5E2;
+  --color-surface-bright: #FFFFFF;
+  --color-background: #F4F6F5;
+  --color-on-background: #0F172A;
+  --color-outline: #94A3B8;
+  --color-outline-variant: #E5E9E7;
+  --color-inverse-surface: #062C22;
+  --color-inverse-on-surface: #F4F6F5;
+  --color-surface-tint: #059669;
+
+  /* Semantic Status Helpers */
+  --color-status-success-bg: #DCFCE7;
+  --color-status-success-text: #15803D;
+  --color-status-warning-bg: #FEF3C7;
+  --color-status-warning-text: #B45309;
+  --color-status-error-bg: #FEE2E2;
+  --color-status-error-text: #B91C1C;
 
   /* Error States */
-  --color-error: #ba1a1a;
-  --color-on-error: #ffffff;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #410002;
+  --color-error: #B91C1C;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #7F1D1D;
 }
 
 @layer base {
@@ -69,16 +79,32 @@
     overflow-x: clip;
     max-width: 100%;
     min-height: 100%;
+    background-color: #F4F6F5;
+    color: #0F172A;
   }
   body {
-    @apply bg-surface text-on-surface font-body;
+    @apply bg-surface text-on-surface font-body antialiased;
   }
+  table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  table td,
+  table th {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums,
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Custom sleek scrollbar for sidebars and tables */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
 }
 .custom-scrollbar::-webkit-scrollbar {
   width: 5px;
@@ -88,22 +114,22 @@
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(100, 116, 139, 0.32);
   border-radius: 9999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.6);
+  background: rgba(100, 116, 139, 0.55);
 }
 
 .bg-glass {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
 }
 
 .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .asymmetric-bg {
@@ -128,5 +154,199 @@
 
 [data-text-size="xl"] {
   font-size: 128%;
+}
+
+/* =====================================================================
+   ZIMCO Formal Minimal Print Document Standard
+   ===================================================================== */
+.zimco-print-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #FFFFFF;
+}
+
+.zimco-print-table thead th {
+  background-color: #F4F6F5;
+  color: #062C22;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 9px 10px;
+  border-top: 1px solid #E5E9E7;
+  border-bottom: 1.5px solid #059669;
+  border-left: none;
+  border-right: none;
+  position: static;
+}
+
+.zimco-print-table tbody tr {
+  border-bottom: 1px solid #E5E9E7;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.zimco-print-table tbody tr:nth-child(even) {
+  background-color: #FAFAFA;
+}
+
+.zimco-print-table tbody td {
+  padding: 8px 10px;
+  border-left: none;
+  border-right: none;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+
+.zimco-print-table tfoot tr {
+  background-color: #F4F6F5;
+  border-top: 1.5px solid #059669;
+  border-bottom: 1px solid #E5E9E7;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.zimco-print-table tfoot td {
+  padding: 9px 10px;
+  border-left: none;
+  border-right: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.zimco-print-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@page {
+  size: A4 auto;
+  margin: 12mm 12mm 15mm 12mm;
+  @bottom-left {
+    content: "System-generated cooperative record \2022 Verify via ZIMCO Portal";
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 7.5pt;
+    color: #64748B;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 7.5pt;
+    color: #64748B;
+  }
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  aside,
+  header,
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  table thead th {
+    position: static !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+
+  table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  table td,
+  table th {
+    font-variant-numeric: tabular-nums !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+
+  .zimco-print-sheet {
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .zimco-wordmark,
+  .zimco-wordmark-dot,
+  .zimco-print-rule,
+  .zimco-print-table thead th,
+  .zimco-print-table tbody tr,
+  .zimco-print-table tbody td,
+  .zimco-print-table tfoot tr,
+  .zimco-print-strip {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .zimco-wordmark {
+    color: #062C22 !important;
+  }
+
+  .zimco-wordmark-dot {
+    background-color: #059669 !important;
+    display: inline-block !important;
+  }
+
+  .zimco-print-rule {
+    border-bottom: 2px solid #059669 !important;
+  }
+
+  .zimco-print-strip {
+    background: #F4F6F5 !important;
+    border: 1px solid #E5E9E7 !important;
+    border-radius: 2px !important;
+  }
+
+  .zimco-print-table thead th {
+    background-color: #F4F6F5 !important;
+    border-top: 1px solid #E5E9E7 !important;
+    border-bottom: 1.5px solid #059669 !important;
+  }
+
+  .zimco-print-table tbody tr {
+    border-bottom: 1px solid #E5E9E7 !important;
+  }
+
+  .zimco-print-table tbody tr:nth-child(even) {
+    background-color: #FAFAFA !important;
+  }
+
+  .zimco-print-table tfoot tr {
+    background-color: #F4F6F5 !important;
+    border-top: 1.5px solid #059669 !important;
+    border-bottom: 1px solid #E5E9E7 !important;
+  }
+
+  .zimco-print-hide {
+    display: none !important;
+  }
 }
 
