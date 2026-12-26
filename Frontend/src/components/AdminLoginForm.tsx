@@ -174,66 +174,13 @@ export default function AdminLoginForm({ onBack }: AdminLoginFormProps) {
     setIsLoading(true);
 
     try {
-      const staffRecord = findStaffRecord(inputClean);
-      let email = inputClean.includes('@') ? inputClean.toLowerCase() : `${inputClean.toLowerCase()}@zimco.org`;
-      let idClean = inputClean.toUpperCase();
-      let employeeData: any = null;
+      const staffProfile = await apiClient.auth.staffLogin(inputClean, passwordClean);
 
-      if (staffRecord) {
-        employeeData = staffRecord.data;
-        idClean = staffRecord.id;
-        email = staffRecord.email;
-      }
+      const idClean = staffProfile.id.toUpperCase();
+      const email = (staffProfile.email || `${staffProfile.id.toLowerCase()}@zimco.org`).toLowerCase();
+      const resolvedRole = staffProfile.role || 'Admin';
+      const staffName = staffProfile.fullName || `Staff Officer (${idClean})`;
 
-      if (employeeData && employeeData.status === 'suspended') {
-        setErrorMessage('This staff account has been suspended. Please contact the administrator.');
-        setIsLoading(false);
-        return;
-      }
-
-      const acceptedCorporatePasswords = [
-        '44884488',
-        '89546998aA@',
-        'Loan@2026!',
-        'Staff@2026!',
-        'Admin@2026!',
-        'Bursary@2026!',
-        'Auditor@2026',
-        'Zimco@2026!',
-        'Password123',
-        'admin',
-        'admin123',
-        '123456',
-        'password',
-      ];
-
-      const isKnownSuper = email === 'admin@zimco.org' || idClean === 'ADMIN';
-      const isValidPassword =
-        Boolean(employeeData?.password && employeeData.password === passwordClean) ||
-        Boolean(isKnownSuper && acceptedCorporatePasswords.includes(passwordClean)) ||
-        Boolean(employeeData && acceptedCorporatePasswords.includes(passwordClean));
-
-      if (!isValidPassword) {
-        setErrorMessage('Invalid Staff ID / Email or Password. Please verify your credentials or click "Forgot password?".');
-        setIsLoading(false);
-        return;
-      }
-
-      const isSuper = email === 'admin@zimco.org' || idClean === 'ADMIN';
-      const resolvedRole =
-        employeeData?.role ||
-        (isSuper
-          ? 'Admin'
-          : idClean.startsWith('BUR')
-          ? 'Bursary'
-          : idClean.startsWith('LOA')
-          ? 'Loan Officer'
-          : idClean.startsWith('AUD')
-          ? 'Auditor'
-          : 'Admin');
-      const staffName = employeeData?.fullName || employeeData?.name || (isSuper ? 'Global Administrator' : `Staff Officer (${idClean})`);
-
-      localStorage.setItem('zimco_token', `stf_${idClean}_${Date.now().toString(36)}`);
       localStorage.setItem('zimco_role', resolvedRole);
       localStorage.setItem('zimco_id', idClean);
       localStorage.setItem('zimco_email', email);
@@ -242,15 +189,6 @@ export default function AdminLoginForm({ onBack }: AdminLoginFormProps) {
       localStorage.setItem('zimco_officer_role', resolvedRole);
       localStorage.setItem('zimco_remember_me', rememberMe ? 'true' : 'false');
       localStorage.setItem('zimco_login_time', new Date().toISOString());
-
-      frontendStore.addAuditLog({
-        action: 'STAFF_LOGIN',
-        performedBy: idClean,
-        userName: staffName,
-        role: resolvedRole,
-        timestamp: new Date().toISOString(),
-        details: `Staff logged in successfully as ${resolvedRole}`,
-      });
 
       notifyAuthChanged();
 

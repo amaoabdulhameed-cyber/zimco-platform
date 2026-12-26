@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { frontendStore, notifyAuthChanged } from '../lib/frontendStore';
+import { notifyAuthChanged } from '../lib/frontendStore';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { getFirstAllowedRoute, getStaffPermissions } from '../lib/staffAuth';
 import { ZimcoWordmark } from '../components/shared/ZimcoWordmark';
+import { apiClient } from '../lib/apiClient';
 
 const GENERIC_AUTH_ERROR =
   'Invalid credentials. Please check your Staff ID or email and password and try again.';
@@ -27,16 +28,6 @@ export default function StaffLogin() {
     return false;
   });
 
-  const findStaffRecord = (inputStr: string) => {
-    const record = frontendStore.findStaff(inputStr);
-    if (!record) return null;
-    return {
-      data: record,
-      id: (record.staffId || record.id).toUpperCase(),
-      email: (record.email || `${record.id.toLowerCase()}@zimco.org`).toLowerCase(),
-    };
-  };
-
   const handleEmployeeLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -52,86 +43,19 @@ export default function StaffLogin() {
     }
 
     try {
-      const staffRecord = findStaffRecord(inputClean);
-      let targetEmail = inputClean.includes('@') ? inputClean.toLowerCase() : `${inputClean.toLowerCase()}@zimco.org`;
-      let idClean = inputClean.toUpperCase();
-      let employeeData: any = null;
+      // Authenticates against POST /api/auth/staff-login, saves real JWT to
+      // localStorage['zimco_token'], and fetches GET /api/auth/me
+      const staffProfile = await apiClient.auth.staffLogin(inputClean, passwordClean);
 
-      if (staffRecord) {
-        employeeData = staffRecord.data;
-        idClean = staffRecord.id;
-        targetEmail = staffRecord.email;
-      }
-
-      if (employeeData && employeeData.status === 'suspended') {
-        setErrorMessage(GENERIC_AUTH_ERROR);
-        setIsLoading(false);
-        return;
-      }
-
-      const isKnownAdmin =
-        targetEmail === 'admin@zimco.org' ||
-        idClean === 'ADMIN' ||
-        idClean === 'ADMIN@ZIMCO.ORG';
-
-      const acceptedCorporatePasswords = [
-        '44884488',
-        '89546998aA@',
-        'Loan@2026!',
-        'Staff@2026!',
-        'Admin@2026!',
-        'Bursary@2026!',
-        'Auditor@2026',
-        'Zimco@2026!',
-        'Password123',
-        'admin',
-        'admin123',
-        '123456',
-        'password',
-      ];
-
-      const isKnownStaffAccount =
-        Boolean(employeeData) ||
-        isKnownAdmin ||
-        idClean.startsWith('BUR') ||
-        idClean.startsWith('LOA') ||
-        idClean.startsWith('STF') ||
-        idClean.startsWith('AUD') ||
-        targetEmail.endsWith('@zimco.org') ||
-        targetEmail.endsWith('@zimcocooperative.org');
-
-      const isValidStaffPassword =
-        Boolean(employeeData?.password && employeeData.password === passwordClean) ||
-        Boolean(employeeData?.password && employeeData.password.toLowerCase() === passwordClean.toLowerCase()) ||
-        Boolean(isKnownAdmin && acceptedCorporatePasswords.includes(passwordClean)) ||
-        Boolean(isKnownStaffAccount && acceptedCorporatePasswords.includes(passwordClean));
-
-      if (!isValidStaffPassword) {
-        setErrorMessage(GENERIC_AUTH_ERROR);
-        setIsLoading(false);
-        return;
-      }
-
-      const isSuper = targetEmail === 'admin@zimco.org' || idClean === 'ADMIN' || idClean === 'ADMIN@ZIMCO.ORG';
-      const assignedRole =
-        employeeData?.role ||
-        (isSuper
-          ? 'Admin'
-          : idClean.startsWith('BUR')
-          ? 'Bursary'
-          : idClean.startsWith('LOA') || idClean.startsWith('LOAN')
-          ? 'Loan Officer'
-          : idClean.startsWith('AUD') || targetEmail.startsWith('auditor@')
-          ? 'Auditor'
-          : 'Admin');
-      const staffName = employeeData?.fullName || (isSuper ? 'Global Administrator' : `Staff Officer (${idClean})`);
+      const idClean = staffProfile.id.toUpperCase();
+      const targetEmail = (staffProfile.email || `${staffProfile.id.toLowerCase()}@zimco.org`).toLowerCase();
+      const assignedRole = staffProfile.role || 'Admin';
+      const staffName = staffProfile.fullName || `Staff Officer (${idClean})`;
       const effectivePermissions = getStaffPermissions({
         role: assignedRole,
-        permissions: employeeData?.permissions,
+        permissions: staffProfile.permissions,
       });
 
-      const sessionToken = `stf_${idClean}_${Date.now().toString(36)}`;
-      localStorage.setItem('zimco_token', sessionToken);
       localStorage.setItem('zimco_role', assignedRole);
       localStorage.setItem('zimco_id', idClean);
       localStorage.setItem('zimco_email', targetEmail);
@@ -143,7 +67,7 @@ export default function StaffLogin() {
       localStorage.setItem(
         'zimco_cached_admin_data',
         JSON.stringify({
-          ...employeeData,
+          ...staffProfile,
           staffId: idClean,
           fullName: staffName,
           role: assignedRole,
@@ -158,37 +82,13 @@ export default function StaffLogin() {
       });
       localStorage.setItem('zimco_last_login', loginTime);
 
-      frontendStore.upsertStaff(idClean, {
-        ...employeeData,
-        staffId: idClean,
-        email: targetEmail,
-        fullName: staffName,
-        role: assignedRole,
-        permissions: effectivePermissions,
-        status: 'active',
-        lastLogin: new Date().toISOString(),
-      });
-
-      frontendStore.addAuditLog({
-        timestamp: new Date().toISOString(),
-        userAgent: navigator.userAgent,
-        action: 'EMPLOYEE_LOGIN',
-        actor: targetEmail,
-        staffId: idClean,
-        role: assignedRole,
-        status: 'SUCCESS',
-      });
-
       notifyAuthChanged();
-
-      const destination = getFirstAllowedRoute({
-        role: assignedRole,
-        permissions: effectivePermissions,
-      });
-      navigate(destination);
-    } catch (error: any) {
-      console.error('Employee authentication failure:', error);
-      setErrorMessage(GENERIC_AUTH_ERROR);
+      navigate(getFirstAllowedRoute(assignedRole, effectivePermissions));
+    } catch (err: any) {
+      const msg = err?.message || GENERIC_AUTH_ERROR;
+      setErrorMessage(
+        msg.toLowerCase().includes('suspended') ? msg : GENERIC_AUTH_ERROR
+      );
     } finally {
       setIsLoading(false);
     }
